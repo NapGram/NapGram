@@ -65,7 +65,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.15",
+    "@electric-sql/pglite": "^0.6.0",
     "@kitajs/ts-html-plugin": "^4.1.4",
     "@mtcute/web": "^0.32.7",
     "@types/ejs": "^3.1.5",
