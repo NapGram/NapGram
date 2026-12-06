@@ -4,6 +4,7 @@ import { expect, onTestFinished, test } from 'bun:test'
 const toolsDir = new URL('../tools/', import.meta.url).pathname
 const mainDir = new URL('../', import.meta.url).pathname
 const journal: { entries: readonly { tag: string }[] } = await Bun.file(`${toolsDir}/drizzle/meta/_journal.json`).json()
+const migrationTest = test.serial
 
 async function createDatabase(through = -1) {
   const databaseUrl = Bun.env.DATABASE_URL
@@ -15,7 +16,7 @@ async function createDatabase(through = -1) {
   const admin = new Bun.SQL(databaseUrl)
   await admin.unsafe(`CREATE DATABASE "${name}"`)
   const url = new URL(databaseUrl)
-  url.pathname = name
+  url.pathname = `/${name}`
   const db = new Bun.SQL(url.toString(), { max: 4 })
   onTestFinished(async () => {
     await db.close()
@@ -49,6 +50,7 @@ interface Binding {
 }
 
 async function seed(db: Bun.SQL, bindings: readonly Binding[]) {
+  await db.unsafe(`TRUNCATE TABLE "Message", "ForwardMultiple", "AvatarCache", "ForwardPair", "Instance" RESTART IDENTITY CASCADE`).simple()
   await db`INSERT INTO "Instance" (id) VALUES (1), (2)`
   for (const { id, qq, tg, instance = 1, thread = null } of bindings) {
     await db`INSERT INTO "ForwardPair" (id, "qqRoomId", "tgChatId", "tgThreadId", "instanceId", "apiKey")
@@ -70,7 +72,7 @@ async function snapshot(db: Bun.SQL) {
   ) AS state`)
 }
 
-test('migrates a fresh PostgreSQL database', async () => {
+migrationTest('migrates a fresh PostgreSQL database', async () => {
   const { db, run } = await createDatabase()
   const result = await run()
   expect(result.exitCode, result.stderr.toString()).toBe(0)
@@ -78,7 +80,7 @@ test('migrates a fresh PostgreSQL database', async () => {
     .toEqual([{ count: journal.entries.length }])
 })
 
-test('does not reapply completed migrations', async () => {
+migrationTest('does not reapply completed migrations', async () => {
   const { db, run } = await createDatabase(journal.entries.length - 1)
   const result = await run()
   expect(result.exitCode, result.stderr.toString()).toBe(0)
@@ -86,7 +88,7 @@ test('does not reapply completed migrations', async () => {
     .toEqual([{ count: journal.entries.length }])
 })
 
-test.each([
+migrationTest.each([
   { conflict: 'Telegram null-thread', through: 3, bindings: [{ id: 10, qq: 101, tg: -100 }, { id: 11, qq: 102, tg: -100 }] },
   { conflict: 'signed QQ group', through: 2, bindings: [{ id: 10, qq: 101, tg: -100 }, { id: 11, qq: -101, tg: -200 }] },
 ])('preserves all records and reports $conflict conflicts', async ({ through, bindings }) => {
@@ -103,7 +105,7 @@ test.each([
     .toEqual([{ count: through + 1 }])
 })
 
-test('preserves distinct Telegram threads and instances when enforcing uniqueness', async () => {
+migrationTest('preserves distinct Telegram threads and instances when enforcing uniqueness', async () => {
   const { db, run } = await createDatabase(3)
   await seed(db, [
     { id: 10, qq: 101, tg: -100 },
@@ -118,7 +120,7 @@ test('preserves distinct Telegram threads and instances when enforcing uniquenes
   expect(error).toBeInstanceOf(Bun.SQL.PostgresError)
 })
 
-test('normalizes group bindings and messages without conflating private chats or instances', async () => {
+migrationTest('normalizes group bindings and messages without conflating private chats or instances', async () => {
   const { db, run } = await createDatabase(2)
   await seed(db, [
     { id: 10, qq: -101, tg: -100 },
@@ -144,7 +146,7 @@ test('normalizes group bindings and messages without conflating private chats or
   expect(Array.from(await db`SELECT "fromPairId" AS id FROM "ForwardMultiple" ORDER BY id`)).toEqual([{ id: 10 }, { id: 11 }, { id: 12 }])
 })
 
-test('retries successfully after an operator resolves a conflicting target without deleting data', async () => {
+migrationTest('retries successfully after an operator resolves a conflicting target without deleting data', async () => {
   const { db, run } = await createDatabase(3)
   await seed(db, [{ id: 10, qq: 101, tg: -100 }, { id: 11, qq: 102, tg: -100 }])
   expect((await run()).exitCode).toBe(1)
@@ -156,8 +158,9 @@ test('retries successfully after an operator resolves a conflicting target witho
   expect(Array.from(await db`SELECT "forwardPairId" AS id FROM "AvatarCache" ORDER BY id`)).toEqual([{ id: 10 }, { id: 11 }])
 })
 
-test('serializes concurrent replicas before inspecting pending migrations', async () => {
+migrationTest('serializes concurrent replicas before inspecting pending migrations', async () => {
   const { db, run } = await createDatabase(1)
+  await db.unsafe(`DROP EVENT TRIGGER IF EXISTS migration_barrier; DROP FUNCTION IF EXISTS block_permission_migration();`).simple()
   await db.unsafe(`CREATE FUNCTION block_permission_migration() RETURNS event_trigger LANGUAGE plpgsql AS $$
     BEGIN
       IF current_query() LIKE '%CREATE TABLE "CommandPermissions"%' THEN
@@ -179,6 +182,7 @@ test('serializes concurrent replicas before inspecting pending migrations', asyn
     signal.throwIfAborted()
   })().finally(async () => { await barrier`SELECT pg_advisory_unlock(4242)` })
   const [first, second] = await Promise.all([run(), run(), ready])
+  await db.unsafe(`DROP EVENT TRIGGER IF EXISTS migration_barrier; DROP FUNCTION IF EXISTS block_permission_migration();`).simple()
   expect([first.exitCode, second.exitCode], [first.stderr.toString(), second.stderr.toString()].join('\n')).toEqual([0, 0])
   expect(Array.from(await db`SELECT count(*)::int AS count, count(DISTINCT created_at)::int AS distinct_count
     FROM drizzle.__drizzle_migrations`)).toEqual([{ count: journal.entries.length, distinct_count: journal.entries.length }])

@@ -331,7 +331,7 @@ describe('napCatAdapter', () => {
     const onLost = mock()
     adapter.on('connection:lost', onLost)
     triggerClientEvent('connection:lost', { timestamp: 1000, attempts: 5 })
-    expect(onLost).toHaveBeenCalledWith({ timestamp: 1000, reason: expect.stringContaining('exceeded (5)') })
+    expect(onLost).toHaveBeenCalledWith(expect.objectContaining({ timestamp: 1000, reason: expect.stringContaining('exceeded (5)'), attempts: 5 }))
   })
 
   it('should handle connection restored', () => {
