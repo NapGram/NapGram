@@ -43,6 +43,7 @@ export class QQOfficialAdapter extends EventEmitter {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private reconnectAttempts = 0
+  private reconnectExhaustedNotified = false
   private isIntentionalClose = false
   private identified = false
 
@@ -523,10 +524,11 @@ export class QQOfficialAdapter extends EventEmitter {
   // ============ WS 网关 ============
 
   private async connectGateway(): Promise<void> {
+    let gatewayUrl = ''
     try {
       const gw = await this.apiRequest('GET', '/gateway/bot')
-      const url = String(gw?.url ?? '')
-      if (!url)
+      gatewayUrl = String(gw?.url ?? '')
+      if (!gatewayUrl)
         throw new Error('gateway url empty')
     }
     catch (e) {
@@ -537,8 +539,7 @@ export class QQOfficialAdapter extends EventEmitter {
 
     this.identified = false
     try {
-      const gw = await this.apiRequest('GET', '/gateway/bot')
-      this.ws = new WebSocket(String(gw?.url ?? ''))
+      this.ws = new WebSocket(gatewayUrl)
     }
     catch (e) {
       this.logger.error('Failed to create gateway WebSocket', e)
@@ -549,6 +550,7 @@ export class QQOfficialAdapter extends EventEmitter {
     this.ws.onopen = () => {
       this.logger.info('QQOfficial gateway connected')
       this.reconnectAttempts = 0
+      this.reconnectExhaustedNotified = false
     }
 
     this.ws.onmessage = (event) => {
@@ -876,15 +878,24 @@ export class QQOfficialAdapter extends EventEmitter {
     if (reconnectOpt === false)
       return
     const maxAttempts = (typeof reconnectOpt === 'object' ? reconnectOpt.maxAttempts : undefined) ?? Infinity
-    if (this.reconnectAttempts >= maxAttempts) {
-      this.logger.error(`QQOfficial reconnect attempts exceeded (${maxAttempts})`)
-      this.emit('connection:lost', { timestamp: Date.now(), reason: 'Reconnect attempts exceeded' })
-      return
-    }
     const base = (typeof reconnectOpt === 'object' ? reconnectOpt.interval : undefined) ?? 5000
-    const delay = Math.min(base * 1.5 ** this.reconnectAttempts, 60_000)
+    const exhausted = this.reconnectAttempts >= maxAttempts
+    const exponent = Number.isFinite(maxAttempts)
+      ? Math.max(0, Math.min(this.reconnectAttempts, maxAttempts - 1))
+      : this.reconnectAttempts
+    const delay = Math.min(base * 1.5 ** exponent, 60_000)
+    if (exhausted && !this.reconnectExhaustedNotified) {
+      this.reconnectExhaustedNotified = true
+      this.logger.error('QQOfficial reconnect fast budget exhausted (' + maxAttempts + '); continuing sustained retries')
+      this.emit('connection:lost', {
+        timestamp: Date.now(),
+        reason: 'Reconnect fast budget exhausted; sustained retry active',
+        attempts: this.reconnectAttempts,
+        delayMs: delay,
+      })
+    }
     this.reconnectAttempts++
-    this.logger.warn(`QQOfficial reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`)
+    this.logger.warn('QQOfficial reconnecting in ' + delay + 'ms (attempt ' + this.reconnectAttempts + ')')
     if (this.reconnectTimer)
       clearTimeout(this.reconnectTimer)
     this.reconnectTimer = setTimeout(() => {

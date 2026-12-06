@@ -25,13 +25,13 @@
   "author": "NapGram Team",
   "license": "MIT",
   "dependencies": {
-    "@mtcute/core": "^0.32.7",
-    "@mtcute/dispatcher": "^0.32.7",
-    "@mtcute/bun": "^0.32.7",
+    "@mtcute/core": "^0.32.9",
+    "@mtcute/dispatcher": "^0.32.9",
+    "@mtcute/bun": "^0.32.9",
     "@napgram/runtime-kit": "workspace:*"
   },
   "devDependencies": {
-    "@typescript/native": "npm:typescript@7.1.0-dev.20261202.1",
+    "@typescript/native": "npm:typescript@7.1.1-rc",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "publishConfig": {

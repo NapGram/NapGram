@@ -10,6 +10,19 @@ import type {
 import type { ForwardMessage } from './types/index.js'
 
 
+export interface ConnectionLostEvent {
+  timestamp: number
+  reason: string
+  attempts?: number
+  delayMs?: number
+  code?: number
+}
+
+export interface ConnectionRestoredEvent {
+  timestamp: number
+  attempts?: number
+}
+
 export interface FriendRequestEvent {
   flag: string
   userId: string
@@ -211,8 +224,8 @@ export interface IQQClient extends EventEmitter {
   & ((event: 'error', listener: (error: Error) => void) => this)
   & ((event: 'offline', listener: () => void) => this)
   & ((event: 'online', listener: () => void) => this)
-  & ((event: 'connection:lost', listener: (data: { timestamp: number, reason: string }) => void) => this)
-  & ((event: 'connection:restored', listener: (data: { timestamp: number }) => void) => this)
+  & ((event: 'connection:lost', listener: (data: ConnectionLostEvent) => void) => this)
+  & ((event: 'connection:restored', listener: (data: ConnectionRestoredEvent) => void) => this)
   & ((event: 'request.friend', listener: (data: FriendRequestEvent) => void) => this)
   & ((event: 'request.group', listener: (data: GroupRequestEvent) => void) => this)
 

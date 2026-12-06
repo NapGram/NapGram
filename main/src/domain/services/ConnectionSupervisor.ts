@@ -192,7 +192,7 @@ export class ConnectionSupervisor {
         }
       })
 
-      qqClient.on('connection:lost', async (event: any) => {
+      qqClient.on('connection:lost', async (event) => {
         this.host.log.warn('NapCat connection lost:', event)
         this.host.isSetup = false
         if (!this.host.hasConfiguredWorkMode()) {
@@ -212,7 +212,7 @@ export class ConnectionSupervisor {
         }
       })
 
-      qqClient.on('connection:restored', async (event: any) => {
+      qqClient.on('connection:restored', async (event) => {
         this.host.log.info('NapCat connection restored:', event)
         this.host.isSetup = true
         if (!this.host.hasConfiguredWorkMode()) {
