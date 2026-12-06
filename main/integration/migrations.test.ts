@@ -1,6 +1,11 @@
 import { $ } from 'bun'
 import { expect, onTestFinished, test } from 'bun:test'
 
+// Bun.SQL gives libpq-style PG* variables precedence over an explicit URL.
+// CI exports PGDATABASE=napgram_test, so remove it from this test process;
+// each migration child receives its fixture database explicitly below.
+delete Bun.env.PGDATABASE
+
 const toolsDir = new URL('../tools/', import.meta.url).pathname
 const mainDir = new URL('../', import.meta.url).pathname
 const journal: { entries: readonly { tag: string }[] } = await Bun.file(`${toolsDir}/drizzle/meta/_journal.json`).json()
@@ -29,7 +34,7 @@ async function createDatabase(through = -1) {
   await $`ln -s ${mainDir}/node_modules ${root}/main/node_modules`.env(Bun.env).quiet()
   await $`ln -s ${mainDir}/../node_modules ${root}/node_modules`.env(Bun.env).quiet()
   const run = async () => await $`bash ${root}/main/tools/run-drizzle-migrations.sh`
-    .cwd('/tmp').env({ ...Bun.env, DATABASE_URL: url.toString() }).nothrow().quiet()
+    .cwd('/tmp').env({ ...Bun.env, DATABASE_URL: url.toString(), PGDATABASE: name }).nothrow().quiet()
 
   if (through >= 0) {
     const path = `${root}/main/tools/drizzle/meta/_journal.json`
