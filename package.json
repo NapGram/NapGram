@@ -23,7 +23,7 @@
   "devDependencies": {
     "@typescript/native": "npm:typescript@7.1.1-rc",
     "bun-types": "1.4.5",
-    "oxlint": "1.96.0",
+    "oxlint": "1.97.0",
     "turbo": "^2.11.13",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
