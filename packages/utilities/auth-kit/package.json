@@ -28,7 +28,7 @@
     "@napgram/db-kit": "workspace:*",
     "@napgram/logger-kit": "workspace:*",
     "@napgram/qq-client": "workspace:*",
-    "fastify": "5.12.8"
+    "fastify": "5.12.9"
   },
   "devDependencies": {
     "@fastify/cookie": "^11.1.5",
