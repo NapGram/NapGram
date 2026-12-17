@@ -1,17 +1,17 @@
 include:
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
+    ref: "a3ba83249ef7128bcd2d96dd0ccbd9c582d18e91"
     file: /.gitlab/ci/telegram.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
+    ref: "a3ba83249ef7128bcd2d96dd0ccbd9c582d18e91"
     file: /.gitlab/ci/renovate.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
+    ref: "a3ba83249ef7128bcd2d96dd0ccbd9c582d18e91"
     file: /.gitlab/ci/cancel-mr-pipelines.yml
   # Utility-job anchor (alpine, pinned): sync:github extends it instead of
   # pinning an image of its own.
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
+    ref: "a3ba83249ef7128bcd2d96dd0ccbd9c582d18e91"
     file: /.gitlab/ci/utility.yml
 
 workflow:
@@ -60,7 +60,7 @@ variables:
   MAGISK_CANCEL_MERGED_MR_PIPELINES: "true"
   FF_USE_FASTZIP: "true"
   CACHE_COMPRESSION_LEVEL: fast
-  MAGISK_CI_TOOLKIT_REF: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
+  MAGISK_CI_TOOLKIT_REF: "a3ba83249ef7128bcd2d96dd0ccbd9c582d18e91"
   MAGISK_TELEGRAM_PIN: "off"
 
   # Default runner for non-container node jobs (build/test/typecheck/sdk:publish/
