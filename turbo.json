@@ -38,6 +38,15 @@
             "dependsOn": [
                 "^build"
             ],
+            "env": [
+                "DATABASE_URL",
+                "PGHOST",
+                "PGPORT",
+                "PGUSER",
+                "PGPASSWORD",
+                "PGDATABASE",
+                "DATA_DIR"
+            ],
             "inputs": [
                 "src/**",
                 "tests/**",
