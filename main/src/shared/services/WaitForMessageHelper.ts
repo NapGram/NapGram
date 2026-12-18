@@ -4,7 +4,7 @@ import type Telegram from '@napgram/telegram-client'
 export default class WaitForMessageHelper {
   private map = new Map<number, (event: Message) => any>()
 
-  constructor(private tg: Telegram) {
+  constructor(tg: Telegram) {
     tg.addNewMessageEventHandler(async (event: any) => {
       const message = event as Message
       if (!message.chat || !message.chat.id)

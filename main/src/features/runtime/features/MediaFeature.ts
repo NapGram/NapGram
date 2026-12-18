@@ -15,8 +15,8 @@ const logger = getLogger('MediaFeature')
  */
 export class MediaFeature {
   constructor(
-    private readonly instance: Instance,
-    private readonly tgBot: Telegram,
+    instance: Instance,
+    tgBot: Telegram,
     private readonly qqClient: IQQClient,
     private readonly fileIO = runtimeFileIO,
   ) {

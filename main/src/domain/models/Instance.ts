@@ -82,10 +82,6 @@ export default class Instance {
     this._flags = dbEntry.flags
   }
 
-  private async initPersonalUserBotIfNeeded() {
-    await this.personalUserBotService.initIfNeeded()
-  }
-
   public async startUserBot() {
     await this.personalUserBotService.start()
   }

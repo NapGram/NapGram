@@ -19,7 +19,7 @@ export class TelegramMessageHandler {
     private readonly mediaGroupHandler: MediaGroupHandler,
     private readonly replyResolver: ReplyResolver,
     private readonly prepareMediaForQQ: (msg: UnifiedMessage) => Promise<void>,
-    private readonly renderContent: (content: any) => string,
+    renderContent: (content: any) => string,
     private readonly getNicknameMode: (pair: any) => string,
     private readonly mapper = new ForwardMapper(renderContent),
   ) { }

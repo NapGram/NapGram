@@ -149,7 +149,7 @@ export class ForwardFeature {
     private readonly instance: Instance,
     private readonly tgBot: Telegram,
     private readonly qqClient: IQQClient,
-    private readonly media?: MediaFeature,
+    media?: MediaFeature,
     private readonly commands?: CommandsFeature,
   ) {
     const pairs = instance.forwardPairs

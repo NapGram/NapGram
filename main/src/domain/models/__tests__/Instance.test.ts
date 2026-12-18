@@ -1192,15 +1192,12 @@ describe('instance', () => {
   })
 
 describe('instance remaining paths', () => {
-  it('delegates personal user bot init and command reload', async () => {
+  it('delegates command reload', async () => {
     const inst: any = Object.create(Instance.prototype)
-    inst.personalUserBotService = { initIfNeeded: mock().mockResolvedValue(undefined) }
     inst.commandsFeature = { reloadCommands: mock().mockResolvedValue(undefined) }
 
-    await (inst as any).initPersonalUserBotIfNeeded()
     await inst.reloadCommands()
 
-    expect(inst.personalUserBotService.initIfNeeded).toHaveBeenCalled()
     expect(inst.commandsFeature.reloadCommands).toHaveBeenCalled()
   })
 
