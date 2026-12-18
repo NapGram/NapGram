@@ -608,6 +608,16 @@ export class CommandsFeature {
     })
 
     this.registerCommand({
+      name: 'cmdpolicy',
+      aliases: ['命令策略'],
+      description: '设置本会话斜线命令触发策略（slash/mention/off，多机器人群防误触）',
+      usage: '/cmdpolicy <slash|mention|off>',
+      permission: { level: 1 },
+      adminOnly: true,
+      handler: (msg, args) => this.handleCommandPolicyCommand(msg, args),
+    })
+
+    this.registerCommand({
       name: 'help',
       aliases: ['h', '帮助'],
       description: '显示帮助信息',
