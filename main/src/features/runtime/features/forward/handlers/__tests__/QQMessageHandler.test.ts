@@ -49,7 +49,7 @@ describe('qqMessageHandler', () => {
   beforeEach(async () => {
     mock.clearAllMocks()
     if (!QQMessageHandler) {
-      ({ QQMessageHandler } = await import('../QQMessageHandler.js'))
+      ;({ QQMessageHandler } = await import('../QQMessageHandler.js'))
     }
   })
 
@@ -232,8 +232,7 @@ describe('qqMessageHandler', () => {
       )
 
       await handler.handle(createMessage())
-    }
-    finally {
+    } finally {
       instance.qqClient = originalClient
     }
 

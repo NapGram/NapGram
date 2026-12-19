@@ -22,17 +22,25 @@ export class TelegramMessageHandler {
     renderContent: (content: any) => string,
     private readonly getNicknameMode: (pair: any) => string,
     private readonly mapper = new ForwardMapper(renderContent),
-  ) { }
+  ) {}
 
   private getQqChatType(pair: any): 'private' | 'group' | 'channel' {
-    return pair?.qqChatType === 'private' ? 'private' : pair?.qqChatType === 'channel' ? 'channel' : 'group'
+    return pair?.qqChatType === 'private'
+      ? 'private'
+      : pair?.qqChatType === 'channel'
+        ? 'channel'
+        : 'group'
   }
 
   private getReplyChatType(pair: any) {
     return this.getQqChatType(pair) === 'private' ? 1 : 2
   }
 
-  private createQqMessage(base: UnifiedMessage, pair: any, content: any[]): UnifiedMessage {
+  private createQqMessage(
+    base: UnifiedMessage,
+    pair: any,
+    content: any[],
+  ): UnifiedMessage {
     const qqChatType = this.getQqChatType(pair)
     const msg: UnifiedMessage = {
       ...base,
@@ -49,24 +57,29 @@ export class TelegramMessageHandler {
   }
 
   private normalizeReceipt(result: any) {
-    if (!result)
-      return { success: false, messageId: '', error: 'empty result' }
-    if (typeof result.success === 'boolean')
-      return result
+    if (!result) return { success: false, messageId: '', error: 'empty result' }
+    if (typeof result.success === 'boolean') return result
     return {
       success: true,
-      messageId: String(result.message_id || result.messageId || result.id || ''),
+      messageId: String(
+        result.message_id || result.messageId || result.id || '',
+      ),
       timestamp: Date.now(),
     }
   }
 
-  private async sendForwardSegments(pair: any, node: any, fallbackMsg: UnifiedMessage) {
+  private async sendForwardSegments(
+    pair: any,
+    node: any,
+    fallbackMsg: UnifiedMessage,
+  ) {
     const qqRoomId = String(pair.qqRoomId)
     if (this.getQqChatType(pair) === 'group') {
       return this.qqClient.sendGroupForwardMsg(qqRoomId, [node])
     }
 
-    const sendPrivateForwardMessage = (this.qqClient as any).sendPrivateForwardMessage
+    const sendPrivateForwardMessage = (this.qqClient as any)
+      .sendPrivateForwardMessage
     if (typeof sendPrivateForwardMessage === 'function') {
       const result = await sendPrivateForwardMessage.call(this.qqClient, {
         user_id: qqRoomId,
@@ -78,11 +91,18 @@ export class TelegramMessageHandler {
     return this.qqClient.sendMessage(qqRoomId, fallbackMsg)
   }
 
-  async handleTGMessage(tgMsg: Message, pair: any, preUnified?: UnifiedMessage): Promise<void> {
+  async handleTGMessage(
+    tgMsg: Message,
+    pair: any,
+    preUnified?: UnifiedMessage,
+  ): Promise<void> {
     const startTime = Date.now()
     try {
       // Check if this is a Media Group message
-      const isMediaGroup = await this.mediaGroupHandler.handleMediaGroup(tgMsg, pair)
+      const isMediaGroup = await this.mediaGroupHandler.handleMediaGroup(
+        tgMsg,
+        pair,
+      )
       if (isMediaGroup) {
         // Message is buffered, skip normal processing
         return
@@ -99,29 +119,37 @@ export class TelegramMessageHandler {
       )
 
       const replySegment = qqReply
-        ? [{
-            type: 'reply' as const,
-            data: {
-              id: String(qqReply.seq),
-              seq: qqReply.seq,
-              rand: qqReply.rand !== undefined ? String(qqReply.rand) : undefined,
-              pktnum: qqReply.pktnum,
-              time: qqReply.time,
-              senderUin: qqReply.senderUin,
-              peer: {
-                chatType: qqReply.qqChatType === 'private' ? 1 : this.getReplyChatType(pair),
-                peerUid: String(qqReply.qqRoomId),
+        ? [
+            {
+              type: 'reply' as const,
+              data: {
+                id: String(qqReply.seq),
+                seq: qqReply.seq,
+                rand:
+                  qqReply.rand !== undefined ? String(qqReply.rand) : undefined,
+                pktnum: qqReply.pktnum,
+                time: qqReply.time,
+                senderUin: qqReply.senderUin,
+                peer: {
+                  chatType:
+                    qqReply.qqChatType === 'private'
+                      ? 1
+                      : this.getReplyChatType(pair),
+                  peerUid: String(qqReply.qqRoomId),
+                },
               },
             },
-          }]
+          ]
         : []
 
       // CRITICAL: Remove TG reply segments (contain TG message IDs like 637)
       // We'll add our own QQ reply segment with QQ message ID instead
-      unified.content = unified.content.filter(c => c.type !== 'at' && c.type !== 'reply')
+      unified.content = unified.content.filter(
+        (c) => c.type !== 'at' && c.type !== 'reply',
+      )
 
       // Strip explicit @mention from the beginning of the text if present
-      const firstTextIndex = unified.content.findIndex(c => c.type === 'text')
+      const firstTextIndex = unified.content.findIndex((c) => c.type === 'text')
       if (firstTextIndex !== -1) {
         const textData = unified.content[firstTextIndex].data as any
         if (textData.text) {
@@ -129,13 +157,19 @@ export class TelegramMessageHandler {
           // Remove @username or @userid at the start, allowing for whitespace
           textData.text = textData.text.replace(/^\s*@\S+\s*/, '')
           if (originalText !== textData.text) {
-            logger.debug(`Stripped mention from text: "${originalText}" -> "${textData.text}"`)
+            logger.debug(
+              `Stripped mention from text: "${originalText}" -> "${textData.text}"`,
+            )
           }
         }
       }
 
-      const hasMedia = unified.content.some(c => ['video', 'file'].includes(c.type))
-      const hasSplitMedia = unified.content.some(c => ['audio', 'image'].includes(c.type))
+      const hasMedia = unified.content.some((c) =>
+        ['video', 'file'].includes(c.type),
+      )
+      const hasSplitMedia = unified.content.some((c) =>
+        ['audio', 'image'].includes(c.type),
+      )
       const nicknameMode = this.getNicknameMode(pair)
       const showTGToQQNickname = nicknameMode[1] === '1'
 
@@ -144,16 +178,16 @@ export class TelegramMessageHandler {
       if (hasMedia) {
         // 使用合并转发 (Video, File)
         const mediaSegments = [
-          ...replySegment.map(r => ({ type: r.type, data: r.data })),
+          ...replySegment.map((r) => ({ type: r.type, data: r.data })),
           ...(await messageConverter.toNapCat(unified)),
         ]
 
         // 构造提示语
         if (showTGToQQNickname) {
           let actionText = '发来一条消息'
-          if (unified.content.some(c => c.type === 'video'))
+          if (unified.content.some((c) => c.type === 'video'))
             actionText = '发来一个视频'
-          else if (unified.content.some(c => c.type === 'file'))
+          else if (unified.content.some((c) => c.type === 'file'))
             actionText = '发来一个文件'
 
           // 发送提示消息
@@ -161,8 +195,7 @@ export class TelegramMessageHandler {
             let hintText = ''
             if (actionText) {
               hintText = `${unified.sender.name}：\n${actionText}`
-            }
-            else {
+            } else {
               hintText = `${unified.sender.name} ${actionText}` // Fallback
             }
 
@@ -170,13 +203,15 @@ export class TelegramMessageHandler {
               id: `${unified.id}_hint`,
               platform: 'qq',
               sender: unified.sender,
-              chat: { id: String(pair.qqRoomId), type: this.getQqChatType(pair) },
+              chat: {
+                id: String(pair.qqRoomId),
+                type: this.getQqChatType(pair),
+              },
               content: [{ type: 'text', data: { text: hintText } }],
               timestamp: Date.now(),
             }
             await this.qqClient.sendMessage(String(pair.qqRoomId), hintMsg)
-          }
-          catch (e) {
+          } catch (e) {
             logger.warn('Failed to send hint message:', e)
           }
         }
@@ -192,26 +227,29 @@ export class TelegramMessageHandler {
 
         const fallbackMsg = this.createQqMessage(unified, pair, mediaSegments)
         receipt = await this.sendForwardSegments(pair, node, fallbackMsg)
-      }
-      else if (hasSplitMedia) {
+      } else if (hasSplitMedia) {
         // 语音和图片消息特殊处理：分两次调用 API 发送
         let actionText = ''
         if (showTGToQQNickname) {
-          if (unified.content.some(c => c.type === 'image'))
+          if (unified.content.some((c) => c.type === 'image'))
             actionText = '发来一张图片'
-          else if (unified.content.some(c => c.type === 'audio'))
+          else if (unified.content.some((c) => c.type === 'audio'))
             actionText = '发来一条语音'
         }
 
         const headerText = showTGToQQNickname
-          ? (actionText ? `${unified.sender.name}：\n${actionText}` : `${unified.sender.name}：\n`)
+          ? actionText
+            ? `${unified.sender.name}：\n${actionText}`
+            : `${unified.sender.name}：\n`
           : ''
-        const textSegments = unified.content.filter(c =>
-          !['audio', 'image'].includes(c.type)
-          && !(c.type === 'text' && !c.data.text),
+        const textSegments = unified.content.filter(
+          (c) =>
+            !['audio', 'image'].includes(c.type) &&
+            !(c.type === 'text' && !c.data.text),
         )
 
-        const hasContentToSend = headerText || textSegments.length > 0 || replySegment.length > 0
+        const hasContentToSend =
+          headerText || textSegments.length > 0 || replySegment.length > 0
 
         if (hasContentToSend) {
           // Convert text segments to NapCat format first
@@ -222,7 +260,7 @@ export class TelegramMessageHandler {
 
           // Build final segments with reply
           const headerSegments = [
-            ...replySegment.map(r => ({ type: r.type, data: r.data })),
+            ...replySegment.map((r) => ({ type: r.type, data: r.data })),
             { type: 'text', data: { text: headerText } },
             ...textNapCatSegments,
           ]
@@ -234,25 +272,36 @@ export class TelegramMessageHandler {
         }
 
         // 2. 发送媒体 (Audio, Image)
-        const mediaSegments = unified.content.filter(c => ['audio', 'image'].includes(c.type))
+        const mediaSegments = unified.content.filter((c) =>
+          ['audio', 'image'].includes(c.type),
+        )
         const mediaMsg: UnifiedMessage = {
           ...unified,
-          chat: { ...unified.chat, id: String(pair.qqRoomId), type: this.getQqChatType(pair) },
+          chat: {
+            ...unified.chat,
+            id: String(pair.qqRoomId),
+            type: this.getQqChatType(pair),
+          },
           content: mediaSegments,
         }
 
-        receipt = await this.qqClient.sendMessage(String(pair.qqRoomId), mediaMsg)
-      }
-      else {
+        receipt = await this.qqClient.sendMessage(
+          String(pair.qqRoomId),
+          mediaMsg,
+        )
+      } else {
         // 普通文本消息，保持原样
         const headerText = showTGToQQNickname ? `${unified.sender.name}:\n` : ''
         // Convert to NapCat segments first, then add reply
         const baseSegments = await messageConverter.toNapCat(unified)
 
-        logger.debug('[Debug] replySegment before map:', JSON.stringify(replySegment, null, 2))
+        logger.debug(
+          '[Debug] replySegment before map:',
+          JSON.stringify(replySegment, null, 2),
+        )
 
         const segments = [
-          ...replySegment.map(r => ({ type: r.type, data: r.data })),
+          ...replySegment.map((r) => ({ type: r.type, data: r.data })),
           { type: 'text', data: { text: headerText } },
           ...baseSegments,
         ]
@@ -262,19 +311,24 @@ export class TelegramMessageHandler {
       }
 
       if (receipt.success) {
-        const msgId = receipt.messageId || (receipt as any).data?.message_id || (receipt as any).id
-        logger.info(`[Forward][TG->QQ] message ${tgMsg.id} -> QQ ${pair.qqRoomId} (seq: ${msgId})`)
+        const msgId =
+          receipt.messageId ||
+          (receipt as any).data?.message_id ||
+          (receipt as any).id
+        logger.info(
+          `[Forward][TG->QQ] message ${tgMsg.id} -> QQ ${pair.qqRoomId} (seq: ${msgId})`,
+        )
         // 📊 记录成功 - 计算处理延迟
         const latency = Date.now() - startTime
         performanceMonitor.recordMessage(latency)
 
         await this.mapper.saveTgToQqMapping(unified, tgMsg, receipt, pair)
+      } else if (receipt.error) {
+        logger.warn(
+          `TG message ${tgMsg.id} forwarded to QQ ${pair.qqRoomId} failed: ${receipt.error}`,
+        )
       }
-      else if (receipt.error) {
-        logger.warn(`TG message ${tgMsg.id} forwarded to QQ ${pair.qqRoomId} failed: ${receipt.error}`)
-      }
-    }
-    catch (error) {
+    } catch (error) {
       // 📊 记录错误
       performanceMonitor.recordError()
       logger.error('Failed to forward TG message:', error)

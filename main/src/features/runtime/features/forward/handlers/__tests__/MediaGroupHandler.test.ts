@@ -1,6 +1,14 @@
 import type { UnifiedMessage } from '@napgram/message-kit'
 import { messageConverter } from '@napgram/message-kit'
-import { afterEach, beforeEach, describe, expect, it, jest, mock } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+  mock,
+} from 'bun:test'
 import { MediaGroupHandler } from '../MediaGroupHandler.js'
 
 mock.module('@napgram/message-kit', () => ({
@@ -27,8 +35,18 @@ describe('mediaGroupHandler', () => {
   })
 
   it('returns false when message has no media group', async () => {
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
-    const tgMsg: any = { id: 1, text: 'hi', date: new Date(), sender: { id: 1, displayName: 'A' }, chat: { id: 100 } }
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
+    const tgMsg: any = {
+      id: 1,
+      text: 'hi',
+      date: new Date(),
+      sender: { id: 1, displayName: 'A' },
+      chat: { id: 100 },
+    }
 
     const handled = await handler.handleMediaGroup(tgMsg, { qqRoomId: '888' })
 
@@ -37,19 +55,26 @@ describe('mediaGroupHandler', () => {
   })
 
   it('buffers and flushes a media group', async () => {
-    messageConverter.fromTelegram.mockImplementation((msg: any) => ({
-      id: String(msg.id),
-      platform: 'telegram',
-      sender: { id: '1', name: msg.sender?.displayName || 'Alice' },
-      chat: { id: String(msg.chat.id), type: 'group' },
-      content: [{ type: 'image', data: { url: `img-${msg.id}` } }],
-      timestamp: 1,
-    }) as UnifiedMessage)
+    messageConverter.fromTelegram.mockImplementation(
+      (msg: any) =>
+        ({
+          id: String(msg.id),
+          platform: 'telegram',
+          sender: { id: '1', name: msg.sender?.displayName || 'Alice' },
+          chat: { id: String(msg.chat.id), type: 'group' },
+          content: [{ type: 'image', data: { url: `img-${msg.id}` } }],
+          timestamp: 1,
+        }) as UnifiedMessage,
+    )
     messageConverter.toNapCat.mockImplementation(async (msg: any) => {
       return msg.content.map((c: any) => ({ type: c.type, data: c.data }))
     })
 
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
     const pair = { qqRoomId: '888' }
 
     const msg1: any = {
@@ -79,28 +104,35 @@ describe('mediaGroupHandler', () => {
 
     const sentMsg = qqClient.sendMessage.mock.calls[0][1] as any
     const texts = (sentMsg.content as any[])
-      .filter(seg => seg.type === 'text')
-      .map(seg => seg.data.text)
+      .filter((seg) => seg.type === 'text')
+      .map((seg) => seg.data.text)
 
-    expect(texts.some(text => text.includes('Alice'))).toBe(true)
-    expect(texts.some(text => text.includes('caption here'))).toBe(true)
+    expect(texts.some((text) => text.includes('Alice'))).toBe(true)
+    expect(texts.some((text) => text.includes('caption here'))).toBe(true)
   })
 
   it('flushes without nickname header when disabled', async () => {
     const nicknameModeOff = mock().mockReturnValue('00')
-    messageConverter.fromTelegram.mockImplementation((msg: any) => ({
-      id: String(msg.id),
-      platform: 'telegram',
-      sender: { id: '1', name: msg.sender?.displayName || 'Alice' },
-      chat: { id: String(msg.chat.id), type: 'group' },
-      content: [{ type: 'image', data: { url: `img-${msg.id}` } }],
-      timestamp: 1,
-    }) as UnifiedMessage)
+    messageConverter.fromTelegram.mockImplementation(
+      (msg: any) =>
+        ({
+          id: String(msg.id),
+          platform: 'telegram',
+          sender: { id: '1', name: msg.sender?.displayName || 'Alice' },
+          chat: { id: String(msg.chat.id), type: 'group' },
+          content: [{ type: 'image', data: { url: `img-${msg.id}` } }],
+          timestamp: 1,
+        }) as UnifiedMessage,
+    )
     messageConverter.toNapCat.mockImplementation(async (msg: any) => {
       return msg.content.map((c: any) => ({ type: c.type, data: c.data }))
     })
 
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, nicknameModeOff)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      nicknameModeOff,
+    )
     const pair = { qqRoomId: '888' }
 
     const msg1: any = {
@@ -127,8 +159,8 @@ describe('mediaGroupHandler', () => {
 
     const sentMsg = qqClient.sendMessage.mock.calls[0][1] as any
     const texts = (sentMsg.content as any[])
-      .filter(seg => seg.type === 'text')
-      .map(seg => seg.data.text)
+      .filter((seg) => seg.type === 'text')
+      .map((seg) => seg.data.text)
 
     expect(texts).toHaveLength(0)
   })
@@ -142,9 +174,15 @@ describe('mediaGroupHandler', () => {
       content: [{ type: 'image', data: { url: 'img' } }],
       timestamp: 1,
     } as UnifiedMessage)
-    messageConverter.toNapCat.mockResolvedValue([{ type: 'image', data: { url: 'img' } }])
+    messageConverter.toNapCat.mockResolvedValue([
+      { type: 'image', data: { url: 'img' } },
+    ])
 
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
     const msg: any = {
       id: 10,
       text: '',
@@ -174,9 +212,15 @@ describe('mediaGroupHandler', () => {
       content: [{ type: 'image', data: { url: 'img' } }],
       timestamp: 1,
     } as UnifiedMessage)
-    messageConverter.toNapCat.mockResolvedValue([{ type: 'image', data: { url: 'img' } }])
+    messageConverter.toNapCat.mockResolvedValue([
+      { type: 'image', data: { url: 'img' } },
+    ])
 
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
     const msg: any = {
       id: 10,
       text: '',
@@ -191,7 +235,11 @@ describe('mediaGroupHandler', () => {
   })
 
   it('destroys handler and clears timers', async () => {
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
 
     const msg1: any = {
       id: 10,
@@ -224,7 +272,11 @@ describe('mediaGroupHandler', () => {
       throw new Error('Converter error')
     })
 
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
     const msg: any = {
       id: 10,
       date: new Date(),
@@ -251,9 +303,15 @@ describe('mediaGroupHandler', () => {
       content: [{ type: 'image', data: { url: 'img' } }],
       timestamp: 1,
     } as UnifiedMessage)
-    messageConverter.toNapCat.mockResolvedValue([{ type: 'image', data: { url: 'img' } }])
+    messageConverter.toNapCat.mockResolvedValue([
+      { type: 'image', data: { url: 'img' } },
+    ])
 
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
 
     const msg1: any = {
       id: 10,
@@ -284,7 +342,11 @@ describe('mediaGroupHandler', () => {
   })
 
   it('handles missing buffer in flushMediaGroup', async () => {
-    const handler = new MediaGroupHandler(qqClient as any, prepareMediaForQQ, getNicknameMode)
+    const handler = new MediaGroupHandler(
+      qqClient as any,
+      prepareMediaForQQ,
+      getNicknameMode,
+    )
 
     // Directly call flushMediaGroup with non-existent groupId
     // This tests line 77: if (!buffer) return

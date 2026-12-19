@@ -20,7 +20,11 @@ describe('richHeaderBuilder', () => {
 
   describe('generateRichHeaderUrl', () => {
     it('generates URL with hash and version', () => {
-      const url = builder.generateRichHeaderUrl('api-key-123', 'user-456', 'Test Header')
+      const url = builder.generateRichHeaderUrl(
+        'api-key-123',
+        'user-456',
+        'Test Header',
+      )
 
       expect(url).toContain('/richHeader/api-key-123/user-456')
       expect(url).toContain('hash=')
@@ -78,7 +82,9 @@ describe('richHeaderBuilder', () => {
 
   describe('escapeHtml', () => {
     it('escapes HTML special characters', () => {
-      const result = builder.escapeHtml('<div class="test">Hello & "Goodbye"</div>')
+      const result = builder.escapeHtml(
+        '<div class="test">Hello & "Goodbye"</div>',
+      )
 
       expect(result).toContain('&lt;')
       expect(result).toContain('&gt;')
@@ -87,7 +93,7 @@ describe('richHeaderBuilder', () => {
     })
 
     it('escapes single quotes', () => {
-      const result = builder.escapeHtml('It\'s a test')
+      const result = builder.escapeHtml("It's a test")
 
       expect(result).toContain('&#039;')
     })

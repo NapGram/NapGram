@@ -10,7 +10,8 @@ import type { Instance } from './shared-runtime.js'
 
 import { NapCatConverter } from './converters/index.js'
 
-const joinPath = (...parts: string[]) => parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
+const joinPath = (...parts: string[]) =>
+  parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
 
 const logger = getLogger('MessageConverter')
 
@@ -64,8 +65,7 @@ export class MessageConverter {
             // url: media.full?.url, // mtcute doesn't expose URL directly for private media
           },
         })
-      }
-      else if (media.type === 'video') {
+      } else if (media.type === 'video') {
         content.push({
           type: 'video',
           data: {
@@ -73,8 +73,7 @@ export class MessageConverter {
             duration: media.duration,
           },
         })
-      }
-      else if (media.type === 'voice') {
+      } else if (media.type === 'voice') {
         content.push({
           type: 'audio',
           data: {
@@ -82,8 +81,7 @@ export class MessageConverter {
             duration: media.duration,
           },
         })
-      }
-      else if (media.type === 'audio') {
+      } else if (media.type === 'audio') {
         content.push({
           type: 'audio',
           data: {
@@ -91,8 +89,7 @@ export class MessageConverter {
             duration: media.duration,
           },
         })
-      }
-      else if (media.type === 'document') {
+      } else if (media.type === 'document') {
         // Check if it's a GIF (mime type)
         if (media.mimeType === 'image/gif') {
           content.push({
@@ -102,8 +99,7 @@ export class MessageConverter {
               isSpoiler: false,
             },
           })
-        }
-        else {
+        } else {
           content.push({
             type: 'file',
             data: {
@@ -113,8 +109,7 @@ export class MessageConverter {
             },
           })
         }
-      }
-      else if (media.type === 'sticker') {
+      } else if (media.type === 'sticker') {
         // Treat sticker as image (or file if animated?)
         content.push({
           type: 'image',
@@ -124,8 +119,7 @@ export class MessageConverter {
             isSticker: true,
           },
         })
-      }
-      else if (media.type === 'dice') {
+      } else if (media.type === 'dice') {
         content.push({
           type: 'dice',
           data: {
@@ -133,8 +127,11 @@ export class MessageConverter {
             value: (media as any).value,
           },
         })
-      }
-      else if (media.type === 'location' || media.type === 'live_location' || media.type === 'venue') {
+      } else if (
+        media.type === 'location' ||
+        media.type === 'live_location' ||
+        media.type === 'venue'
+      ) {
         const geo: any = (media as any).geo || (media as any).location || media
         content.push({
           type: 'location',
@@ -165,26 +162,36 @@ export class MessageConverter {
       const reply = repliedMsgOverride || tgMsg.replyToMessage!
       if (repliedMsgOverride) {
         logger.info(`Using repliedMsgOverride for TG msg ${tgMsg.id}`)
-      }
-      else {
+      } else {
         logger.debug(`Detected replyToMessage in TG msg ${tgMsg.id}`)
       }
       content.push({
         type: 'reply',
         data: {
           messageId: String(reply.id),
-          senderId: String((reply.sender as any)?.id || (reply.chat as any)?.id || ''),
-          senderName: (reply.sender as any)?.displayName || (reply.chat as any)?.title || 'Unknown',
+          senderId: String(
+            (reply.sender as any)?.id || (reply.chat as any)?.id || '',
+          ),
+          senderName:
+            (reply.sender as any)?.displayName ||
+            (reply.chat as any)?.title ||
+            'Unknown',
           text: (reply as any).text || '',
         },
       })
-    }
-    else if ((tgMsg as any).replyTo) {
-      logger.info(`Detected replyTo ID but no replyToMessage object in TG msg ${tgMsg.id}`)
+    } else if ((tgMsg as any).replyTo) {
+      logger.info(
+        `Detected replyTo ID but no replyToMessage object in TG msg ${tgMsg.id}`,
+      )
     }
 
-    const senderId = String((tgMsg.sender as any)?.id || (tgMsg.chat as any)?.id || '')
-    const senderName = (tgMsg.sender as any)?.displayName || (tgMsg.chat as any)?.title || 'Unknown'
+    const senderId = String(
+      (tgMsg.sender as any)?.id || (tgMsg.chat as any)?.id || '',
+    )
+    const senderName =
+      (tgMsg.sender as any)?.displayName ||
+      (tgMsg.chat as any)?.title ||
+      'Unknown'
     const chatId = String(tgMsg.chat.id)
     const timestamp = tgMsg.date.getTime()
 
@@ -232,13 +239,20 @@ export class MessageConverter {
 
   // ============ NapCat 转换辅助方法 ============
 
-  private async saveUint8ArrayToTemp(buffer: Uint8Array, type: 'image' | 'video' | 'audio' | 'file', ext: string, filename?: string): Promise<string> {
+  private async saveUint8ArrayToTemp(
+    buffer: Uint8Array,
+    type: 'image' | 'video' | 'audio' | 'file',
+    ext: string,
+    filename?: string,
+  ): Promise<string> {
     // 尝试使用 NapCat 共享目录 (假设 NapCat 容器内路径也是 /app/.config/QQ)
     const sharedRoot = '/app/.config/QQ'
     const napcatTempDir = joinPath(sharedRoot, 'NapCat', 'temp')
     const sharedDir = joinPath(sharedRoot, 'temp_napgram_share')
     const sharedRootExists = await runtimeFileIO.exists(sharedRoot)
-    const name = filename || `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}${ext}`
+    const name =
+      filename ||
+      `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}${ext}`
     logger.debug('Forward media buffer', {
       type,
       ext,
@@ -257,8 +271,7 @@ export class MessageConverter {
           await runtimeFileIO.write(filePath, buffer)
           logger.debug('Saved forward media to shared path', { filePath })
           return filePath
-        }
-        catch (e) {
+        } catch (e) {
           logger.warn(`Failed to write to shared dir ${dir}:`, e)
         }
       }
@@ -291,7 +304,13 @@ export class MessageConverter {
             let file = content.data.url || content.data.file
 
             // Handle sticker: if file is mtcute Media object, download it first
-            if (content.data.isSticker && file && typeof file === 'object' && !(file instanceof Uint8Array) && 'type' in file) {
+            if (
+              content.data.isSticker &&
+              file &&
+              typeof file === 'object' &&
+              !(file instanceof Uint8Array) &&
+              'type' in file
+            ) {
               try {
                 if (!this.instance) {
                   logger.error('Instance not set, cannot download sticker')
@@ -303,7 +322,9 @@ export class MessageConverter {
                 }
                 logger.debug('Downloading mtcute Media object for sticker')
                 if (typeof this.instance.tgBot?.downloadMedia !== 'function') {
-                  logger.error('tgBot.downloadMedia not available, cannot download sticker')
+                  logger.error(
+                    'tgBot.downloadMedia not available, cannot download sticker',
+                  )
                   segments.push({
                     type: 'text',
                     data: { text: '[贴纸下载失败:未初始化]' },
@@ -320,10 +341,14 @@ export class MessageConverter {
                   break
                 }
                 file = buffer
-                logger.debug(`Downloaded sticker buffer, size: ${buffer.length}`)
-              }
-              catch (downloadErr) {
-                logger.error('Failed to download sticker Media object', downloadErr)
+                logger.debug(
+                  `Downloaded sticker buffer, size: ${buffer.length}`,
+                )
+              } catch (downloadErr) {
+                logger.error(
+                  'Failed to download sticker Media object',
+                  downloadErr,
+                )
                 segments.push({
                   type: 'text',
                   data: { text: '[贴纸下载失败]' },
@@ -338,8 +363,7 @@ export class MessageConverter {
               let detected
               try {
                 detected = await fileTypeFromBuffer(file)
-              }
-              catch (e) {
+              } catch (e) {
                 logger.debug('fileTypeFromBuffer failed for image buffer', e)
               }
               if (content.data.isSticker) {
@@ -352,7 +376,8 @@ export class MessageConverter {
 
                   // 检查是否是 TGS (gzip 压缩的 JSON)
                   // TGS 文件以 0x1f 0x8b 开头（gzip magic number）
-                  const isTGS = file.length >= 2 && file[0] === 0x1F && file[1] === 0x8B
+                  const isTGS =
+                    file.length >= 2 && file[0] === 0x1f && file[1] === 0x8b
 
                   if (isTGS) {
                     logger.info('Detected TGS sticker, converting to GIF...')
@@ -361,12 +386,15 @@ export class MessageConverter {
                     const tgsKey = `tgs-sticker-${Date.now()}-${Math.random().toString(16).slice(2)}`
 
                     try {
-                      const gifPath = await convert.tgs2gif(tgsKey, () => Promise.resolve(file))
+                      const gifPath = await convert.tgs2gif(tgsKey, () =>
+                        Promise.resolve(file),
+                      )
                       logger.info(`TGS converted to GIF: ${gifPath}`)
-                      targetUint8Array = Uint8Array.from(await runtimeFileIO.readBytes(gifPath))
+                      targetUint8Array = Uint8Array.from(
+                        await runtimeFileIO.readBytes(gifPath),
+                      )
                       targetExt = '.gif'
-                    }
-                    catch (tgsErr) {
+                    } catch (tgsErr) {
                       logger.error('TGS to GIF conversion failed', tgsErr)
                       segments.push({
                         type: 'text',
@@ -374,32 +402,29 @@ export class MessageConverter {
                       })
                       break
                     }
-                  }
-                  else {
+                  } else {
                     // 静态贴纸：转成 png，避免 WEBP 直接当 jpg 触发 QQ 富媒体失败
                     const image = new Transformer(file)
                     targetUint8Array = await image.png()
                     targetExt = '.png'
                   }
-                }
-                catch (e) {
-                  logger.warn('Failed to convert sticker buffer, fallback to text', e)
+                } catch (e) {
+                  logger.warn(
+                    'Failed to convert sticker buffer, fallback to text',
+                    e,
+                  )
                   segments.push({
                     type: 'text',
                     data: { text: '[贴纸]' },
                   })
                   break
                 }
-              }
-              else if (content.data.mimeType) {
-                if (content.data.mimeType.includes('webp'))
-                  targetExt = '.webp'
+              } else if (content.data.mimeType) {
+                if (content.data.mimeType.includes('webp')) targetExt = '.webp'
                 else if (content.data.mimeType.includes('png'))
                   targetExt = '.png'
-              }
-              else {
-                if (detected?.ext)
-                  targetExt = `.${detected.ext}`
+              } else {
+                if (detected?.ext) targetExt = `.${detected.ext}`
               }
               logger.debug('Saving image buffer for QQ', {
                 isSticker: content.data.isSticker,
@@ -407,15 +432,19 @@ export class MessageConverter {
                 detectedExt: detected?.ext,
                 targetExt,
               })
-              file = await this.saveUint8ArrayToTemp(targetUint8Array, 'image', targetExt)
+              file = await this.saveUint8ArrayToTemp(
+                targetUint8Array,
+                'image',
+                targetExt,
+              )
             }
-              segments.push({
-                type: 'image',
-                data: {
-                  file,
-                  sub_type: content.data.isSpoiler ? 7 : 0,
-                },
-              })
+            segments.push({
+              type: 'image',
+              data: {
+                file,
+                sub_type: content.data.isSpoiler ? 7 : 0,
+              },
+            })
           }
           break
 
@@ -453,7 +482,12 @@ export class MessageConverter {
           {
             let file = content.data.url || content.data.file
             if (file instanceof Uint8Array) {
-              file = await this.saveUint8ArrayToTemp(file, 'file', '', content.data.filename)
+              file = await this.saveUint8ArrayToTemp(
+                file,
+                'file',
+                '',
+                content.data.filename,
+              )
             }
             segments.push({
               type: 'file',
@@ -509,8 +543,7 @@ export class MessageConverter {
                   data: jsonData,
                 },
               })
-            }
-            else {
+            } else {
               segments.push({
                 type: 'location',
                 data: {
@@ -522,14 +555,17 @@ export class MessageConverter {
               })
             }
             // 文本兜底，方便 QQ 端至少看到坐标/链接
-            const link = (loc.latitude && loc.longitude)
-              ? `https://maps.google.com/?q=${loc.latitude},${loc.longitude}`
-              : ''
+            const link =
+              loc.latitude && loc.longitude
+                ? `https://maps.google.com/?q=${loc.latitude},${loc.longitude}`
+                : ''
             const textLines = [
               loc.title ? `[位置]${loc.title}` : '[位置]',
               loc.address || '',
               link,
-            ].filter(Boolean).join('\n')
+            ]
+              .filter(Boolean)
+              .join('\n')
             if (textLines) {
               segments.push({
                 type: 'text',
@@ -585,8 +621,7 @@ export class MessageConverter {
 
     try {
       return JSON.stringify(data)
-    }
-    catch {
+    } catch {
       return null
     }
   }

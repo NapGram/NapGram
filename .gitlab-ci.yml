@@ -1,17 +1,17 @@
 include:
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b1574dfde65ec6faa9a70ac97fb7933e87e1c53e"
+    ref: 'b1574dfde65ec6faa9a70ac97fb7933e87e1c53e'
     file: /.gitlab/ci/telegram.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b1574dfde65ec6faa9a70ac97fb7933e87e1c53e"
+    ref: 'b1574dfde65ec6faa9a70ac97fb7933e87e1c53e'
     file: /.gitlab/ci/renovate.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b1574dfde65ec6faa9a70ac97fb7933e87e1c53e"
+    ref: 'b1574dfde65ec6faa9a70ac97fb7933e87e1c53e'
     file: /.gitlab/ci/cancel-mr-pipelines.yml
   # Utility-job anchor (alpine, pinned): sync:github extends it instead of
   # pinning an image of its own.
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b1574dfde65ec6faa9a70ac97fb7933e87e1c53e"
+    ref: 'b1574dfde65ec6faa9a70ac97fb7933e87e1c53e'
     file: /.gitlab/ci/utility.yml
 
 workflow:
@@ -50,39 +50,39 @@ stages:
   - maintenance
 
 variables:
-  GIT_DEPTH: "0"
+  GIT_DEPTH: '0'
   GIT_SUBMODULE_STRATEGY: none
-  MAGISK_CANCEL_OLDER_MR_PIPELINES: "true"
+  MAGISK_CANCEL_OLDER_MR_PIPELINES: 'true'
   # Cancel the merged MR's own merge_request_event pipeline from the push
   # pipeline that lands the merge. GitLab has no cancel-on-merge hook and
   # native auto_cancel never fires on a ref that receives no new pipeline,
   # so the MR pipeline would otherwise run the quality stage on merged code.
-  MAGISK_CANCEL_MERGED_MR_PIPELINES: "true"
-  FF_USE_FASTZIP: "true"
+  MAGISK_CANCEL_MERGED_MR_PIPELINES: 'true'
+  FF_USE_FASTZIP: 'true'
   CACHE_COMPRESSION_LEVEL: fast
-  MAGISK_CI_TOOLKIT_REF: "b1574dfde65ec6faa9a70ac97fb7933e87e1c53e"
-  MAGISK_TELEGRAM_PIN: "off"
+  MAGISK_CI_TOOLKIT_REF: 'b1574dfde65ec6faa9a70ac97fb7933e87e1c53e'
+  MAGISK_TELEGRAM_PIN: 'off'
 
   # Default runner for non-container node jobs (build/test/typecheck/sdk:publish/
   # ui:build/etc.). Pinned to arm64 to stop depending on the amd64 runner for
   # architecture-agnostic work. Container builds keep their per-arch tags below.
-  NAPGRAM_GITLAB_DEFAULT_RUNNER_TAG: "magisk-arm64-linux"
-  NAPGRAM_GITLAB_LINUX_AMD64_RUNNER_TAG: "magisk-amd64-linux"
-  NAPGRAM_GITLAB_LINUX_ARM64_RUNNER_TAG: "magisk-arm64-linux"
-  NAPGRAM_BUN_IMAGE: "oven/bun:1.5-alpine"
+  NAPGRAM_GITLAB_DEFAULT_RUNNER_TAG: 'magisk-arm64-linux'
+  NAPGRAM_GITLAB_LINUX_AMD64_RUNNER_TAG: 'magisk-amd64-linux'
+  NAPGRAM_GITLAB_LINUX_ARM64_RUNNER_TAG: 'magisk-arm64-linux'
+  NAPGRAM_BUN_IMAGE: 'oven/bun:1.5-alpine'
 
   # Override this when the UI mirror uses another namespace or host.
-  NAPGRAM_UI_REPOSITORY: "https://gitlab.com/magisk3171/napgram-ecosystem/napgram-ui-dist.git"
-  NAPGRAM_UI_REF: "beta"
-  NAPGRAM_UI_RELEASE_REF: ""
-  NAPGRAM_DOCKER_PUBLISH: "true"
-  NAPGRAM_DOCKERHUB_PUBLISH: "true"
-  NAPGRAM_DOCKER_USE_DEPENDENCY_PROXY: "false"
+  NAPGRAM_UI_REPOSITORY: 'https://gitlab.com/magisk3171/napgram-ecosystem/napgram-ui-dist.git'
+  NAPGRAM_UI_REF: 'beta'
+  NAPGRAM_UI_RELEASE_REF: ''
+  NAPGRAM_DOCKER_PUBLISH: 'true'
+  NAPGRAM_DOCKERHUB_PUBLISH: 'true'
+  NAPGRAM_DOCKER_USE_DEPENDENCY_PROXY: 'false'
 
-  NAPGRAM_DOCKER_IMAGE: "docker:29-cli"
-  NAPGRAM_DOCKER_DIND_IMAGE: "docker:29-dind"
-  DOCKER_HOST: "tcp://docker:2375"
-  DOCKER_TLS_CERTDIR: ""
+  NAPGRAM_DOCKER_IMAGE: 'docker:29-cli'
+  NAPGRAM_DOCKER_DIND_IMAGE: 'docker:29-dind'
+  DOCKER_HOST: 'tcp://docker:2375'
+  DOCKER_TLS_CERTDIR: ''
 
 .napgram_ci_rules:
   rules:
@@ -101,7 +101,7 @@ variables:
 .napgram_push_build_changes: &napgram_push_build_changes
   - .gitlab-ci.yml
   - Dockerfile
-  - "**/Dockerfile"
+  - '**/Dockerfile'
   - docker/**/*
   - main/**/*
   - packages/**/*
@@ -158,13 +158,13 @@ variables:
     - when: never
 
 .napgram_bun:
-  image: "$NAPGRAM_BUN_IMAGE"
+  image: '$NAPGRAM_BUN_IMAGE'
   cache:
     key:
       files:
         - package.json
         - bun.lock
-      prefix: "napgram-bun-1.4"
+      prefix: 'napgram-bun-1.4'
     paths:
       - .bun-cache/
     policy: pull
@@ -185,7 +185,7 @@ variables:
       bun --version
 
 .napgram_docker:
-  image: "$NAPGRAM_DOCKER_IMAGE"
+  image: '$NAPGRAM_DOCKER_IMAGE'
   retry:
     max: 1
     when:
@@ -193,14 +193,20 @@ variables:
       - api_failure
       - script_failure
   services:
-    - name: "$NAPGRAM_DOCKER_DIND_IMAGE"
+    - name: '$NAPGRAM_DOCKER_DIND_IMAGE'
       # Enable the containerd image store so the built-in driver can export registry caches.
-      command: ["--tls=false", "--mtu=1400", "--feature", "containerd-snapshotter=true"]
+      command:
+        [
+          '--tls=false',
+          '--mtu=1400',
+          '--feature',
+          'containerd-snapshotter=true',
+        ]
   variables:
-    HTTP_PROXY: "$CI_HTTP_PROXY"
-    HTTPS_PROXY: "$CI_HTTPS_PROXY"
-    http_proxy: "$CI_HTTP_PROXY"
-    https_proxy: "$CI_HTTPS_PROXY"
+    HTTP_PROXY: '$CI_HTTP_PROXY'
+    HTTPS_PROXY: '$CI_HTTPS_PROXY'
+    http_proxy: '$CI_HTTP_PROXY'
+    https_proxy: '$CI_HTTPS_PROXY'
     # Dependency Proxy redirects blobs to object storage; those hosts must use the proxy.
     # Docker Hub split-path (2026-11-08 container:dev:amd64 1h-timeout postmortem):
     # registry-1.docker.io/auth.docker.io resolve poisoned on the runner host
@@ -209,8 +215,8 @@ variables:
     # clean and pulls at 2.15 MB/s direct — while the same blob through the proxy
     # crawled at 9-14 KB/s for the whole 1h job. So bypass the proxy ONLY for the
     # blob CDN hosts; keep the registry API and auth proxied.
-    NO_PROXY: "docker,docker:2375,docker:2376,gitlab.com,.gitlab.com,localhost,127.0.0.1,production.cloudfront.docker.com,.cloudfront.docker.com"
-    no_proxy: "docker,docker:2375,docker:2376,gitlab.com,.gitlab.com,localhost,127.0.0.1,production.cloudfront.docker.com,.cloudfront.docker.com"
+    NO_PROXY: 'docker,docker:2375,docker:2376,gitlab.com,.gitlab.com,localhost,127.0.0.1,production.cloudfront.docker.com,.cloudfront.docker.com'
+    no_proxy: 'docker,docker:2375,docker:2376,gitlab.com,.gitlab.com,localhost,127.0.0.1,production.cloudfront.docker.com,.cloudfront.docker.com'
   before_script:
     - |
       use_mirror="${MAGISK_LINUX_USE_MIRROR:-true}"
@@ -280,7 +286,7 @@ ui:build:
     - .napgram_docker_rules
   stage: build
   cache:
-    key: "napgram-ui-bun-1.4"
+    key: 'napgram-ui-bun-1.4'
     paths:
       - .bun-cache/
     policy: pull-push
@@ -331,7 +337,7 @@ ui:build:
       fi
       test -n "$(find dist -type f -print -quit)"
   artifacts:
-    name: "NapGram-ui-$CI_COMMIT_REF_SLUG"
+    name: 'NapGram-ui-$CI_COMMIT_REF_SLUG'
     expire_in: 2 days
     paths:
       - web/dist/
@@ -369,10 +375,10 @@ app:test:coverage:
     PGUSER: postgres
     PGPASSWORD: postgres
     PGHOST: postgres
-    PGPORT: "5432"
+    PGPORT: '5432'
     PGDATABASE: napgram_test
-    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/napgram_test"
-    DATA_DIR: "$CI_PROJECT_DIR/.ci-data"
+    DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/napgram_test'
+    DATA_DIR: '$CI_PROJECT_DIR/.ci-data'
   script:
     - bun install --frozen-lockfile --cache-dir "$BUN_INSTALL_CACHE_DIR" --registry "$BUN_REGISTRY"
     - bun run --filter './packages/**' build
@@ -398,7 +404,7 @@ security:gitleaks:
   extends: .napgram_ci_rules
   image:
     name: ghcr.io/gitleaks/gitleaks:v8.30.1
-    entrypoint: [""]
+    entrypoint: ['']
   stage: quality
   needs: []
   script:
@@ -549,12 +555,12 @@ telegram:images:dev:
     - job: container:dev:manifest
       artifacts: true
   variables:
-    MAGISK_TELEGRAM_PROJECT_TAG: "#NapGram"
-    MAGISK_TELEGRAM_PROJECT_NAME: "NapGram"
-    MAGISK_TELEGRAM_CI_BRANCH: "beta"
-    MAGISK_TELEGRAM_IMAGE_EVENT: "docker-dev"
-    MAGISK_TELEGRAM_PLATFORMS: "linux/amd64,linux/arm64"
-    MAGISK_TELEGRAM_IMAGE_LIST_COMMAND: "scripts/ci/gitlab_docker.sh list-images"
+    MAGISK_TELEGRAM_PROJECT_TAG: '#NapGram'
+    MAGISK_TELEGRAM_PROJECT_NAME: 'NapGram'
+    MAGISK_TELEGRAM_CI_BRANCH: 'beta'
+    MAGISK_TELEGRAM_IMAGE_EVENT: 'docker-dev'
+    MAGISK_TELEGRAM_PLATFORMS: 'linux/amd64,linux/arm64'
+    MAGISK_TELEGRAM_IMAGE_LIST_COMMAND: 'scripts/ci/gitlab_docker.sh list-images'
 
 telegram:images:release:
   extends: .magisk_telegram_images
@@ -578,11 +584,11 @@ telegram:images:release:
       when: on_success
     - when: never
   variables:
-    MAGISK_TELEGRAM_PROJECT_TAG: "#NapGram"
-    MAGISK_TELEGRAM_PROJECT_NAME: "NapGram"
-    MAGISK_TELEGRAM_IMAGE_EVENT: "docker-release"
-    MAGISK_TELEGRAM_PLATFORMS: "linux/amd64,linux/arm64"
-    MAGISK_TELEGRAM_IMAGE_LIST_COMMAND: "scripts/ci/gitlab_docker.sh list-images"
+    MAGISK_TELEGRAM_PROJECT_TAG: '#NapGram'
+    MAGISK_TELEGRAM_PROJECT_NAME: 'NapGram'
+    MAGISK_TELEGRAM_IMAGE_EVENT: 'docker-release'
+    MAGISK_TELEGRAM_PLATFORMS: 'linux/amd64,linux/arm64'
+    MAGISK_TELEGRAM_IMAGE_LIST_COMMAND: 'scripts/ci/gitlab_docker.sh list-images'
 
 telegram:release:
   extends: .magisk_telegram_release
@@ -591,9 +597,9 @@ telegram:release:
   tags:
     - magisk-arm64-linux
   variables:
-    MAGISK_TELEGRAM_PROJECT_TAG: "#NapGram"
-    MAGISK_TELEGRAM_PROJECT_NAME: "NapGram"
-    MAGISK_TELEGRAM_RELEASE_ARTIFACT_PATTERN: "*.napgram-no-artifact"
+    MAGISK_TELEGRAM_PROJECT_TAG: '#NapGram'
+    MAGISK_TELEGRAM_PROJECT_NAME: 'NapGram'
+    MAGISK_TELEGRAM_RELEASE_ARTIFACT_PATTERN: '*.napgram-no-artifact'
   needs:
     - job: container:release:manifest
       artifacts: false
@@ -624,7 +630,7 @@ sync:github:
     - if: '$CI_COMMIT_TAG'
     - when: never
   variables:
-    MAGISK_GITHUB_MIRROR_REPOSITORY: "NapGram/NapGram"
+    MAGISK_GITHUB_MIRROR_REPOSITORY: 'NapGram/NapGram'
   script:
     - |
       set -euo pipefail
@@ -654,9 +660,9 @@ renovate:gitlab:
   interruptible: false
   stage: maintenance
   variables:
-    MAGISK_RENOVATE_REPOSITORY: "magisk3171/napgram-ecosystem/NapGram"
-    MAGISK_RENOVATE_PLATFORM_AUTOMERGE: "false"
-    MAGISK_RENOVATE_IGNORE_TESTS: "true"
+    MAGISK_RENOVATE_REPOSITORY: 'magisk3171/napgram-ecosystem/NapGram'
+    MAGISK_RENOVATE_PLATFORM_AUTOMERGE: 'false'
+    MAGISK_RENOVATE_IGNORE_TESTS: 'true'
 
 dependency-force:gitlab:
   extends:
@@ -671,11 +677,11 @@ dependency-force:gitlab:
     - if: '$DEPENDENCY_OWNER == "gitlab" && $CI_PIPELINE_SOURCE == "api"'
     - when: never
   variables:
-    DEPENDENCY_FORCE_HISTORICAL_ALERT_COOLDOWN_HOURS: "168"
-    DEPENDENCY_FORCE_BRANCH: "chore/dependency-force-update"
-    DEPENDENCY_FORCE_BASE: "beta"
+    DEPENDENCY_FORCE_HISTORICAL_ALERT_COOLDOWN_HOURS: '168'
+    DEPENDENCY_FORCE_BRANCH: 'chore/dependency-force-update'
+    DEPENDENCY_FORCE_BASE: 'beta'
     # GitHub Dependabot alerts mirror; falls back to [] when unavailable.
-    DEPENDENCY_FORCE_GITHUB_REPO: "NapGram/NapGram"
+    DEPENDENCY_FORCE_GITHUB_REPO: 'NapGram/NapGram'
   script:
     - bash scripts/ci/dependency_force_gitlab.sh
 

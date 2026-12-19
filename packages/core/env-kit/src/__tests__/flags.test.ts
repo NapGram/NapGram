@@ -42,7 +42,8 @@ describe('flags', () => {
     const flags = (await import('../flags.js')).default
 
     // Combine multiple flags
-    const combined = flags.DISABLE_FORWARD | flags.DISABLE_TG2Q | flags.DISABLE_POKE
+    const combined =
+      flags.DISABLE_FORWARD | flags.DISABLE_TG2Q | flags.DISABLE_POKE
     expect(combined & flags.DISABLE_FORWARD).toBeTruthy()
     expect(combined & flags.DISABLE_TG2Q).toBeTruthy()
     expect(combined & flags.DISABLE_POKE).toBeTruthy()

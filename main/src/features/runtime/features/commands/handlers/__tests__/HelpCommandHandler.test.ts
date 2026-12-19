@@ -124,7 +124,11 @@ function createMockContext(qqClient: IQQClient, tgBot: any): CommandContext {
 }
 
 // Helper to create UnifiedMessage
-function createMessage(text: string, senderId: string = '999999', chatId: string = '777777'): UnifiedMessage {
+function createMessage(
+  text: string,
+  senderId: string = '999999',
+  chatId: string = '777777',
+): UnifiedMessage {
   return {
     id: '12345',
     platform: 'telegram',
@@ -249,13 +253,17 @@ describe('helpCommandHandler', () => {
       mockContext.registry.getAll = mock().mockReturnValue(
         new Map([
           ['test1', sharedCommand], // First entry - will be processed
-          ['another', { // Different command
-            name: 'another',
-            description: 'Another command',
-            handler: mock(),
-            aliases: [],
-            adminOnly: false,
-          }],
+          [
+            'another',
+            {
+              // Different command
+              name: 'another',
+              description: 'Another command',
+              handler: mock(),
+              aliases: [],
+              adminOnly: false,
+            },
+          ],
           ['test1-shouldskip', sharedCommand], // Same command object, should hit line 22
         ]),
       )

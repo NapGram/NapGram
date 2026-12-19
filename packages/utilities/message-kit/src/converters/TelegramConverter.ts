@@ -38,8 +38,7 @@ export class TelegramConverter extends BaseConverter {
             // url: media.full?.url, // mtcute doesn't expose URL directly for private media
           },
         })
-      }
-      else if (media.type === 'video') {
+      } else if (media.type === 'video') {
         content.push({
           type: 'video',
           data: {
@@ -47,8 +46,7 @@ export class TelegramConverter extends BaseConverter {
             duration: media.duration,
           },
         })
-      }
-      else if (media.type === 'voice') {
+      } else if (media.type === 'voice') {
         content.push({
           type: 'audio',
           data: {
@@ -56,8 +54,7 @@ export class TelegramConverter extends BaseConverter {
             duration: media.duration,
           },
         })
-      }
-      else if (media.type === 'audio') {
+      } else if (media.type === 'audio') {
         content.push({
           type: 'audio',
           data: {
@@ -65,8 +62,7 @@ export class TelegramConverter extends BaseConverter {
             duration: media.duration,
           },
         })
-      }
-      else if (media.type === 'document') {
+      } else if (media.type === 'document') {
         // Check if it's a GIF (mime type)
         if (media.mimeType === 'image/gif') {
           content.push({
@@ -76,8 +72,7 @@ export class TelegramConverter extends BaseConverter {
               isSpoiler: false,
             },
           })
-        }
-        else {
+        } else {
           content.push({
             type: 'file',
             data: {
@@ -87,8 +82,7 @@ export class TelegramConverter extends BaseConverter {
             },
           })
         }
-      }
-      else if (media.type === 'sticker') {
+      } else if (media.type === 'sticker') {
         // Treat sticker as image (or file if animated?)
         // For now, let's treat as image/file
         content.push({
@@ -107,7 +101,7 @@ export class TelegramConverter extends BaseConverter {
           // simplistic block parsing
           content.push({
             type: 'text',
-            data: { text: '[Rich text block] ' }
+            data: { text: '[Rich text block] ' },
           })
         }
       }
@@ -115,7 +109,7 @@ export class TelegramConverter extends BaseConverter {
         for (const photo of rich.photos.values()) {
           content.push({
             type: 'image',
-            data: { file: photo }
+            data: { file: photo },
           })
         }
       }
@@ -123,7 +117,11 @@ export class TelegramConverter extends BaseConverter {
         for (const doc of rich.documents.values()) {
           content.push({
             type: 'file',
-            data: { file: doc, filename: doc.fileName || 'file', size: doc.fileSize }
+            data: {
+              file: doc,
+              filename: doc.fileName || 'file',
+              size: doc.fileSize,
+            },
           })
         }
       }
@@ -132,7 +130,7 @@ export class TelegramConverter extends BaseConverter {
     if (content.length === 0) {
       content.push({
         type: 'text',
-        data: { text: '[Unsupported message format or empty richMessage]' }
+        data: { text: '[Unsupported message format or empty richMessage]' },
       })
     }
 
@@ -162,19 +160,20 @@ export class TelegramConverter extends BaseConverter {
 
   private convertTextWithMentions(tgMsg: Message): MessageContent[] {
     const text = tgMsg.text || ''
-    if (!text)
-      return []
+    if (!text) return []
 
     const entities = Array.from(tgMsg.entities || [])
     const mentionEntities = entities
-      .filter(e => e.is('mention') || e.is('text_mention'))
+      .filter((e) => e.is('mention') || e.is('text_mention'))
       .sort((a, b) => a.offset - b.offset)
 
     if (mentionEntities.length === 0) {
-      return [{
-        type: 'text',
-        data: { text },
-      }]
+      return [
+        {
+          type: 'text',
+          data: { text },
+        },
+      ]
     }
 
     const segments: MessageContent[] = []
@@ -182,7 +181,10 @@ export class TelegramConverter extends BaseConverter {
 
     for (const entity of mentionEntities) {
       const start = Math.max(0, Math.min(text.length, entity.offset))
-      const end = Math.max(start, Math.min(text.length, entity.offset + entity.length))
+      const end = Math.max(
+        start,
+        Math.min(text.length, entity.offset + entity.length),
+      )
 
       if (start > cursor) {
         const before = text.slice(cursor, start)
@@ -200,8 +202,7 @@ export class TelegramConverter extends BaseConverter {
             userName: entityText || 'Unknown',
           },
         })
-      }
-      else if (entity.is('mention')) {
+      } else if (entity.is('mention')) {
         const username = entityText.replace(/^@/, '').trim()
         segments.push({
           type: 'at',
@@ -217,8 +218,7 @@ export class TelegramConverter extends BaseConverter {
 
     if (cursor < text.length) {
       const tail = text.slice(cursor)
-      if (tail)
-        segments.push({ type: 'text', data: { text: tail } })
+      if (tail) segments.push({ type: 'text', data: { text: tail } })
     }
 
     return segments.length ? segments : [{ type: 'text', data: { text } }]

@@ -50,12 +50,12 @@ description = "Allowlist configuration"
 
 # 排除的文件路径
 paths = [
-  '''\.example$''',              # 所有 .example 文件
-  '''\.md$''',                   # Markdown 文档
-  '''\.test\.(ts|js)$''',        # 测试文件
-  '''^\.github/workflows/''',     # GitHub Actions（可能包含示例）
-  '''^docs/''',                  # 文档目录
-  '''packages/core/env-kit/src/flags\.ts$''',  # 位掩码枚举（HIDE_ALL_QQ_NUMBER 等），非凭据
+  '''\.example$''', # 所有 .example 文件
+  '''\.md$''', # Markdown 文档
+  '''\.test\.(ts|js)$''', # 测试文件
+  '''^\.github/workflows/''', # GitHub Actions（可能包含示例）
+  '''^docs/''', # 文档目录
+  '''packages/core/env-kit/src/flags\.ts$''', # 位掩码枚举（HIDE_ALL_QQ_NUMBER 等），非凭据
   '''packages/(core/)?infra-kit/src/flags\.ts$''',
   '''packages/(core/)?infra-kit/src/flags\.js$''',
   '''packages/(core/)?infra-kit/src/flags\.d\.ts$''',
@@ -67,12 +67,12 @@ paths = [
 
 # 排除的正则表达式（整行匹配）
 regexes = [
-  '''YOUR_.*_HERE''',            # 占位符
-  '''EXAMPLE_.*''',              # 示例值
-  '''xxx+''',                    # 占位符
-  '''123+''',                    # 测试值
-  '''\$\{[A-Z_]+\}''',          # 环境变量引用 ${VAR}
-  '''process\.env\.[A-Z_]+''',  # process.env.VAR
+  '''YOUR_.*_HERE''', # 占位符
+  '''EXAMPLE_.*''', # 示例值
+  '''xxx+''', # 占位符
+  '''123+''', # 测试值
+  '''\$\{[A-Z_]+\}''', # 环境变量引用 ${VAR}
+  '''process\.env\.[A-Z_]+''', # process.env.VAR
 ]
 
 # 排除特定的提交
@@ -81,10 +81,4 @@ commits = [
 ]
 
 # 停止词：包含这些词的行会被跳过
-stopwords = [
-  "placeholder",
-  "example",
-  "dummy",
-  "fake",
-  "test",
-]
+stopwords = ["placeholder", "example", "dummy", "fake", "test"]

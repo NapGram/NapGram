@@ -8,4 +8,3 @@ export {
   type MarketplaceIndexSpec,
   type MarketplacesConfigFile,
 } from '@napgram/marketplace-kit'
-

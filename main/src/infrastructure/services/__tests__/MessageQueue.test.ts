@@ -1,6 +1,15 @@
 import type { UnifiedMessage } from '@napgram/message-kit'
 import * as performanceMonitorModule from '@napgram/infra-kit'
-import { afterEach, beforeEach, describe, expect, it, jest, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { MessageQueue } from '../MessageQueue'
 
 describe('messageQueue', () => {
@@ -80,11 +89,16 @@ describe('messageQueue', () => {
 
       const status = queue.getStatus()
       expect(status.size).toBe(2)
-      expect(performanceMonitorModule.performanceMonitor.recordError).toHaveBeenCalled()
+      expect(
+        performanceMonitorModule.performanceMonitor.recordError,
+      ).toHaveBeenCalled()
     })
 
     it('should handle priority messages', async () => {
-      const queue = new MessageQueue(mockHandler, { priority: true, processInterval: 100 })
+      const queue = new MessageQueue(mockHandler, {
+        priority: true,
+        processInterval: 100,
+      })
 
       const lowPriorityMsg = { ...mockMessage, id: 'low' } as UnifiedMessage
       const highPriorityMsg = { ...mockMessage, id: 'high' } as UnifiedMessage
@@ -154,14 +168,18 @@ describe('messageQueue', () => {
     })
 
     it('should handle message processing errors', async () => {
-      const errorHandler = mock().mockRejectedValue(new Error('Processing failed'))
+      const errorHandler = mock().mockRejectedValue(
+        new Error('Processing failed'),
+      )
       const queue = new MessageQueue(errorHandler, { processInterval: 100 })
 
       await queue.enqueue(mockMessage)
 
       await jest.advanceTimersByTime(100)
 
-      expect(performanceMonitorModule.performanceMonitor.recordError).toHaveBeenCalled()
+      expect(
+        performanceMonitorModule.performanceMonitor.recordError,
+      ).toHaveBeenCalled()
     })
 
     it('should record message latency', async () => {
@@ -174,7 +192,9 @@ describe('messageQueue', () => {
 
       await jest.advanceTimersByTime(100)
 
-      expect(performanceMonitorModule.performanceMonitor.recordMessage).toHaveBeenCalled()
+      expect(
+        performanceMonitorModule.performanceMonitor.recordMessage,
+      ).toHaveBeenCalled()
     })
 
     it('should process multiple batches', async () => {
@@ -185,7 +205,10 @@ describe('messageQueue', () => {
 
       // Add 5 messages
       for (let i = 0; i < 5; i++) {
-        await queue.enqueue({ ...mockMessage, id: `msg-${i}` } as UnifiedMessage)
+        await queue.enqueue({
+          ...mockMessage,
+          id: `msg-${i}`,
+        } as UnifiedMessage)
       }
 
       // First batch (2 messages)
@@ -283,7 +306,9 @@ describe('messageQueue', () => {
       // Enqueue many messages rapidly
       const promises = []
       for (let i = 0; i < 100; i++) {
-        promises.push(queue.enqueue({ ...mockMessage, id: `msg-${i}` } as UnifiedMessage))
+        promises.push(
+          queue.enqueue({ ...mockMessage, id: `msg-${i}` } as UnifiedMessage),
+        )
       }
 
       await Promise.all(promises)
@@ -294,7 +319,7 @@ describe('messageQueue', () => {
 
     it('should handle handler that takes time to process', async () => {
       const slowHandler = mock(async () => {
-        await new Promise(resolve => setTimeout(resolve, 50))
+        await new Promise((resolve) => setTimeout(resolve, 50))
       })
 
       const queue = new MessageQueue(slowHandler, {

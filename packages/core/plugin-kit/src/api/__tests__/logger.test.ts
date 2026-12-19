@@ -29,8 +29,13 @@ describe('createPluginLogger', () => {
 
     expect(getLoggerMock).toHaveBeenCalledWith('Plugin')
     expect(loggerMocks.debug).toHaveBeenCalledWith('[test-plugin] debug', 1)
-    expect(loggerMocks.info).toHaveBeenCalledWith('[test-plugin] info', { ok: true })
+    expect(loggerMocks.info).toHaveBeenCalledWith('[test-plugin] info', {
+      ok: true,
+    })
     expect(loggerMocks.warn).toHaveBeenCalledWith('[test-plugin] warn')
-    expect(loggerMocks.error).toHaveBeenCalledWith('[test-plugin] error', expect.any(Error))
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      '[test-plugin] error',
+      expect.any(Error),
+    )
   })
 })

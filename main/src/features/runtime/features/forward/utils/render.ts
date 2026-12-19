@@ -18,10 +18,8 @@ export function renderContent(content: MessageContent): string {
       return `@${name}`
     }
     case 'face':
-      if (content.data.text)
-        return content.data.text
-      if (content.data.id != null)
-        return `[QQ表情${content.data.id}]`
+      if (content.data.text) return content.data.text
+      if (content.data.id != null) return `[QQ表情${content.data.id}]`
       return '[表情]'
     case 'reply':
       return `(回复 ${content.data.messageId}${content.data.text ? `:${content.data.text}` : ''})`

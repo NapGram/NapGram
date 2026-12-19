@@ -13,7 +13,9 @@
     "test": "turbo run test",
     "lint": "turbo run lint && bun run check:bun-only",
     "check:bun-only": "bun scripts/check-bun-only.ts",
-    "lint:fix": "cd main && bun run lint:fix"
+    "lint:fix": "cd main && bun run lint:fix",
+    "fmt": "bun fmt",
+    "fmt:check": "bun fmt --check"
   },
   "dependencies": {
     "@napgram/plugin-adapter-qq-napcat": "workspace:*",

@@ -9,7 +9,11 @@ import { createAdminQueryContext } from './runtime-context.js'
 const logger = getLogger('Rich Header')
 void Html
 
-async function handler(adminContext: ReturnType<typeof createAdminQueryContext>, request: any, reply: any) {
+async function handler(
+  adminContext: ReturnType<typeof createAdminQueryContext>,
+  request: any,
+  reply: any,
+) {
   const params = request.params
 
   try {
@@ -18,7 +22,10 @@ async function handler(adminContext: ReturnType<typeof createAdminQueryContext>,
         <html lang="zh">
           <head>
             <meta charset="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <meta
+              name="viewport"
+              content="width=device-width, initial-scale=1.0"
+            />
             <meta
               property="og:image"
               content={`${env.WEB_ENDPOINT}/qqAvatar/${params.userId}`}
@@ -69,14 +76,15 @@ async function handler(adminContext: ReturnType<typeof createAdminQueryContext>,
     try {
       memberInfo = await instance.qqClient.getGroupMemberInfo(groupId, userId)
       if (!memberInfo) {
-        logger.warn(`[richHeader] Member info is null for userId=${userId} in groupId=${groupId}`)
+        logger.warn(
+          `[richHeader] Member info is null for userId=${userId} in groupId=${groupId}`,
+        )
         reply.header('content-type', 'text/html; charset=utf-8')
         return fallback()
       }
 
       strangerInfo = await instance.qqClient.getUserInfo(userId)
-    }
-    catch (e) {
+    } catch (e) {
       logger.warn(`[richHeader] Failed to get info: ${e}`)
       reply.header('content-type', 'text/html; charset=utf-8')
       return fallback()
@@ -85,7 +93,13 @@ async function handler(adminContext: ReturnType<typeof createAdminQueryContext>,
     const profile: any = {
       ...memberInfo,
       ...(strangerInfo || {}),
-      birthday: strangerInfo ? [strangerInfo.birthday_year, strangerInfo.birthday_month, strangerInfo.birthday_day] : [],
+      birthday: strangerInfo
+        ? [
+            strangerInfo.birthday_year,
+            strangerInfo.birthday_month,
+            strangerInfo.birthday_day,
+          ]
+        : [],
       email: strangerInfo?.email,
       QID: strangerInfo?.qid,
       regTimestamp: strangerInfo?.reg_time || 0,
@@ -94,25 +108,38 @@ async function handler(adminContext: ReturnType<typeof createAdminQueryContext>,
       city: strangerInfo?.city || '',
     }
 
-    const location = [profile.country, profile.province, profile.city].join(' ').trim()
-    const birthday = (profile.birthday || []).some((it: any) => it) ? profile.birthday.join('/') : ''
+    const location = [profile.country, profile.province, profile.city]
+      .join(' ')
+      .trim()
+    const birthday = (profile.birthday || []).some((it: any) => it)
+      ? profile.birthday.join('/')
+      : ''
 
     reply.header('content-type', 'text/html; charset=utf-8')
     return (
       <html lang="zh">
         <head>
           <meta charset="UTF-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+          />
           <meta
             property="og:image"
             content={`${env.WEB_ENDPOINT}/qqAvatar/${params.userId}`}
           />
-          {
-            memberInfo.title
-              ? <meta property="og:site_name" content={`${memberInfo.role === 'member' ? '' : memberInfo.role}「${memberInfo.title}」`} />
-              : <meta property="og:site_name" content={memberInfo.role} />
-          }
-          <meta property="og:title" content={memberInfo.card || memberInfo.nickname} />
+          {memberInfo.title ? (
+            <meta
+              property="og:site_name"
+              content={`${memberInfo.role === 'member' ? '' : memberInfo.role}「${memberInfo.title}」`}
+            />
+          ) : (
+            <meta property="og:site_name" content={memberInfo.role} />
+          )}
+          <meta
+            property="og:title"
+            content={memberInfo.card || memberInfo.nickname}
+          />
           <title>
             群成员：
             {memberInfo.card || memberInfo.nickname}
@@ -199,16 +226,22 @@ async function handler(adminContext: ReturnType<typeof createAdminQueryContext>,
         </head>
         <body>
           <div id="app">
-            <img id="avatar" src={`${env.WEB_ENDPOINT}/qqAvatar/${params.userId}`} alt="头像" />
+            <img
+              id="avatar"
+              src={`${env.WEB_ENDPOINT}/qqAvatar/${params.userId}`}
+              alt="头像"
+            />
             <div id="card">
               <div>
-                <span class={`badge badge-${memberInfo.role} ${memberInfo.title && 'badge-hasTitle'}`}>{memberInfo.title || memberInfo.role}</span>
+                <span
+                  class={`badge badge-${memberInfo.role} ${memberInfo.title && 'badge-hasTitle'}`}
+                >
+                  {memberInfo.title || memberInfo.role}
+                </span>
                 {memberInfo.card || memberInfo.nickname}
               </div>
               {memberInfo.card && (
-                <div class="secondary">
-                  {memberInfo.nickname}
-                </div>
+                <div class="secondary">{memberInfo.nickname}</div>
               )}
               <div class="secondary">
                 {params.userId}
@@ -218,16 +251,17 @@ async function handler(adminContext: ReturnType<typeof createAdminQueryContext>,
                     {profile.QID}
                   </span>
                 )}
-                {profile.email && <span style="padding-left: 1em">{profile.email}</span>}
+                {profile.email && (
+                  <span style="padding-left: 1em">{profile.email}</span>
+                )}
               </div>
               {location && <div class="secondary">{location}</div>}
-              {birthday
-                && (
-                  <div class="detailItem">
-                    <div class="secondary">生日</div>
-                    {birthday}
-                  </div>
-                )}
+              {birthday && (
+                <div class="detailItem">
+                  <div class="secondary">生日</div>
+                  {birthday}
+                </div>
+              )}
               <div class="detailItem">
                 <div class="secondary">加入时间</div>
                 {formatDate(memberInfo.join_time * 1000)}
@@ -245,15 +279,16 @@ async function handler(adminContext: ReturnType<typeof createAdminQueryContext>,
         </body>
       </html>
     )
-  }
-  catch (e) {
+  } catch (e) {
     logger.error('Error:', e)
     telemetry.captureException(e, { scope: 'richHeader' })
     reply.status(500).send('Internal Server Error')
   }
-};
+}
 
 export default async function (fastify: FastifyInstance) {
   const adminContext = createAdminQueryContext(fastify)
-  fastify.get('/richHeader/:apiKey/:userId', async (request, reply) => handler(adminContext, request, reply))
+  fastify.get('/richHeader/:apiKey/:userId', async (request, reply) =>
+    handler(adminContext, request, reply),
+  )
 }

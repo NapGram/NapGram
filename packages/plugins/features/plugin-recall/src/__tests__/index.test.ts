@@ -106,7 +106,9 @@ describe('plugin-recall', () => {
         error: mock(),
       },
       native: {
-        getInstance: mock((instanceId: number) => (instanceId === 7 ? fakeInstance : undefined)),
+        getInstance: mock((instanceId: number) =>
+          instanceId === 7 ? fakeInstance : undefined,
+        ),
         getInstances: mock(() => [fakeInstance]),
       },
       on: mock((event: string, handler: any) => {
@@ -144,7 +146,9 @@ describe('plugin-recall', () => {
     await plugin.install(ctx)
 
     expect(fakeQqClient.on).toHaveBeenCalledWith('recall', expect.any(Function))
-    expect(fakeTgBot.addDeletedMessageEventHandler).toHaveBeenCalledWith(expect.any(Function))
+    expect(fakeTgBot.addDeletedMessageEventHandler).toHaveBeenCalledWith(
+      expect.any(Function),
+    )
     expect(recallHandler).toBeInstanceOf(Function)
     expect(deleteHandler).toBeInstanceOf(Function)
 
@@ -177,7 +181,12 @@ describe('plugin-recall', () => {
     await plugin.install(ctx)
     await unloadCallback?.()
 
-    expect(fakeQqClient.off).toHaveBeenCalledWith('recall', expect.any(Function))
-    expect(fakeTgBot.removeDeletedMessageEventHandler).toHaveBeenCalledWith(expect.any(Function))
+    expect(fakeQqClient.off).toHaveBeenCalledWith(
+      'recall',
+      expect.any(Function),
+    )
+    expect(fakeTgBot.removeDeletedMessageEventHandler).toHaveBeenCalledWith(
+      expect.any(Function),
+    )
   })
 })

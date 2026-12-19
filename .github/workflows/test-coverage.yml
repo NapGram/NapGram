@@ -40,7 +40,6 @@ jobs:
         with:
           fetch-depth: 2
 
-
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:

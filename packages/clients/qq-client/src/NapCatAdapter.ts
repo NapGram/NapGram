@@ -6,11 +6,18 @@ import { NapLink } from '@naplink/naplink'
 import { getQQClientDependencies, resolveLoggerFactory } from './deps.js'
 import { napCatForwardMultiple } from './napcatConvert.js'
 import { setupNapCatEvents } from './napcatEvents.js'
-import { buildReceipt, normalizeMediaIds, pickFirstDefined, unwrapApiResult } from './napcatReceipt.js'
+import {
+  buildReceipt,
+  normalizeMediaIds,
+  pickFirstDefined,
+  unwrapApiResult,
+} from './napcatReceipt.js'
 
-const bunRuntime = (globalThis as typeof globalThis & {
-  Bun: { env: Record<string, string | undefined> }
-}).Bun
+const bunRuntime = (
+  globalThis as typeof globalThis & {
+    Bun: { env: Record<string, string | undefined> }
+  }
+).Bun
 
 function getLogger(name: string) {
   const { loggerFactory } = getQQClientDependencies()
@@ -29,7 +36,8 @@ function resolveForwardTimeoutMs(): number {
   if (!raw || !/^\d+$/.test(raw)) return DEFAULT_FORWARD_TIMEOUT_MS
 
   const value = Number(raw)
-  if (!Number.isSafeInteger(value) || value <= 0) return DEFAULT_FORWARD_TIMEOUT_MS
+  if (!Number.isSafeInteger(value) || value <= 0)
+    return DEFAULT_FORWARD_TIMEOUT_MS
   return Math.min(value, MAX_FORWARD_TIMEOUT_MS)
 }
 
@@ -45,18 +53,21 @@ export class NapCatAdapter extends EventEmitter {
 
     super()
     const reconnectOpt = params.reconnect
-    let reconnectCfg: { enabled: boolean, maxAttempts?: number, backoff?: { initial: number, max: number, multiplier: number } } | undefined
+    let reconnectCfg:
+      | {
+          enabled: boolean
+          maxAttempts?: number
+          backoff?: { initial: number; max: number; multiplier: number }
+        }
+      | undefined
 
     if (reconnectOpt === false) {
       reconnectCfg = { enabled: false, maxAttempts: 0 }
-    }
-    else if (reconnectOpt === undefined) {
+    } else if (reconnectOpt === undefined) {
       reconnectCfg = undefined
-    }
-    else if (reconnectOpt === true) {
+    } else if (reconnectOpt === true) {
       reconnectCfg = { enabled: true }
-    }
-    else {
+    } else {
       const maxAttempts = reconnectOpt.maxAttempts ?? 3
       const interval = reconnectOpt.interval ?? 5000
       reconnectCfg = {
@@ -80,12 +91,15 @@ export class NapCatAdapter extends EventEmitter {
       logging: {
         level: 'info',
         logger: {
-          debug: (_msg, ..._args) => { },
+          debug: (_msg, ..._args) => {},
           info: (msg, ...args) => clientLogger.info(msg, ...args),
           warn: (msg, ...args) => {
             // Suppress "收到未知请求的响应: undefined" warning
             // This is caused by NapCat sending responses without echo field
-            if (typeof msg === 'string' && msg.includes('收到未知请求的响应: undefined')) {
+            if (
+              typeof msg === 'string' &&
+              msg.includes('收到未知请求的响应: undefined')
+            ) {
               return
             }
             clientLogger.warn(msg, ...args)
@@ -98,8 +112,12 @@ export class NapCatAdapter extends EventEmitter {
     setupNapCatEvents({
       client: this.client,
       logger: this.logger,
-      emit: (event, ...args) => { (this as any).emit(event, ...args) },
-      refreshSelfInfo: () => { this.refreshSelfInfo() },
+      emit: (event, ...args) => {
+        ;(this as any).emit(event, ...args)
+      },
+      refreshSelfInfo: () => {
+        this.refreshSelfInfo()
+      },
     })
   }
 
@@ -117,8 +135,7 @@ export class NapCatAdapter extends EventEmitter {
       this._uin = info.user_id
       this._nickname = info.nickname
       this.logger.info(`Logged in as ${this._nickname} (${this._uin})`)
-    }
-    catch (error) {
+    } catch (error) {
       this.logger.error('Failed to get login info:', error)
     }
   }
@@ -127,8 +144,7 @@ export class NapCatAdapter extends EventEmitter {
     try {
       const status = await this.client.getStatus()
       return status.online === true
-    }
-    catch {
+    } catch {
       return false
     }
   }
@@ -139,14 +155,19 @@ export class NapCatAdapter extends EventEmitter {
 
     try {
       return unwrapApiResult(await this.client.getMessage(messageId))
-    }
-    catch (error) {
-      this.logger.debug?.({ error, messageId }, 'Failed to enrich sent message receipt')
+    } catch (error) {
+      this.logger.debug?.(
+        { error, messageId },
+        'Failed to enrich sent message receipt',
+      )
       return undefined
     }
   }
 
-  async sendMessage(chatId: string, message: UnifiedMessage): Promise<MessageReceipt> {
+  async sendMessage(
+    chatId: string,
+    message: UnifiedMessage,
+  ): Promise<MessageReceipt> {
     const messageConverter = getMessageConverter()
     const segments = (message as any).__napCatSegments
       ? message.content
@@ -154,18 +175,26 @@ export class NapCatAdapter extends EventEmitter {
 
     try {
       const result = await this.client.sendMessage({
-        [message.chat.type === 'group' ? 'group_id' : 'user_id']: Number(chatId),
+        [message.chat.type === 'group' ? 'group_id' : 'user_id']:
+          Number(chatId),
         message: segments,
       } as any)
 
       const rawResult = unwrapApiResult(result) || {}
-      const messageId = String(pickFirstDefined(rawResult.message_id, rawResult.messageId, rawResult.id) ?? '')
-      const fetchedRaw = rawResult.time && (rawResult.sender_id !== undefined || rawResult.user_id !== undefined)
-        ? undefined
-        : await this.fetchSentMessageRaw(messageId)
+      const messageId = String(
+        pickFirstDefined(
+          rawResult.message_id,
+          rawResult.messageId,
+          rawResult.id,
+        ) ?? '',
+      )
+      const fetchedRaw =
+        rawResult.time &&
+        (rawResult.sender_id !== undefined || rawResult.user_id !== undefined)
+          ? undefined
+          : await this.fetchSentMessageRaw(messageId)
       return buildReceipt(rawResult, fetchedRaw)
-    }
-    catch (error: any) {
+    } catch (error: any) {
       return {
         messageId: '',
         timestamp: Date.now(),
@@ -175,7 +204,10 @@ export class NapCatAdapter extends EventEmitter {
     }
   }
 
-  async sendGroupForwardMsg(groupId: string, messages: any[]): Promise<MessageReceipt> {
+  async sendGroupForwardMsg(
+    groupId: string,
+    messages: any[],
+  ): Promise<MessageReceipt> {
     try {
       const result = await this.client.sendGroupForwardMessage(
         groupId,
@@ -187,13 +219,20 @@ export class NapCatAdapter extends EventEmitter {
       )
 
       const rawResult = unwrapApiResult(result) || {}
-      const messageId = String(pickFirstDefined(rawResult.message_id, rawResult.messageId, rawResult.id) ?? '')
-      const fetchedRaw = rawResult.time && (rawResult.sender_id !== undefined || rawResult.user_id !== undefined)
-        ? undefined
-        : await this.fetchSentMessageRaw(messageId)
+      const messageId = String(
+        pickFirstDefined(
+          rawResult.message_id,
+          rawResult.messageId,
+          rawResult.id,
+        ) ?? '',
+      )
+      const fetchedRaw =
+        rawResult.time &&
+        (rawResult.sender_id !== undefined || rawResult.user_id !== undefined)
+          ? undefined
+          : await this.fetchSentMessageRaw(messageId)
       return buildReceipt(rawResult, fetchedRaw)
-    }
-    catch (error: any) {
+    } catch (error: any) {
       return {
         messageId: '',
         timestamp: Date.now(),
@@ -212,30 +251,36 @@ export class NapCatAdapter extends EventEmitter {
       const messageConverter = getMessageConverter()
       const msg = await this.client.getMessage(messageId)
       return messageConverter.fromNapCat(msg)
-    }
-    catch {
+    } catch {
       return null
     }
   }
 
-  async getForwardMsg(messageId: string, _fileName?: string): Promise<ForwardMessage[]> {
+  async getForwardMsg(
+    messageId: string,
+    _fileName?: string,
+  ): Promise<ForwardMessage[]> {
     try {
       const data = await this.client.getForwardMessage(messageId) // file_name not supported in SDK types yet or not common
       const rawMessages = (data as any)?.messages || []
 
-      await Promise.all(rawMessages.map(async (node: any) => {
-        const content = node?.message
-        const segments = Array.isArray(content) ? content : (content ? [content] : [])
-        if (segments.length === 0)
-          return
+      await Promise.all(
+        rawMessages.map(async (node: any) => {
+          const content = node?.message
+          const segments = Array.isArray(content)
+            ? content
+            : content
+              ? [content]
+              : []
+          if (segments.length === 0) return
 
-        normalizeMediaIds(segments)
-        await this.client.hydrateMessage(segments)
-      }))
+          normalizeMediaIds(segments)
+          await this.client.hydrateMessage(segments)
+        }),
+      )
 
       return napCatForwardMultiple(rawMessages)
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.warn(e, 'get_forward_msg failed')
       return []
     }
@@ -245,8 +290,7 @@ export class NapCatAdapter extends EventEmitter {
     try {
       const normalizedId = fileId.replace(/^\//, '')
       return await this.client.getFile(normalizedId)
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.warn(e, 'get_file failed')
       return null
     }
@@ -259,8 +303,7 @@ export class NapCatAdapter extends EventEmitter {
         id: String(f.user_id),
         name: f.nickname || f.remark,
       }))
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.warn(e, 'get_friend_list failed')
       return []
     }
@@ -274,8 +317,7 @@ export class NapCatAdapter extends EventEmitter {
         type: 'group' as const,
         name: g.group_name,
       }))
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.warn(e, 'get_group_list failed')
       return []
     }
@@ -288,8 +330,7 @@ export class NapCatAdapter extends EventEmitter {
         id: String(m.user_id),
         name: m.card || m.nickname,
       }))
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.warn(e, `get_group_member_list failed for ${groupId}`)
       return []
     }
@@ -302,8 +343,7 @@ export class NapCatAdapter extends EventEmitter {
         id: String(info.user_id),
         name: info.nickname,
       }
-    }
-    catch {
+    } catch {
       return null
     }
   }
@@ -316,8 +356,7 @@ export class NapCatAdapter extends EventEmitter {
         type: 'group',
         name: info.group_name,
       }
-    }
-    catch {
+    } catch {
       return null
     }
   }
@@ -325,8 +364,7 @@ export class NapCatAdapter extends EventEmitter {
   async getGroupMemberInfo(groupId: string, userId: string): Promise<any> {
     try {
       return await this.client.getGroupMemberInfo(groupId, userId)
-    }
-    catch {
+    } catch {
       return null
     }
   }
@@ -334,8 +372,7 @@ export class NapCatAdapter extends EventEmitter {
   async getUserInfo(userId: string): Promise<any> {
     try {
       return await this.client.getStrangerInfo(userId)
-    }
-    catch {
+    } catch {
       return null
     }
   }
@@ -343,13 +380,15 @@ export class NapCatAdapter extends EventEmitter {
   async login(): Promise<void> {
     try {
       await this.client.connect()
-    }
-    catch (error) {
+    } catch (error) {
       if (this.params.reconnect === false) {
         throw error
       }
 
-      this.logger.warn('Initial NapCat connection failed; waiting for NapLink reconnect', error)
+      this.logger.warn(
+        'Initial NapCat connection failed; waiting for NapLink reconnect',
+        error,
+      )
       await new Promise<void>((resolve, reject) => {
         const cleanup = () => {
           this.client.off('connect', handleConnect)
@@ -382,8 +421,10 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.callApi(method, params)
   }
 
-
-  async getStrangerInfo(userId: string, noCache: boolean = false): Promise<any> {
+  async getStrangerInfo(
+    userId: string,
+    noCache: boolean = false,
+  ): Promise<any> {
     return this.client.api.getStrangerInfo(userId, noCache)
   }
 
@@ -402,9 +443,6 @@ export class NapCatAdapter extends EventEmitter {
   async getRecord(file: string, outFormat?: string): Promise<any> {
     return this.client.api.getRecord(file, outFormat)
   }
-
-
-
 
   async sendPrivateMessage(userId: string, message: any): Promise<any> {
     return this.client.api.sendPrivateMessage(userId, message)
@@ -438,23 +476,71 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.api.getGroupSystemMsg()
   }
 
-  async setGroupLeave(groupId: string, isDismiss: boolean = false): Promise<any> {
+  async setGroupLeave(
+    groupId: string,
+    isDismiss: boolean = false,
+  ): Promise<any> {
     return this.client.api.setGroupLeave(groupId, isDismiss)
   }
 
-  async setGroupAnonymousBan(groupId: string, anonymousFlag: string, duration?: number): Promise<any> {
-    return this.client.api.setGroupAnonymousBan(groupId, anonymousFlag, duration)
+  async setGroupAnonymousBan(
+    groupId: string,
+    anonymousFlag: string,
+    duration?: number,
+  ): Promise<any> {
+    return this.client.api.setGroupAnonymousBan(
+      groupId,
+      anonymousFlag,
+      duration,
+    )
   }
 
-  async uploadGroupFile(groupId: string, file: string | Uint8Array | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>, name: string, folder?: string, uploadFile?: boolean): Promise<any> {
-    return (this.client.api as any).uploadGroupFile(groupId, file, name, folder, uploadFile)
+  async uploadGroupFile(
+    groupId: string,
+    file:
+      | string
+      | Uint8Array
+      | ReadableStream<Uint8Array>
+      | AsyncIterable<Uint8Array>,
+    name: string,
+    folder?: string,
+    uploadFile?: boolean,
+  ): Promise<any> {
+    return (this.client.api as any).uploadGroupFile(
+      groupId,
+      file,
+      name,
+      folder,
+      uploadFile,
+    )
   }
 
-  async uploadPrivateFile(userId: string, file: string | Uint8Array | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>, name: string, uploadFile?: boolean): Promise<any> {
-    return (this.client.api as any).uploadPrivateFile(userId, file, name, uploadFile)
+  async uploadPrivateFile(
+    userId: string,
+    file:
+      | string
+      | Uint8Array
+      | ReadableStream<Uint8Array>
+      | AsyncIterable<Uint8Array>,
+    name: string,
+    uploadFile?: boolean,
+  ): Promise<any> {
+    return (this.client.api as any).uploadPrivateFile(
+      userId,
+      file,
+      name,
+      uploadFile,
+    )
   }
 
-  async setGroupPortrait(groupId: string, file: string | Uint8Array | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>): Promise<any> {
+  async setGroupPortrait(
+    groupId: string,
+    file:
+      | string
+      | Uint8Array
+      | ReadableStream<Uint8Array>
+      | AsyncIterable<Uint8Array>,
+  ): Promise<any> {
     return (this.client.api as any).setGroupPortrait(groupId, file)
   }
 
@@ -470,15 +556,27 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.api.getGroupFilesByFolder(groupId, folderId)
   }
 
-  async getGroupFileUrl(groupId: string, fileId: string, busid?: number): Promise<any> {
+  async getGroupFileUrl(
+    groupId: string,
+    fileId: string,
+    busid?: number,
+  ): Promise<any> {
     return this.client.api.getGroupFileUrl(groupId, fileId, busid)
   }
 
-  async deleteGroupFile(groupId: string, fileId: string, busid?: number): Promise<any> {
+  async deleteGroupFile(
+    groupId: string,
+    fileId: string,
+    busid?: number,
+  ): Promise<any> {
     return this.client.api.deleteGroupFile(groupId, fileId, busid)
   }
 
-  async createGroupFileFolder(groupId: string, name: string, parentId?: string): Promise<any> {
+  async createGroupFileFolder(
+    groupId: string,
+    name: string,
+    parentId?: string,
+  ): Promise<any> {
     return this.client.api.createGroupFileFolder(groupId, name, parentId)
   }
 
@@ -486,12 +584,20 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.api.deleteGroupFolder(groupId, folderId)
   }
 
-  async downloadFile(url: string, threadCount?: number, headers?: Record<string, string>): Promise<any> {
+  async downloadFile(
+    url: string,
+    threadCount?: number,
+    headers?: Record<string, string>,
+  ): Promise<any> {
     return this.client.api.downloadFile(url, threadCount, headers)
   }
 
   async uploadFileStream(
-    file: string | Uint8Array | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>,
+    file:
+      | string
+      | Uint8Array
+      | ReadableStream<Uint8Array>
+      | AsyncIterable<Uint8Array>,
     options?: {
       chunkSize?: number
       streamId?: string
@@ -513,7 +619,10 @@ export class NapCatAdapter extends EventEmitter {
     const api: any = this.client.api as any
     if (typeof api.sendGroupPoke === 'function')
       return api.sendGroupPoke(groupId, userId)
-    return this.client.callApi('group_poke', { group_id: groupId, user_id: userId })
+    return this.client.callApi('group_poke', {
+      group_id: groupId,
+      user_id: userId,
+    })
   }
 
   async sendFriendPoke(userId: string): Promise<any> {
@@ -527,7 +636,12 @@ export class NapCatAdapter extends EventEmitter {
     const api: any = this.client.api as any
     if (typeof api.sendPoke === 'function')
       return api.sendPoke(targetId, groupId)
-    return this.client.callApi('send_poke', groupId ? { group_id: groupId, target_id: targetId } : { user_id: targetId })
+    return this.client.callApi(
+      'send_poke',
+      groupId
+        ? { group_id: groupId, target_id: targetId }
+        : { user_id: targetId },
+    )
   }
 
   async markGroupMsgAsRead(groupId: string): Promise<any> {
@@ -551,14 +665,24 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.callApi('_mark_all_as_read')
   }
 
-  async getGroupMsgHistory(params: { group_id: string, message_seq: number | string, count: number, reverse_order?: boolean }): Promise<any> {
+  async getGroupMsgHistory(params: {
+    group_id: string
+    message_seq: number | string
+    count: number
+    reverse_order?: boolean
+  }): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.getGroupMsgHistory === 'function')
       return api.getGroupMsgHistory(params)
     return this.client.callApi('get_group_msg_history', params)
   }
 
-  async getFriendMsgHistory(params: { user_id: string, message_seq: number | string, count: number, reverse_order?: boolean }): Promise<any> {
+  async getFriendMsgHistory(params: {
+    user_id: string
+    message_seq: number | string
+    count: number
+    reverse_order?: boolean
+  }): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.getFriendMsgHistory === 'function')
       return api.getFriendMsgHistory(params)
@@ -572,26 +696,42 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.callApi('get_recent_contact', { count })
   }
 
-  async downloadFileStreamToFile(fileId: string, options?: { chunkSize?: number, filename?: string }): Promise<{ path: string, info?: any }> {
+  async downloadFileStreamToFile(
+    fileId: string,
+    options?: { chunkSize?: number; filename?: string },
+  ): Promise<{ path: string; info?: any }> {
     const api: any = this.client.api as any
     if (typeof api.downloadFileStreamToFile !== 'function') {
-      throw new TypeError('downloadFileStreamToFile is not available (requires newer NapLink)')
+      throw new TypeError(
+        'downloadFileStreamToFile is not available (requires newer NapLink)',
+      )
     }
     return api.downloadFileStreamToFile(fileId, options)
   }
 
-  async downloadFileImageStreamToFile(fileId: string, options?: { chunkSize?: number, filename?: string }): Promise<{ path: string, info?: any }> {
+  async downloadFileImageStreamToFile(
+    fileId: string,
+    options?: { chunkSize?: number; filename?: string },
+  ): Promise<{ path: string; info?: any }> {
     const api: any = this.client.api as any
     if (typeof api.downloadFileImageStreamToFile !== 'function') {
-      throw new TypeError('downloadFileImageStreamToFile is not available (requires newer NapLink)')
+      throw new TypeError(
+        'downloadFileImageStreamToFile is not available (requires newer NapLink)',
+      )
     }
     return api.downloadFileImageStreamToFile(fileId, options)
   }
 
-  async downloadFileRecordStreamToFile(fileId: string, outFormat?: string, options?: { chunkSize?: number, filename?: string }): Promise<{ path: string, info?: any }> {
+  async downloadFileRecordStreamToFile(
+    fileId: string,
+    outFormat?: string,
+    options?: { chunkSize?: number; filename?: string },
+  ): Promise<{ path: string; info?: any }> {
     const api: any = this.client.api as any
     if (typeof api.downloadFileRecordStreamToFile !== 'function') {
-      throw new TypeError('downloadFileRecordStreamToFile is not available (requires newer NapLink)')
+      throw new TypeError(
+        'downloadFileRecordStreamToFile is not available (requires newer NapLink)',
+      )
     }
     return api.downloadFileRecordStreamToFile(fileId, outFormat, options)
   }
@@ -599,11 +739,12 @@ export class NapCatAdapter extends EventEmitter {
   async cleanStreamTempFile(): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.cleanStreamTempFile !== 'function') {
-      throw new TypeError('cleanStreamTempFile is not available (requires newer NapLink)')
+      throw new TypeError(
+        'cleanStreamTempFile is not available (requires newer NapLink)',
+      )
     }
     return api.cleanStreamTempFile()
   }
-
 
   async getOnlineClients(noCache: boolean = false): Promise<any> {
     const api: any = this.client.api as any
@@ -621,29 +762,25 @@ export class NapCatAdapter extends EventEmitter {
 
   async canSendImage(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.canSendImage === 'function')
-      return api.canSendImage()
+    if (typeof api.canSendImage === 'function') return api.canSendImage()
     return this.client.callApi('can_send_image')
   }
 
   async canSendRecord(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.canSendRecord === 'function')
-      return api.canSendRecord()
+    if (typeof api.canSendRecord === 'function') return api.canSendRecord()
     return this.client.callApi('can_send_record')
   }
 
   async getCookies(domain: string): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getCookies === 'function')
-      return api.getCookies(domain)
+    if (typeof api.getCookies === 'function') return api.getCookies(domain)
     return this.client.callApi('get_cookies', { domain })
   }
 
   async getCsrfToken(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getCsrfToken === 'function')
-      return api.getCsrfToken()
+    if (typeof api.getCsrfToken === 'function') return api.getCsrfToken()
     return this.client.callApi('get_csrf_token')
   }
 
@@ -658,13 +795,16 @@ export class NapCatAdapter extends EventEmitter {
     const api: any = this.client.api as any
     if (typeof api.setInputStatus === 'function')
       return api.setInputStatus(userId, eventType)
-    return this.client.callApi('set_input_status', { user_id: userId, event_type: eventType, eventType })
+    return this.client.callApi('set_input_status', {
+      user_id: userId,
+      event_type: eventType,
+      eventType,
+    })
   }
 
   async ocrImage(image: string, dot: boolean = false): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.ocrImage === 'function')
-      return api.ocrImage(image, dot)
+    if (typeof api.ocrImage === 'function') return api.ocrImage(image, dot)
     return this.client.callApi(dot ? '.ocr_image' : 'ocr_image', { image })
   }
 
@@ -677,8 +817,7 @@ export class NapCatAdapter extends EventEmitter {
 
   async checkUrlSafely(url: string): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.checkUrlSafely === 'function')
-      return api.checkUrlSafely(url)
+    if (typeof api.checkUrlSafely === 'function') return api.checkUrlSafely(url)
     return this.client.callApi('check_url_safely', { url })
   }
 
@@ -686,13 +825,15 @@ export class NapCatAdapter extends EventEmitter {
     const api: any = this.client.api as any
     if (typeof api.handleQuickOperation === 'function')
       return api.handleQuickOperation(context, operation)
-    return this.client.callApi('.handle_quick_operation', { context, operation })
+    return this.client.callApi('.handle_quick_operation', {
+      context,
+      operation,
+    })
   }
 
   async getModelShow(model: string): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getModelShow === 'function')
-      return api.getModelShow(model)
+    if (typeof api.getModelShow === 'function') return api.getModelShow(model)
     return this.client.callApi('_get_model_show', { model })
   }
 
@@ -700,34 +841,33 @@ export class NapCatAdapter extends EventEmitter {
     const api: any = this.client.api as any
     if (typeof api.setModelShow === 'function')
       return api.setModelShow(model, modelShow)
-    return this.client.callApi('_set_model_show', { model, model_show: modelShow })
+    return this.client.callApi('_set_model_show', {
+      model,
+      model_show: modelShow,
+    })
   }
 
   async getPacketStatus(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getPacketStatus === 'function')
-      return api.getPacketStatus()
+    if (typeof api.getPacketStatus === 'function') return api.getPacketStatus()
     return this.client.callApi('nc_get_packet_status')
   }
 
   async getRkeyEx(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getRkeyEx === 'function')
-      return api.getRkeyEx()
+    if (typeof api.getRkeyEx === 'function') return api.getRkeyEx()
     return this.client.callApi('get_rkey')
   }
 
   async getRkeyServer(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getRkeyServer === 'function')
-      return api.getRkeyServer()
+    if (typeof api.getRkeyServer === 'function') return api.getRkeyServer()
     return this.client.callApi('get_rkey_server')
   }
 
   async getRkey(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getRkey === 'function')
-      return api.getRkey()
+    if (typeof api.getRkey === 'function') return api.getRkey()
     return this.client.callApi('nc_get_rkey')
   }
 
@@ -740,8 +880,7 @@ export class NapCatAdapter extends EventEmitter {
 
   async deleteFriend(userId: string): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.deleteFriend === 'function')
-      return api.deleteFriend(userId)
+    if (typeof api.deleteFriend === 'function') return api.deleteFriend(userId)
     return this.client.callApi('delete_friend', { user_id: userId })
   }
 
@@ -756,7 +895,10 @@ export class NapCatAdapter extends EventEmitter {
     const api: any = this.client.api as any
     if (typeof api.setGroupRemark === 'function')
       return api.setGroupRemark(groupId, remark)
-    return this.client.callApi('set_group_remark', { group_id: groupId, remark })
+    return this.client.callApi('set_group_remark', {
+      group_id: groupId,
+      remark,
+    })
   }
 
   async getGroupInfoEx(groupId: string): Promise<any> {
@@ -794,18 +936,30 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.callApi('send_private_forward_msg', params)
   }
 
-  async forwardFriendSingleMsg(userId: string, messageId: string): Promise<any> {
+  async forwardFriendSingleMsg(
+    userId: string,
+    messageId: string,
+  ): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.forwardFriendSingleMsg === 'function')
       return api.forwardFriendSingleMsg(userId, messageId)
-    return this.client.callApi('forward_friend_single_msg', { user_id: userId, message_id: messageId })
+    return this.client.callApi('forward_friend_single_msg', {
+      user_id: userId,
+      message_id: messageId,
+    })
   }
 
-  async forwardGroupSingleMsg(groupId: string, messageId: string): Promise<any> {
+  async forwardGroupSingleMsg(
+    groupId: string,
+    messageId: string,
+  ): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.forwardGroupSingleMsg === 'function')
       return api.forwardGroupSingleMsg(groupId, messageId)
-    return this.client.callApi('forward_group_single_msg', { group_id: groupId, message_id: messageId })
+    return this.client.callApi('forward_group_single_msg', {
+      group_id: groupId,
+      message_id: messageId,
+    })
   }
 
   async sendForwardMsg(params: any): Promise<any> {
@@ -833,27 +987,45 @@ export class NapCatAdapter extends EventEmitter {
     const api: any = this.client.api as any
     if (typeof api.delGroupNotice === 'function')
       return api.delGroupNotice(groupId, noticeId)
-    return this.client.callApi('_del_group_notice', { group_id: groupId, notice_id: +noticeId })
+    return this.client.callApi('_del_group_notice', {
+      group_id: groupId,
+      notice_id: +noticeId,
+    })
   }
 
-  async setOnlineStatus(status: number | string, extStatus: number | string, batteryStatus: number | string): Promise<any> {
+  async setOnlineStatus(
+    status: number | string,
+    extStatus: number | string,
+    batteryStatus: number | string,
+  ): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.setOnlineStatus === 'function')
       return api.setOnlineStatus(status, extStatus, batteryStatus)
-    return this.client.callApi('set_online_status', { status, ext_status: extStatus, battery_status: batteryStatus })
+    return this.client.callApi('set_online_status', {
+      status,
+      ext_status: extStatus,
+      battery_status: batteryStatus,
+    })
   }
 
-  async setDiyOnlineStatus(faceId: number | string, wording?: string, faceType?: number | string): Promise<any> {
+  async setDiyOnlineStatus(
+    faceId: number | string,
+    wording?: string,
+    faceType?: number | string,
+  ): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.setDiyOnlineStatus === 'function')
       return api.setDiyOnlineStatus(faceId, wording, faceType)
-    return this.client.callApi('set_diy_online_status', { face_id: faceId, wording, face_type: faceType })
+    return this.client.callApi('set_diy_online_status', {
+      face_id: faceId,
+      wording,
+      face_type: faceType,
+    })
   }
 
   async sendArkShare(params: any): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.sendArkShare === 'function')
-      return api.sendArkShare(params)
+    if (typeof api.sendArkShare === 'function') return api.sendArkShare(params)
     return this.client.callApi('send_ark_share', params)
   }
 
@@ -871,31 +1043,52 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.callApi('get_mini_app_ark', payload)
   }
 
-  async getAiCharacters(groupId: string, chatType?: number | string): Promise<any> {
+  async getAiCharacters(
+    groupId: string,
+    chatType?: number | string,
+  ): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.getAiCharacters === 'function')
       return api.getAiCharacters(groupId, chatType)
-    return this.client.callApi('get_ai_characters', { group_id: groupId, chat_type: chatType ?? 1 })
+    return this.client.callApi('get_ai_characters', {
+      group_id: groupId,
+      chat_type: chatType ?? 1,
+    })
   }
 
-  async getAiRecord(groupId: string, character: string, text: string): Promise<any> {
+  async getAiRecord(
+    groupId: string,
+    character: string,
+    text: string,
+  ): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.getAiRecord === 'function')
       return api.getAiRecord(groupId, character, text)
-    return this.client.callApi('get_ai_record', { group_id: groupId, character, text })
+    return this.client.callApi('get_ai_record', {
+      group_id: groupId,
+      character,
+      text,
+    })
   }
 
-  async sendGroupAiRecord(groupId: string, character: string, text: string): Promise<any> {
+  async sendGroupAiRecord(
+    groupId: string,
+    character: string,
+    text: string,
+  ): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.sendGroupAiRecord === 'function')
       return api.sendGroupAiRecord(groupId, character, text)
-    return this.client.callApi('send_group_ai_record', { group_id: groupId, character, text })
+    return this.client.callApi('send_group_ai_record', {
+      group_id: groupId,
+      character,
+      text,
+    })
   }
 
   async setGroupSign(groupId: string): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.setGroupSign === 'function')
-      return api.setGroupSign(groupId)
+    if (typeof api.setGroupSign === 'function') return api.setGroupSign(groupId)
     return this.client.callApi('set_group_sign', { group_id: groupId })
   }
 
@@ -908,8 +1101,7 @@ export class NapCatAdapter extends EventEmitter {
 
   async getClientkey(): Promise<any> {
     const api: any = this.client.api as any
-    if (typeof api.getClientkey === 'function')
-      return api.getClientkey()
+    if (typeof api.getClientkey === 'function') return api.getClientkey()
     return this.client.callApi('get_clientkey')
   }
 
@@ -920,14 +1112,21 @@ export class NapCatAdapter extends EventEmitter {
     return this.client.callApi('click_inline_keyboard_button', params)
   }
 
-
-  async banUser(groupId: string, userId: string, duration: number): Promise<void> {
+  async banUser(
+    groupId: string,
+    userId: string,
+    duration: number,
+  ): Promise<void> {
     try {
       await this.client.setGroupBan(groupId, userId, duration)
-      this.logger.info(`Banned user ${userId} in group ${groupId} for ${duration}s`)
-    }
-    catch (error) {
-      this.logger.error(`Failed to ban user ${userId} in group ${groupId}:`, error)
+      this.logger.info(
+        `Banned user ${userId} in group ${groupId} for ${duration}s`,
+      )
+    } catch (error) {
+      this.logger.error(
+        `Failed to ban user ${userId} in group ${groupId}:`,
+        error,
+      )
       throw error
     }
   }
@@ -936,138 +1135,224 @@ export class NapCatAdapter extends EventEmitter {
     try {
       await this.client.unsetGroupBan(groupId, userId)
       this.logger.info(`Unbanned user ${userId} in group ${groupId}`)
-    }
-    catch (error) {
-      this.logger.error(`Failed to unban user ${userId} in group ${groupId}:`, error)
+    } catch (error) {
+      this.logger.error(
+        `Failed to unban user ${userId} in group ${groupId}:`,
+        error,
+      )
       throw error
     }
   }
 
-  async kickUser(groupId: string, userId: string, rejectAddRequest: boolean = false): Promise<void> {
+  async kickUser(
+    groupId: string,
+    userId: string,
+    rejectAddRequest: boolean = false,
+  ): Promise<void> {
     try {
       await this.client.setGroupKick(groupId, userId, rejectAddRequest)
       this.logger.info(`Kicked user ${userId} from group ${groupId}`)
-    }
-    catch (error) {
-      this.logger.error(`Failed to kick user ${userId} from group ${groupId}:`, error)
+    } catch (error) {
+      this.logger.error(
+        `Failed to kick user ${userId} from group ${groupId}:`,
+        error,
+      )
       throw error
     }
   }
 
-  async setGroupCard(groupId: string, userId: string, card: string): Promise<void> {
+  async setGroupCard(
+    groupId: string,
+    userId: string,
+    card: string,
+  ): Promise<void> {
     try {
       await this.client.setGroupCard(groupId, userId, card)
-      this.logger.info(`Set group card for user ${userId} in group ${groupId} to: ${card}`)
-    }
-    catch (error) {
-      this.logger.error(`Failed to set group card for user ${userId} in group ${groupId}:`, error)
+      this.logger.info(
+        `Set group card for user ${userId} in group ${groupId} to: ${card}`,
+      )
+    } catch (error) {
+      this.logger.error(
+        `Failed to set group card for user ${userId} in group ${groupId}:`,
+        error,
+      )
       throw error
     }
   }
-
 
   async setGroupWholeBan(groupId: string, enable: boolean): Promise<void> {
     try {
       await this.client.setGroupWholeBan(groupId, enable)
-      this.logger.info(`[NapCat] ${enable ? '\u5f00\u542f' : '\u5173\u95ed'}\u5168\u5458\u7981\u8a00: ${groupId}`)
-    }
-    catch (error: any) {
-      this.logger.error(`[NapCat] \u8bbe\u7f6e\u5168\u5458\u7981\u8a00\u5931\u8d25: ${groupId}`, error)
-      throw new Error(`\u8bbe\u7f6e\u5168\u5458\u7981\u8a00\u5931\u8d25: ${error.message || 'Unknown error'}`)
+      this.logger.info(
+        `[NapCat] ${enable ? '\u5f00\u542f' : '\u5173\u95ed'}\u5168\u5458\u7981\u8a00: ${groupId}`,
+      )
+    } catch (error: any) {
+      this.logger.error(
+        `[NapCat] \u8bbe\u7f6e\u5168\u5458\u7981\u8a00\u5931\u8d25: ${groupId}`,
+        error,
+      )
+      throw new Error(
+        `\u8bbe\u7f6e\u5168\u5458\u7981\u8a00\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
 
-  async setGroupAdmin(groupId: string, userId: string, enable: boolean): Promise<void> {
+  async setGroupAdmin(
+    groupId: string,
+    userId: string,
+    enable: boolean,
+  ): Promise<void> {
     try {
       await this.client.setGroupAdmin(groupId, userId, enable)
-      this.logger.info(`[NapCat] ${enable ? '\u8bbe\u7f6e' : '\u53d6\u6d88'}\u7ba1\u7406\u5458: \u7fa4${groupId} \u7528\u6237${userId}`)
-    }
-    catch (error: any) {
-      this.logger.error(`[NapCat] \u8bbe\u7f6e\u7ba1\u7406\u5458\u5931\u8d25: \u7fa4${groupId} \u7528\u6237${userId}`, error)
-      throw new Error(`\u8bbe\u7f6e\u7ba1\u7406\u5458\u5931\u8d25: ${error.message || 'Unknown error'}`)
+      this.logger.info(
+        `[NapCat] ${enable ? '\u8bbe\u7f6e' : '\u53d6\u6d88'}\u7ba1\u7406\u5458: \u7fa4${groupId} \u7528\u6237${userId}`,
+      )
+    } catch (error: any) {
+      this.logger.error(
+        `[NapCat] \u8bbe\u7f6e\u7ba1\u7406\u5458\u5931\u8d25: \u7fa4${groupId} \u7528\u6237${userId}`,
+        error,
+      )
+      throw new Error(
+        `\u8bbe\u7f6e\u7ba1\u7406\u5458\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
 
   async setGroupName(groupId: string, groupName: string): Promise<void> {
     try {
       await this.client.setGroupName(groupId, groupName)
-      this.logger.info(`[NapCat] \u4fee\u6539\u7fa4\u540d: \u7fa4${groupId} -> ${groupName}`)
-    }
-    catch (error: any) {
-      this.logger.error(`[NapCat] \u4fee\u6539\u7fa4\u540d\u5931\u8d25: \u7fa4${groupId}`, error)
-      throw new Error(`\u4fee\u6539\u7fa4\u540d\u5931\u8d25: ${error.message || 'Unknown error'}`)
+      this.logger.info(
+        `[NapCat] \u4fee\u6539\u7fa4\u540d: \u7fa4${groupId} -> ${groupName}`,
+      )
+    } catch (error: any) {
+      this.logger.error(
+        `[NapCat] \u4fee\u6539\u7fa4\u540d\u5931\u8d25: \u7fa4${groupId}`,
+        error,
+      )
+      throw new Error(
+        `\u4fee\u6539\u7fa4\u540d\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
 
-  async setGroupSpecialTitle(groupId: string, userId: string, title: string, duration: number = -1): Promise<void> {
+  async setGroupSpecialTitle(
+    groupId: string,
+    userId: string,
+    title: string,
+    duration: number = -1,
+  ): Promise<void> {
     try {
       await this.client.setGroupSpecialTitle(groupId, userId, title, duration)
-      this.logger.info(`[NapCat] \u8bbe\u7f6e\u4e13\u5c5e\u5934\u8854: \u7fa4${groupId} \u7528\u6237${userId} -> ${title}`)
-    }
-    catch (error: any) {
-      this.logger.error(`[NapCat] \u8bbe\u7f6e\u4e13\u5c5e\u5934\u8854\u5931\u8d25: \u7fa4${groupId} \u7528\u6237${userId}`, error)
-      throw new Error(`\u8bbe\u7f6e\u4e13\u5c5e\u5934\u8854\u5931\u8d25: ${error.message || 'Unknown error'}`)
+      this.logger.info(
+        `[NapCat] \u8bbe\u7f6e\u4e13\u5c5e\u5934\u8854: \u7fa4${groupId} \u7528\u6237${userId} -> ${title}`,
+      )
+    } catch (error: any) {
+      this.logger.error(
+        `[NapCat] \u8bbe\u7f6e\u4e13\u5c5e\u5934\u8854\u5931\u8d25: \u7fa4${groupId} \u7528\u6237${userId}`,
+        error,
+      )
+      throw new Error(
+        `\u8bbe\u7f6e\u4e13\u5c5e\u5934\u8854\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
 
-
-  async handleFriendRequest(flag: string, approve: boolean, remark?: string): Promise<void> {
+  async handleFriendRequest(
+    flag: string,
+    approve: boolean,
+    remark?: string,
+  ): Promise<void> {
     try {
       await this.client.handleFriendRequest(flag, approve, remark)
-      this.logger.info(`[NapCat] ${approve ? '\u540c\u610f' : '\u62d2\u7edd'}\u597d\u53cb\u7533\u8bf7: ${flag}`)
-    }
-    catch (error: any) {
-      this.logger.error(`[NapCat] \u5904\u7406\u597d\u53cb\u7533\u8bf7\u5931\u8d25: ${flag}`, error)
-      throw new Error(`\u5904\u7406\u597d\u53cb\u7533\u8bf7\u5931\u8d25: ${error.message || 'Unknown error'}`)
+      this.logger.info(
+        `[NapCat] ${approve ? '\u540c\u610f' : '\u62d2\u7edd'}\u597d\u53cb\u7533\u8bf7: ${flag}`,
+      )
+    } catch (error: any) {
+      this.logger.error(
+        `[NapCat] \u5904\u7406\u597d\u53cb\u7533\u8bf7\u5931\u8d25: ${flag}`,
+        error,
+      )
+      throw new Error(
+        `\u5904\u7406\u597d\u53cb\u7533\u8bf7\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
 
-  async handleGroupRequest(flag: string, subType: 'add' | 'invite', approve: boolean, reason?: string): Promise<void> {
+  async handleGroupRequest(
+    flag: string,
+    subType: 'add' | 'invite',
+    approve: boolean,
+    reason?: string,
+  ): Promise<void> {
     try {
       await this.client.handleGroupRequest(flag, subType, approve, reason)
-      this.logger.info(`[NapCat] ${approve ? '\u540c\u610f' : '\u62d2\u7edd'}\u52a0\u7fa4\u7533\u8bf7: ${flag} (${subType})`)
-    }
-    catch (error: any) {
-      this.logger.error(`[NapCat] \u5904\u7406\u52a0\u7fa4\u7533\u8bf7\u5931\u8d25: ${flag}`, error)
-      throw new Error(`\u5904\u7406\u52a0\u7fa4\u7533\u8bf7\u5931\u8d25: ${error.message || 'Unknown error'}`)
+      this.logger.info(
+        `[NapCat] ${approve ? '\u540c\u610f' : '\u62d2\u7edd'}\u52a0\u7fa4\u7533\u8bf7: ${flag} (${subType})`,
+      )
+    } catch (error: any) {
+      this.logger.error(
+        `[NapCat] \u5904\u7406\u52a0\u7fa4\u7533\u8bf7\u5931\u8d25: ${flag}`,
+        error,
+      )
+      throw new Error(
+        `\u5904\u7406\u52a0\u7fa4\u7533\u8bf7\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
-
 
   async sendLike(userId: string, times: number = 1): Promise<void> {
     try {
       if (times < 1 || times > 10) {
-        throw new Error('\u70b9\u8d5e\u6b21\u6570\u5fc5\u987b\u57281-10\u4e4b\u95f4')
+        throw new Error(
+          '\u70b9\u8d5e\u6b21\u6570\u5fc5\u987b\u57281-10\u4e4b\u95f4',
+        )
       }
       await this.client.sendLike(userId, times)
       this.logger.info(`[NapCat] \u70b9\u8d5e\u7528\u6237 ${userId} x${times}`)
-    }
-    catch (error: any) {
+    } catch (error: any) {
       this.logger.error(`[NapCat] \u70b9\u8d5e\u5931\u8d25: ${userId}`, error)
-      throw new Error(`\u70b9\u8d5e\u5931\u8d25: ${error.message || 'Unknown error'}`)
+      throw new Error(
+        `\u70b9\u8d5e\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
 
   async getGroupHonorInfo(groupId: string, type: string = 'all'): Promise<any> {
     try {
       const result = await this.client.getGroupHonorInfo(groupId, type as any)
-      this.logger.info(`[NapCat] \u83b7\u53d6\u7fa4\u8363\u8a89\u4fe1\u606f: ${groupId} (${type})`)
+      this.logger.info(
+        `[NapCat] \u83b7\u53d6\u7fa4\u8363\u8a89\u4fe1\u606f: ${groupId} (${type})`,
+      )
       return result
-    }
-    catch (error: any) {
-      this.logger.error(`[NapCat] \u83b7\u53d6\u7fa4\u8363\u8a89\u4fe1\u606f\u5931\u8d25: ${groupId}`, error)
-      throw new Error(`\u83b7\u53d6\u7fa4\u8363\u8a89\u4fe1\u606f\u5931\u8d25: ${error.message || 'Unknown error'}`)
+    } catch (error: any) {
+      this.logger.error(
+        `[NapCat] \u83b7\u53d6\u7fa4\u8363\u8a89\u4fe1\u606f\u5931\u8d25: ${groupId}`,
+        error,
+      )
+      throw new Error(
+        `\u83b7\u53d6\u7fa4\u8363\u8a89\u4fe1\u606f\u5931\u8d25: ${error.message || 'Unknown error'}`,
+      )
     }
   }
 
-  async getEmojiLikes(params: { message_id: string; emoji_id: string; count?: number }): Promise<any> {
+  async getEmojiLikes(params: {
+    message_id: string
+    emoji_id: string
+    count?: number
+  }): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.getEmojiLikes === 'function')
       return api.getEmojiLikes(params)
     return this.client.callApi('get_emoji_likes', params)
   }
 
-  async fetchEmojiLike(params: { message_id: string; emojiId: string; emojiType: string; count?: number; cookie?: string }): Promise<any> {
+  async fetchEmojiLike(params: {
+    message_id: string
+    emojiId: string
+    emojiType: string
+    count?: number
+    cookie?: string
+  }): Promise<any> {
     const api: any = this.client.api as any
     if (typeof api.fetchEmojiLike === 'function')
       return api.fetchEmojiLike(params)

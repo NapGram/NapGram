@@ -1,4 +1,9 @@
-import type { CallFrame, Frame, IdentifyFrame, PingFrame } from '../protocol/frames.js'
+import type {
+  CallFrame,
+  Frame,
+  IdentifyFrame,
+  PingFrame,
+} from '../protocol/frames.js'
 import type { GatewayPairRecord } from '../types.js'
 import { getLogger } from '../logger.js'
 import {
@@ -8,7 +13,11 @@ import {
   createReadyFrame,
 } from '../protocol/frames.js'
 import { AuthManager } from './AuthManager.js'
-import { SessionManager, type Session, type GatewaySocket } from './SessionManager.js'
+import {
+  SessionManager,
+  type Session,
+  type GatewaySocket,
+} from './SessionManager.js'
 
 interface BunServerWebSocket extends GatewaySocket {
   data: { sessionId: string }
@@ -29,7 +38,10 @@ interface BunRuntime {
     websocket: {
       data: { sessionId: string }
       open(ws: BunServerWebSocket): void
-      message(ws: BunServerWebSocket, message: string | Uint8Array): void | Promise<void>
+      message(
+        ws: BunServerWebSocket,
+        message: string | Uint8Array,
+      ): void | Promise<void>
       close(ws: BunServerWebSocket, code: number, reason: string): void
     }
   }): BunServer
@@ -49,7 +61,9 @@ function detectRuntime(): BunRuntime | undefined {
 }
 
 function asText(message: string | Uint8Array): string {
-  return typeof message === 'string' ? message : new TextDecoder().decode(message)
+  return typeof message === 'string'
+    ? message
+    : new TextDecoder().decode(message)
 }
 
 export class BunGatewayServer {
@@ -65,7 +79,9 @@ export class BunGatewayServer {
   ) {
     const runtime = opts.runtime ?? detectRuntime()
     if (!runtime) {
-      throw new Error('Bun.serve is unavailable; run BunGatewayServer under Bun')
+      throw new Error(
+        'Bun.serve is unavailable; run BunGatewayServer under Bun',
+      )
     }
     this.path = opts.path ?? '/gateway'
     this.server = runtime.serve({
@@ -80,20 +96,28 @@ export class BunGatewayServer {
       },
       websocket: {
         data: {} as { sessionId: string },
-        open: ws => {
+        open: (ws) => {
           ws.data.sessionId = this.sessions.create(ws)
           this.send(ws, createHelloFrame(ws.data.sessionId))
           logger.info(`New Bun WebSocket connection: ${ws.data.sessionId}`)
         },
-        message: (ws, message) => this.handleMessage(ws.data.sessionId, asText(message)),
+        message: (ws, message) =>
+          this.handleMessage(ws.data.sessionId, asText(message)),
         close: (ws, code, reason) => {
-          logger.info(`Bun WebSocket closed: ${ws.data.sessionId}, code=${code}, reason=${reason}`)
+          logger.info(
+            `Bun WebSocket closed: ${ws.data.sessionId}, code=${code}, reason=${reason}`,
+          )
           this.sessions.destroy(ws.data.sessionId)
         },
       },
     })
-    this.heartbeatInterval = setInterval(() => this.sessions.cleanupStale(60000), 30000)
-    logger.info(`Bun Gateway Server started on port ${this.server.port || port}`)
+    this.heartbeatInterval = setInterval(
+      () => this.sessions.cleanupStale(60000),
+      30000,
+    )
+    logger.info(
+      `Bun Gateway Server started on port ${this.server.port || port}`,
+    )
   }
 
   private send(ws: GatewaySocket, frame: unknown): void {
@@ -120,80 +144,159 @@ export class BunGatewayServer {
           this.send(session.ws, createPongFrame())
           break
         default:
-          this.send(session.ws, createErrorFrame('UNKNOWN_OP', `Unknown operation: ${frame.op}`, false))
+          this.send(
+            session.ws,
+            createErrorFrame(
+              'UNKNOWN_OP',
+              `Unknown operation: ${frame.op}`,
+              false,
+            ),
+          )
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error(error, `Failed to handle Bun gateway frame for ${sessionId}`)
-      this.send(session.ws, createErrorFrame('INVALID_FRAME', 'Invalid JSON frame', false))
+      this.send(
+        session.ws,
+        createErrorFrame('INVALID_FRAME', 'Invalid JSON frame', false),
+      )
     }
   }
 
-  private async handleIdentify(session: Session, frame: IdentifyFrame): Promise<void> {
+  private async handleIdentify(
+    session: Session,
+    frame: IdentifyFrame,
+  ): Promise<void> {
     const authResult = await this.auth.authenticate(frame.data.token)
     if (!authResult.success) {
-      this.send(session.ws, createErrorFrame('AUTH_FAILED', authResult.error || 'Authentication failed', true))
+      this.send(
+        session.ws,
+        createErrorFrame(
+          'AUTH_FAILED',
+          authResult.error || 'Authentication failed',
+          true,
+        ),
+      )
       session.ws.close(4001, 'Authentication failed')
       return
     }
 
-    const requested = Array.isArray(frame.data.scope?.instances) ? frame.data.scope.instances : []
-    const allowed = Array.isArray(authResult.instances) ? authResult.instances : []
-    const instances = requested.filter(id => allowed.includes(id))
+    const requested = Array.isArray(frame.data.scope?.instances)
+      ? frame.data.scope.instances
+      : []
+    const allowed = Array.isArray(authResult.instances)
+      ? authResult.instances
+      : []
+    const instances = requested.filter((id) => allowed.includes(id))
     if (!instances.length) {
-      this.send(session.ws, createErrorFrame('FORBIDDEN', 'No allowed instances in scope', true))
+      this.send(
+        session.ws,
+        createErrorFrame('FORBIDDEN', 'No allowed instances in scope', true),
+      )
       session.ws.close(4003, 'Forbidden')
       return
     }
 
-    this.sessions.authenticate(session.id, authResult.userId!, authResult.userName!, instances)
-    this.send(session.ws, createReadyFrame(
+    this.sessions.authenticate(
+      session.id,
       authResult.userId!,
       authResult.userName!,
-      instances.map(id => ({ id, name: `Instance ${id}`, pairs: this.buildPairsMeta(id) })),
-    ))
+      instances,
+    )
+    this.send(
+      session.ws,
+      createReadyFrame(
+        authResult.userId!,
+        authResult.userName!,
+        instances.map((id) => ({
+          id,
+          name: `Instance ${id}`,
+          pairs: this.buildPairsMeta(id),
+        })),
+      ),
+    )
   }
 
   private async handleCall(session: Session, frame: CallFrame): Promise<void> {
     if (!session.authenticated) {
-      this.send(session.ws, createErrorFrame('NOT_AUTHENTICATED', 'Must identify before calling actions', false))
+      this.send(
+        session.ws,
+        createErrorFrame(
+          'NOT_AUTHENTICATED',
+          'Must identify before calling actions',
+          false,
+        ),
+      )
       return
     }
 
     const params = frame.data.params as Record<string, unknown> | undefined
-    const instanceId = Number((frame.data as any).instanceId ?? params?.instanceId ?? 0)
-    const resultFrame = (data: Record<string, unknown>) => this.send(session.ws, {
-      op: 'result', v: 1, t: Date.now(), data: { id: frame.data.id, ...data },
-    })
+    const instanceId = Number(
+      (frame.data as any).instanceId ?? params?.instanceId ?? 0,
+    )
+    const resultFrame = (data: Record<string, unknown>) =>
+      this.send(session.ws, {
+        op: 'result',
+        v: 1,
+        t: Date.now(),
+        data: { id: frame.data.id, ...data },
+      })
 
     if (!session.instances.includes(instanceId)) {
-      resultFrame({ success: false, error: { code: 'FORBIDDEN', message: `Not allowed to access instance ${instanceId}` } })
+      resultFrame({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: `Not allowed to access instance ${instanceId}`,
+        },
+      })
       return
     }
 
     const executor = this.opts.resolveExecutor?.(instanceId)
     if (!executor) {
-      resultFrame({ success: false, error: { code: 'NOT_READY', message: `Instance ${instanceId} is not ready` } })
+      resultFrame({
+        success: false,
+        error: {
+          code: 'NOT_READY',
+          message: `Instance ${instanceId} is not ready`,
+        },
+      })
       return
     }
 
     try {
-      const result = await executor.execute(frame.data.action, frame.data.params)
+      const result = await executor.execute(
+        frame.data.action,
+        frame.data.params,
+      )
       resultFrame({ success: true, result })
-    }
-    catch (error: any) {
+    } catch (error: any) {
       logger.error(error, `Bun gateway action failed: ${frame.data.action}`)
-      resultFrame({ success: false, error: { code: 'EXECUTION_ERROR', message: error?.message || String(error) } })
+      resultFrame({
+        success: false,
+        error: {
+          code: 'EXECUTION_ERROR',
+          message: error?.message || String(error),
+        },
+      })
     }
   }
 
   private buildPairsMeta(instanceId: number) {
-    return (this.opts.resolvePairs?.(instanceId) || []).map(pair => ({
+    return (this.opts.resolvePairs?.(instanceId) || []).map((pair) => ({
       pairId: pair.id,
-      qq: { channelId: `qq:g:${pair.qqRoomId}`, roomId: String(pair.qqRoomId), name: null },
+      qq: {
+        channelId: `qq:g:${pair.qqRoomId}`,
+        roomId: String(pair.qqRoomId),
+        name: null,
+      },
       tg: {
-        channelId: pair.tgThreadId ? `tg:c:${pair.tgChatId}:t:${pair.tgThreadId}` : `tg:c:${pair.tgChatId}`,
-        chatId: String(pair.tgChatId), threadId: pair.tgThreadId ?? null, name: null,
+        channelId: pair.tgThreadId
+          ? `tg:c:${pair.tgChatId}:t:${pair.tgThreadId}`
+          : `tg:c:${pair.tgChatId}`,
+        chatId: String(pair.tgChatId),
+        threadId: pair.tgThreadId ?? null,
+        name: null,
       },
     }))
   }
@@ -206,7 +309,10 @@ export class BunGatewayServer {
   }
 
   getStats() {
-    return { port: this.server.port || this.port, sessions: this.sessions.getStats() }
+    return {
+      port: this.server.port || this.port,
+      sessions: this.sessions.getStats(),
+    }
   }
 
   async stop(): Promise<void> {

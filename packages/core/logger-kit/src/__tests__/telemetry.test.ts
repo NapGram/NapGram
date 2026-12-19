@@ -3,13 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
 
 const joinPath = (...parts: string[]) => parts.filter(Boolean).join('/')
 const tempDirectory = () => {
-  const result = Bun.spawnSync(['mktemp', '-d', '-t', 'napgram-telemetry-XXXXXX'], { stdout: 'pipe' })
+  const result = Bun.spawnSync(
+    ['mktemp', '-d', '-t', 'napgram-telemetry-XXXXXX'],
+    { stdout: 'pipe' },
+  )
   return new TextDecoder().decode(result.stdout).trim()
 }
 const removePath = (path: string) => Bun.spawnSync(['rm', '-rf', path])
 
 const mocks = (() => {
-  const spans: Array<{ name: string, attributes?: Record<string, unknown>, error?: unknown }> = []
+  const spans: Array<{
+    name: string
+    attributes?: Record<string, unknown>
+    error?: unknown
+  }> = []
   const provider = {
     forceFlush: mock().mockResolvedValue(undefined),
     register: mock(),
@@ -18,8 +25,12 @@ const mocks = (() => {
   return {
     exporter: mock(),
     provider,
-    providerConstructor: mock(function NodeTracerProvider() { return provider }),
-    resourceFromAttributes: mock((attributes: Record<string, unknown>) => ({ attributes })),
+    providerConstructor: mock(function NodeTracerProvider() {
+      return provider
+    }),
+    resourceFromAttributes: mock((attributes: Record<string, unknown>) => ({
+      attributes,
+    })),
     spans,
   }
 })()
@@ -54,7 +65,10 @@ mock.module('@opentelemetry/api', () => ({
   trace: {
     setGlobalTracerProvider: mock(),
     getTracer: () => ({
-      startSpan: (name: string, options: { attributes?: Record<string, unknown> }) => {
+      startSpan: (
+        name: string,
+        options: { attributes?: Record<string, unknown> },
+      ) => {
         const entry = { name, attributes: options.attributes } as {
           name: string
           attributes?: Record<string, unknown>
@@ -63,7 +77,9 @@ mock.module('@opentelemetry/api', () => ({
         mocks.spans.push(entry)
         return {
           end: mock(),
-          recordException: (error: unknown) => { entry.error = error },
+          recordException: (error: unknown) => {
+            entry.error = error
+          },
           setStatus: mock(),
         }
       },
@@ -98,7 +114,11 @@ describe('telemetry', () => {
 
     expect(first).toMatch(/^[0-9a-f-]{36}$/)
     expect(second).toBe(first)
-    expect((await Bun.file(joinPath(dataDir, '.telemetry-instance-id')).text()).trim()).toBe(first)
+    expect(
+      (
+        await Bun.file(joinPath(dataDir, '.telemetry-instance-id')).text()
+      ).trim(),
+    ).toBe(first)
   })
 
   it('regenerates an invalid persisted UUID and honors a valid override', async () => {
@@ -128,14 +148,20 @@ describe('telemetry', () => {
     telemetry.event('push.forwarded', { channel: 'telegram' })
     telemetry.event('push.forwarded', { channel: 'telegram' })
 
-    expect(mocks.resourceFromAttributes).toHaveBeenCalledWith(expect.objectContaining({
-      'gitlab.project.id': '84583729',
-      'service.instance.id': expect.stringMatching(/^[0-9a-f-]{36}$/),
-      'service.name': 'napgram',
-      'service.version': 'abc123',
-    }))
-    expect(mocks.spans.filter(span => span.name === 'app.active')).toHaveLength(3)
-    expect(mocks.spans.filter(span => span.name === 'push.forwarded')).toHaveLength(2)
+    expect(mocks.resourceFromAttributes).toHaveBeenCalledWith(
+      expect.objectContaining({
+        'gitlab.project.id': '84583729',
+        'service.instance.id': expect.stringMatching(/^[0-9a-f-]{36}$/),
+        'service.name': 'napgram',
+        'service.version': 'abc123',
+      }),
+    )
+    expect(
+      mocks.spans.filter((span) => span.name === 'app.active'),
+    ).toHaveLength(3)
+    expect(
+      mocks.spans.filter((span) => span.name === 'push.forwarded'),
+    ).toHaveLength(2)
   })
 
   it('does nothing when telemetry is disabled', async () => {
@@ -150,12 +176,18 @@ describe('telemetry', () => {
 
   it('filters exceptions and flushes and shuts down the provider', async () => {
     const { telemetry } = await import('../telemetry.js')
-    telemetry.setExceptionFilter(error => !(error instanceof Error && error.message === 'transient'))
+    telemetry.setExceptionFilter(
+      (error) => !(error instanceof Error && error.message === 'transient'),
+    )
     telemetry.captureException(new Error('transient'))
     telemetry.captureException(new Error('persistent'), { stage: 'test' })
 
-    expect(mocks.spans.filter(span => span.name === 'app.exception')).toHaveLength(1)
-    expect(mocks.spans.find(span => span.name === 'app.exception')?.error).toEqual(new Error('persistent'))
+    expect(
+      mocks.spans.filter((span) => span.name === 'app.exception'),
+    ).toHaveLength(1)
+    expect(
+      mocks.spans.find((span) => span.name === 'app.exception')?.error,
+    ).toEqual(new Error('persistent'))
     await expect(telemetry.flush()).resolves.toBe(true)
     await expect(telemetry.shutdown()).resolves.toBe(true)
     expect(mocks.provider.forceFlush).toHaveBeenCalled()

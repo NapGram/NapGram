@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, jest, mock } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+  mock,
+} from 'bun:test'
 import { consumer, debounce, throttle } from '../highLevelFunctions'
 
 describe('highLevelFunctions', () => {

@@ -1,12 +1,22 @@
-import { pgTable, serial, integer, text, timestamp, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
-
+import {
+  pgTable,
+  serial,
+  integer,
+  text,
+  timestamp,
+  jsonb,
+  index,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core'
+import { relations } from 'drizzle-orm'
 
 /**
  * 用户权限表
  * 存储用户的权限配置
  */
-export const userPermissions = pgTable('UserPermissions', {
+export const userPermissions = pgTable(
+  'UserPermissions',
+  {
     id: serial('id').primaryKey(),
 
     // 用户标识（格式：tg:u:123456 或 qq:u:123456）
@@ -32,22 +42,31 @@ export const userPermissions = pgTable('UserPermissions', {
 
     // 备注
     note: text('note'),
-}, (t) => ({
+  },
+  (t) => ({
     // 唯一约束：同一用户在同一实例只能有一条权限记录
-    uniqueUserInstance: uniqueIndex('UserPermissions_userId_instanceId_key').on(t.userId, t.instanceId),
+    uniqueUserInstance: uniqueIndex('UserPermissions_userId_instanceId_key').on(
+      t.userId,
+      t.instanceId,
+    ),
 
     // 索引：加速查询
     idxUserId: index('UserPermissions_userId_idx').on(t.userId),
     idxInstanceId: index('UserPermissions_instanceId_idx').on(t.instanceId),
-    idxPermissionLevel: index('UserPermissions_permissionLevel_idx').on(t.permissionLevel),
+    idxPermissionLevel: index('UserPermissions_permissionLevel_idx').on(
+      t.permissionLevel,
+    ),
     idxExpiresAt: index('UserPermissions_expiresAt_idx').on(t.expiresAt),
-}));
+  }),
+)
 
 /**
  * 命令权限配置表
  * 存储每个命令的权限要求
  */
-export const commandPermissions = pgTable('CommandPermissions', {
+export const commandPermissions = pgTable(
+  'CommandPermissions',
+  {
     id: serial('id').primaryKey(),
 
     // 命令名称
@@ -70,21 +89,31 @@ export const commandPermissions = pgTable('CommandPermissions', {
 
     // 更新时间
     updatedAt: timestamp('updatedAt').defaultNow().notNull(),
-}, (t) => ({
+  },
+  (t) => ({
     // 唯一约束：同一命令在同一实例只能有一条配置
-    uniqueCommandInstance: uniqueIndex('CommandPermissions_commandName_instanceId_key').on(t.commandName, t.instanceId),
+    uniqueCommandInstance: uniqueIndex(
+      'CommandPermissions_commandName_instanceId_key',
+    ).on(t.commandName, t.instanceId),
 
     // 索引
-    idxCommandName: index('CommandPermissions_commandName_idx').on(t.commandName),
-    idxRequiredLevel: index('CommandPermissions_requiredLevel_idx').on(t.requiredLevel),
+    idxCommandName: index('CommandPermissions_commandName_idx').on(
+      t.commandName,
+    ),
+    idxRequiredLevel: index('CommandPermissions_requiredLevel_idx').on(
+      t.requiredLevel,
+    ),
     idxEnabled: index('CommandPermissions_enabled_idx').on(t.enabled),
-}));
+  }),
+)
 
 /**
  * 权限审计日志表
  * 记录所有权限相关操作
  */
-export const permissionAuditLogs = pgTable('PermissionAuditLogs', {
+export const permissionAuditLogs = pgTable(
+  'PermissionAuditLogs',
+  {
     id: serial('id').primaryKey(),
 
     // 事件类型（grant, revoke, command_execute, command_deny 等）
@@ -107,29 +136,44 @@ export const permissionAuditLogs = pgTable('PermissionAuditLogs', {
 
     // 时间戳
     createdAt: timestamp('createdAt').defaultNow().notNull(),
-}, (t) => ({
+  },
+  (t) => ({
     // 索引：加速日志查询
     idxEventType: index('PermissionAuditLogs_eventType_idx').on(t.eventType),
     idxOperatorId: index('PermissionAuditLogs_operatorId_idx').on(t.operatorId),
-    idxTargetUserId: index('PermissionAuditLogs_targetUserId_idx').on(t.targetUserId),
+    idxTargetUserId: index('PermissionAuditLogs_targetUserId_idx').on(
+      t.targetUserId,
+    ),
     idxInstanceId: index('PermissionAuditLogs_instanceId_idx').on(t.instanceId),
-    idxCommandName: index('PermissionAuditLogs_commandName_idx').on(t.commandName),
+    idxCommandName: index('PermissionAuditLogs_commandName_idx').on(
+      t.commandName,
+    ),
     idxCreatedAt: index('PermissionAuditLogs_createdAt_idx').on(t.createdAt),
-}));
+  }),
+)
 
 // Relations
-export const userPermissionsRelations = relations(userPermissions, ({ one }) => ({
+export const userPermissionsRelations = relations(
+  userPermissions,
+  ({ one }) => ({
     // 如果 instanceId > 0，可以关联到 Instance 表（可选）
     // instance: one(instance, {
     //   fields: [userPermissions.instanceId],
     //   references: [instance.id],
     // }),
-}));
+  }),
+)
 
-export const commandPermissionsRelations = relations(commandPermissions, ({ one }) => ({
+export const commandPermissionsRelations = relations(
+  commandPermissions,
+  ({ one }) => ({
     // 同上
-}));
+  }),
+)
 
-export const permissionAuditLogsRelations = relations(permissionAuditLogs, ({ one }) => ({
+export const permissionAuditLogsRelations = relations(
+  permissionAuditLogs,
+  ({ one }) => ({
     // 同上
-}));
+  }),
+)

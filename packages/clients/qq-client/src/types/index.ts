@@ -1,18 +1,72 @@
 export type Gender = 'male' | 'female' | 'unknown'
 export type GroupRole = 'owner' | 'admin' | 'member'
 
-export interface TextElem { type: 'text', text: string }
-export interface FaceElem { type: 'face', id: number, text?: string }
-export interface ImageElem { type: 'image', file: string, url?: string, asface?: boolean }
-export interface AtElem { type: 'at', qq: number | 'all', text?: string }
-export interface PttElem { type: 'record', file: string, url?: string }
-export interface VideoElem { type: 'video', file: string, url?: string }
-export interface MfaceElem { type: 'mface', url: string, emoji_package_id: number, emoji_id: string, key: string, text: string }
-export interface ForwardNode { type: 'node', user_id: number, nickname: string, content: MessageElem[], message?: MessageElem[] }
-export interface RpsElem { type: 'rps', id: number }
-export interface DiceElem { type: 'dice', id: number }
-export interface Quotable { user_id: number, time: number, seq: number, rand: number, message: MessageElem[] }
-export interface MessageRet { message_id: string, seq: number, rand: number, time: number }
+export interface TextElem {
+  type: 'text'
+  text: string
+}
+export interface FaceElem {
+  type: 'face'
+  id: number
+  text?: string
+}
+export interface ImageElem {
+  type: 'image'
+  file: string
+  url?: string
+  asface?: boolean
+}
+export interface AtElem {
+  type: 'at'
+  qq: number | 'all'
+  text?: string
+}
+export interface PttElem {
+  type: 'record'
+  file: string
+  url?: string
+}
+export interface VideoElem {
+  type: 'video'
+  file: string
+  url?: string
+}
+export interface MfaceElem {
+  type: 'mface'
+  url: string
+  emoji_package_id: number
+  emoji_id: string
+  key: string
+  text: string
+}
+export interface ForwardNode {
+  type: 'node'
+  user_id: number
+  nickname: string
+  content: MessageElem[]
+  message?: MessageElem[]
+}
+export interface RpsElem {
+  type: 'rps'
+  id: number
+}
+export interface DiceElem {
+  type: 'dice'
+  id: number
+}
+export interface Quotable {
+  user_id: number
+  time: number
+  seq: number
+  rand: number
+  message: MessageElem[]
+}
+export interface MessageRet {
+  message_id: string
+  seq: number
+  rand: number
+  time: number
+}
 
 export type FaceElemEx = FaceElem & {
   resultId?: string
@@ -23,9 +77,34 @@ export type ImageElemEx = ImageElem & {
   brief?: string
 }
 
-export type MessageElem = TextElem | FaceElem | ImageElem | AtElem | PttElem | VideoElem | MfaceElem | ForwardNode | RpsElem | DiceElem | FaceElemEx | ImageElemEx | any
+export type MessageElem =
+  | TextElem
+  | FaceElem
+  | ImageElem
+  | AtElem
+  | PttElem
+  | VideoElem
+  | MfaceElem
+  | ForwardNode
+  | RpsElem
+  | DiceElem
+  | FaceElemEx
+  | ImageElemEx
+  | any
 
-export type SendableElem = TextElem | FaceElem | ImageElem | AtElem | PttElem | VideoElem | MfaceElem | ForwardNode | RpsElem | DiceElem | FaceElemEx | ImageElemEx
+export type SendableElem =
+  | TextElem
+  | FaceElem
+  | ImageElem
+  | AtElem
+  | PttElem
+  | VideoElem
+  | MfaceElem
+  | ForwardNode
+  | RpsElem
+  | DiceElem
+  | FaceElemEx
+  | ImageElemEx
 
 export type Sendable = SendableElem | string | (SendableElem | string)[]
 
@@ -37,9 +116,17 @@ export interface QQEntity {
 
   getVideoUrl: (fid: string, md5: string | Uint8Array) => Promise<string>
 
-  recallMsg: (seqOrMessageId: number, rand?: number, timeOrPktNum?: number) => Promise<boolean>
+  recallMsg: (
+    seqOrMessageId: number,
+    rand?: number,
+    timeOrPktNum?: number,
+  ) => Promise<boolean>
 
-  sendMsg: (content: Sendable, source?: Quotable, isSpoiler?: boolean) => Promise<MessageRet>
+  sendMsg: (
+    content: Sendable,
+    source?: Quotable,
+    isSpoiler?: boolean,
+  ) => Promise<MessageRet>
 
   getFileUrl: (fid: string) => Promise<string>
 }
@@ -72,7 +159,12 @@ export interface Group extends QQEntity {
 }
 
 export interface GroupFs {
-  upload: (file: string | Uint8Array | Uint8Array, pid?: string, name?: string, callback?: (percentage: string) => void) => Promise<any>
+  upload: (
+    file: string | Uint8Array | Uint8Array,
+    pid?: string,
+    name?: string,
+    callback?: (percentage: string) => void,
+  ) => Promise<any>
 }
 
 export interface GroupMember extends QQUser {

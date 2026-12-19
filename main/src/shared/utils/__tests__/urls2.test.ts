@@ -1,7 +1,18 @@
 /* eslint-disable eslint-comments/no-unlimited-disable */
 /* eslint-disable */
 import { describe, expect, it } from 'bun:test'
-import { fetchFile, getAvatar, getAvatarUrl, getBigFaceUrl, getImageUrlByMd5, hasSupportedImageExt, isContainsUrl, isValidQQ, isValidRoomId, isValidUrl } from '../urls.js'
+import {
+  fetchFile,
+  getAvatar,
+  getAvatarUrl,
+  getBigFaceUrl,
+  getImageUrlByMd5,
+  hasSupportedImageExt,
+  isContainsUrl,
+  isValidQQ,
+  isValidRoomId,
+  isValidUrl,
+} from '../urls.js'
 
 describe('urls', () => {
   it('covers all methods', () => {

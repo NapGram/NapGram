@@ -7,8 +7,7 @@ export default class WaitForMessageHelper {
   constructor(tg: Telegram) {
     tg.addNewMessageEventHandler(async (event: any) => {
       const message = event as Message
-      if (!message.chat || !message.chat.id)
-        return
+      if (!message.chat || !message.chat.id) return
       const handler = this.map.get(message.chat.id)
       if (handler) {
         this.map.delete(message.chat.id)

@@ -15,7 +15,11 @@ describe('hashing utils', () => {
   it('computes sha256 variants', () => {
     const input = 'hello'
 
-    expect(sha256Hex(input)).toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824')
-    expect(sha256B64(input)).toBe('LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=')
+    expect(sha256Hex(input)).toBe(
+      '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+    )
+    expect(sha256B64(input)).toBe(
+      'LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=',
+    )
   })
 })

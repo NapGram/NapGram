@@ -29,7 +29,11 @@ describe('apiResponse', () => {
     it('includes both data and message when provided', () => {
       const result = ApiResponse.success({ value: 42 }, 'Done')
 
-      expect(result).toEqual({ success: true, data: { value: 42 }, message: 'Done' })
+      expect(result).toEqual({
+        success: true,
+        data: { value: 42 },
+        message: 'Done',
+      })
     })
 
     it('includes data when it is null', () => {
@@ -63,7 +67,10 @@ describe('apiResponse', () => {
     it('returns an error response with message only', () => {
       const result = ApiResponse.error('Something went wrong')
 
-      expect(result).toEqual({ success: false, message: 'Something went wrong' })
+      expect(result).toEqual({
+        success: false,
+        message: 'Something went wrong',
+      })
       expect(result.success).toBe(false)
       expect(result).not.toHaveProperty('error')
     })
@@ -79,7 +86,10 @@ describe('apiResponse', () => {
     })
 
     it('extracts message from Error object', () => {
-      const result = ApiResponse.error('Request failed', new Error('connection timeout'))
+      const result = ApiResponse.error(
+        'Request failed',
+        new Error('connection timeout'),
+      )
 
       expect(result).toEqual({
         success: false,

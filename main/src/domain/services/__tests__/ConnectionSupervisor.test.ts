@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
-import { ConnectionSupervisor, type ConnectionSupervisorHost } from '../ConnectionSupervisor.js'
+import {
+  ConnectionSupervisor,
+  type ConnectionSupervisorHost,
+} from '../ConnectionSupervisor.js'
 
 const qqFactory = { create: mock() }
 const tgFactory = {
@@ -67,15 +70,16 @@ function makeFakeClient() {
   return {
     login: mock().mockResolvedValue(undefined),
     on: mock((event: string, handler: any) => {
-      if (!handlers.has(event))
-        handlers.set(event, [])
+      if (!handlers.has(event)) handlers.set(event, [])
       handlers.get(event)!.push(handler)
     }),
     __handlers: handlers,
   } as any
 }
 
-function makeHost(overrides: Record<string, any> = {}): ConnectionSupervisorHost {
+function makeHost(
+  overrides: Record<string, any> = {},
+): ConnectionSupervisorHost {
   return {
     id: 1,
     log: {
@@ -110,7 +114,9 @@ describe('connectionSupervisor', () => {
     forwardMapLoad.mockReset().mockResolvedValue({})
     bridgeQQEvents.mockReset()
     enableDiagnostics.mockReset()
-    eventPublisher.publishInstanceStatus.mockReset().mockResolvedValue(undefined)
+    eventPublisher.publishInstanceStatus
+      .mockReset()
+      .mockResolvedValue(undefined)
     eventPublisher.publishNotice.mockReset().mockResolvedValue(undefined)
   })
 
@@ -121,8 +127,13 @@ describe('connectionSupervisor', () => {
 
   it('throws when neither NapCat nor official credentials are configured', async () => {
     tgFactory.connect.mockResolvedValue({ sessionId: 5 })
-    const supervisor = new ConnectionSupervisor(makeHost({ botSessionId: 5 }), makeService())
-    await expect(supervisor.login()).rejects.toThrow('NapCat WebSocket 地址未配置')
+    const supervisor = new ConnectionSupervisor(
+      makeHost({ botSessionId: 5 }),
+      makeService(),
+    )
+    await expect(supervisor.login()).rejects.toThrow(
+      'NapCat WebSocket 地址未配置',
+    )
   })
 
   it('connects an existing session and wires the official client with event bridge', async () => {
@@ -139,7 +150,9 @@ describe('connectionSupervisor', () => {
     await supervisor.login()
 
     expect(tgFactory.connect).toHaveBeenCalled()
-    expect(qqFactory.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'qqofficial' }))
+    expect(qqFactory.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'qqofficial' }),
+    )
     expect(official.login).toHaveBeenCalledTimes(1)
     expect(bridgeQQEvents).toHaveBeenCalledTimes(2) // router + official
     expect(host.status).toBe('running')
@@ -152,7 +165,8 @@ describe('connectionSupervisor', () => {
     const napcat = makeFakeClient()
     const official = makeFakeClient()
     qqFactory.create.mockImplementation(async (opts: any) =>
-      opts.type === 'napcat' ? napcat : official)
+      opts.type === 'napcat' ? napcat : official,
+    )
 
     const host = makeHost({
       qq: {
@@ -194,24 +208,35 @@ describe('connectionSupervisor', () => {
 
     const handlers = napcat.__handlers
     await (handlers.get('offline') || [])[0]()
-    expect(eventPublisher.publishNotice).toHaveBeenCalledWith(expect.objectContaining({ noticeType: 'connection-lost' }))
+    expect(eventPublisher.publishNotice).toHaveBeenCalledWith(
+      expect.objectContaining({ noticeType: 'connection-lost' }),
+    )
     expect(host.isSetup).toBe(false)
 
     await (handlers.get('online') || [])[0]()
-    expect(eventPublisher.publishNotice).toHaveBeenCalledWith(expect.objectContaining({ noticeType: 'connection-restored' }))
+    expect(eventPublisher.publishNotice).toHaveBeenCalledWith(
+      expect.objectContaining({ noticeType: 'connection-restored' }),
+    )
     expect(host.isSetup).toBe(true)
 
     await (handlers.get('connection:lost') || [])[0]({ timestamp: 555 })
-    expect(eventPublisher.publishNotice).toHaveBeenCalledWith(expect.objectContaining({ noticeType: 'connection-lost', timestamp: 555 }))
+    expect(eventPublisher.publishNotice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        noticeType: 'connection-lost',
+        timestamp: 555,
+      }),
+    )
 
     // 通知失败被吞掉
-    eventPublisher.publishNotice.mockRejectedValueOnce(new Error('publish boom'))
+    eventPublisher.publishNotice.mockRejectedValueOnce(
+      new Error('publish boom'),
+    )
     await (handlers.get('offline') || [])[0]()
   })
 
   it('reuses the in-flight login promise', async () => {
     tgFactory.create.mockImplementation(async () => {
-      await new Promise(resolve => setTimeout(resolve, 30))
+      await new Promise((resolve) => setTimeout(resolve, 30))
       return { sessionId: 3 }
     })
     const napcat = makeFakeClient()
@@ -219,7 +244,10 @@ describe('connectionSupervisor', () => {
 
     const host = makeHost({ qq: { wsUrl: 'ws://napcat' } })
     const supervisor = new ConnectionSupervisor(host, makeService())
-    const [a, b] = await Promise.all([supervisor.login('token'), supervisor.login('token')])
+    const [a, b] = await Promise.all([
+      supervisor.login('token'),
+      supervisor.login('token'),
+    ])
     expect(a).toBeUndefined()
     expect(b).toBeUndefined()
     expect(tgFactory.create).toHaveBeenCalledTimes(1)

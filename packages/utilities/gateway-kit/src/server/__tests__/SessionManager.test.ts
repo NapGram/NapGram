@@ -12,12 +12,17 @@ describe('SessionManager', () => {
     const manager = new SessionManager()
     const sessionId = manager.create(socket)
 
-    expect(sessionId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    expect(sessionId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    )
     expect(manager.get(sessionId)?.id).toBe(sessionId)
 
-    const runtime = (globalThis as typeof globalThis & { Bun?: { randomUUIDv7?: () => string } }).Bun
-    if (typeof runtime?.randomUUIDv7 !== 'function')
-      return
+    const runtime = (
+      globalThis as typeof globalThis & {
+        Bun?: { randomUUIDv7?: () => string }
+      }
+    ).Bun
+    if (typeof runtime?.randomUUIDv7 !== 'function') return
 
     expect(sessionId[14]).toBe('7')
   })

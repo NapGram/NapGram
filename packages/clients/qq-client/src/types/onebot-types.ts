@@ -1,4 +1,3 @@
-
 export interface Receive {
   [key: string]: any
 }

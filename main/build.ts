@@ -8,8 +8,9 @@ import packageJson from './package.json'
 // package.json because tools/migrate.ts resolves it from node_modules
 // at runtime.
 const externalDeps = [
-  ...Object.keys(packageJson.dependencies ?? {})
-    .filter(dep => !dep.startsWith('@napgram/') && dep !== 'drizzle-orm'),
+  ...Object.keys(packageJson.dependencies ?? {}).filter(
+    (dep) => !dep.startsWith('@napgram/') && dep !== 'drizzle-orm',
+  ),
   '@napi-rs/image',
 ]
 
@@ -28,7 +29,7 @@ async function build() {
   })
 
   if (!result.success) {
-    const details = result.logs.map(log => log.message).join('\n')
+    const details = result.logs.map((log) => log.message).join('\n')
     throw new Error(`Bun.build failed${details ? `:\n${details}` : ''}`)
   }
 

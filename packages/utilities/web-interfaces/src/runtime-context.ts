@@ -10,16 +10,12 @@ export interface RuntimeInstancePatch {
 }
 
 function toJsonSafe(value: any): any {
-  if (typeof value === 'bigint')
-    return value.toString()
-  if (Array.isArray(value))
-    return value.map(toJsonSafe)
+  if (typeof value === 'bigint') return value.toString()
+  if (Array.isArray(value)) return value.map(toJsonSafe)
   if (value && typeof value === 'object') {
-    if (value instanceof Date)
-      return value
+    if (value instanceof Date) return value
     const out: Record<string, any> = {}
-    for (const [key, val] of Object.entries(value))
-      out[key] = toJsonSafe(val)
+    for (const [key, val] of Object.entries(value)) out[key] = toJsonSafe(val)
     return out
   }
   return value
@@ -31,10 +27,13 @@ function buildPersonalModeDiagnostics(instance: any, runtimeInstance?: any) {
   }
 
   const workMode = runtimeInstance?.workMode ?? instance.workMode
-  const userSessionId = runtimeInstance?.userSessionId ?? instance.userSessionId ?? null
+  const userSessionId =
+    runtimeInstance?.userSessionId ?? instance.userSessionId ?? null
   const userBotRequired = workMode === 'personal'
   const userBotStatus = userBotRequired
-    ? (userSessionId ? (runtimeInstance?.userBotStatus ?? 'stopped') : 'not-configured')
+    ? userSessionId
+      ? (runtimeInstance?.userBotStatus ?? 'stopped')
+      : 'not-configured'
     : 'disabled'
 
   return {
@@ -44,11 +43,18 @@ function buildPersonalModeDiagnostics(instance: any, runtimeInstance?: any) {
     userBotStatus,
     hasTgUserBot: Boolean(runtimeInstance?.tgUserBot?.isOnline),
     canAutoProvisionPairs: userBotStatus === 'running',
-    manualPairingAvailable: Boolean(runtimeInstance?.tgBot && runtimeInstance?.qqClient),
+    manualPairingAvailable: Boolean(
+      runtimeInstance?.tgBot && runtimeInstance?.qqClient,
+    ),
     ...(userBotRequired && !userSessionId
-      ? { reason: 'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用' }
+      ? {
+          reason:
+            'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用',
+        }
       : {}),
-    ...(runtimeInstance?.userBotError ? { error: runtimeInstance.userBotError } : {}),
+    ...(runtimeInstance?.userBotError
+      ? { error: runtimeInstance.userBotError }
+      : {}),
   }
 }
 
@@ -58,13 +64,21 @@ function getBridge(host: FastifyInstance) {
 
 export function createInstanceRuntimeContext(host: FastifyInstance) {
   const bridge = getBridge(host)
-  const getInstance = (instanceId: number) => bridge.getInstance(instanceId) as any
+  const getInstance = (instanceId: number) =>
+    bridge.getInstance(instanceId) as any
 
   return {
     getInstance,
     listInstances: () => bridge.listInstances() as any[],
-    describeInstance: (instance: any, extra: Record<string, any> = {}, runtimeInstance = getInstance(instance.id)) => {
-      const personalMode = buildPersonalModeDiagnostics(instance, runtimeInstance)
+    describeInstance: (
+      instance: any,
+      extra: Record<string, any> = {},
+      runtimeInstance = getInstance(instance.id),
+    ) => {
+      const personalMode = buildPersonalModeDiagnostics(
+        instance,
+        runtimeInstance,
+      )
       return {
         ...toJsonSafe(instance),
         ...extra,
@@ -78,8 +92,7 @@ export function createInstanceRuntimeContext(host: FastifyInstance) {
     },
     syncInstance: async (instanceId: number, body: RuntimeInstancePatch) => {
       const runtimeInstance = getInstance(instanceId)
-      if (!runtimeInstance)
-        return
+      if (!runtimeInstance) return
 
       if (body.owner !== undefined && 'owner' in runtimeInstance)
         runtimeInstance.owner = Number(body.owner)
@@ -89,23 +102,31 @@ export function createInstanceRuntimeContext(host: FastifyInstance) {
         runtimeInstance.isSetup = body.isSetup
 
       const nextWorkMode = body.workMode ?? runtimeInstance.workMode
-      if (body.userSessionId !== undefined && 'userSessionId' in runtimeInstance)
+      if (
+        body.userSessionId !== undefined &&
+        'userSessionId' in runtimeInstance
+      )
         runtimeInstance.userSessionId = body.userSessionId
 
       if (body.workMode !== undefined) {
         if (typeof runtimeInstance.setWorkMode === 'function') {
           await runtimeInstance.setWorkMode(body.workMode)
-        }
-        else {
+        } else {
           runtimeInstance.workMode = body.workMode
         }
         return
       }
 
       if (body.userSessionId !== undefined && nextWorkMode === 'personal') {
-        if (body.userSessionId && typeof runtimeInstance.startUserBot === 'function')
+        if (
+          body.userSessionId &&
+          typeof runtimeInstance.startUserBot === 'function'
+        )
           await runtimeInstance.startUserBot()
-        else if (!body.userSessionId && typeof runtimeInstance.stopUserBot === 'function')
+        else if (
+          !body.userSessionId &&
+          typeof runtimeInstance.stopUserBot === 'function'
+        )
           await runtimeInstance.stopUserBot()
       }
     },
@@ -118,8 +139,7 @@ export function createInstanceRuntimeContext(host: FastifyInstance) {
     },
     startUserBot: async (instanceId: number) => {
       const runtimeInstance = getInstance(instanceId)
-      if (!runtimeInstance)
-        return false
+      if (!runtimeInstance) return false
 
       if (typeof runtimeInstance.startUserBot === 'function') {
         await runtimeInstance.startUserBot()
@@ -143,8 +163,7 @@ export function createInstanceRuntimeContext(host: FastifyInstance) {
         runtimeInstance.tgUserBot = bot
         runtimeInstance._userBotStatus = 'running'
         return true
-      }
-      catch (error: any) {
+      } catch (error: any) {
         runtimeInstance._userBotStatus = 'error'
         runtimeInstance._userBotError = error?.message || String(error)
         throw error
@@ -152,8 +171,7 @@ export function createInstanceRuntimeContext(host: FastifyInstance) {
     },
     stopUserBot: async (instanceId: number) => {
       const runtimeInstance = getInstance(instanceId)
-      if (!runtimeInstance)
-        return false
+      if (!runtimeInstance) return false
 
       if (typeof runtimeInstance.stopUserBot === 'function') {
         await runtimeInstance.stopUserBot()
@@ -163,8 +181,7 @@ export function createInstanceRuntimeContext(host: FastifyInstance) {
       if (runtimeInstance.tgUserBot) {
         try {
           await (runtimeInstance.tgUserBot as any).disconnect?.()
-        }
-        catch {
+        } catch {
           // 忽略回退断开错误
         }
         runtimeInstance.tgUserBot = undefined

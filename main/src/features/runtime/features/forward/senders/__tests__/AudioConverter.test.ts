@@ -11,7 +11,12 @@ const fileIOMocks = {
 
 mock.module('@napgram/runtime-kit', () => ({
   runtimeFileIO: fileIOMocks,
-  spawnFileWithBun: mock().mockResolvedValue({ command: [], stdout: '', stderr: '', exitCode: 0 }),
+  spawnFileWithBun: mock().mockResolvedValue({
+    command: [],
+    stdout: '',
+    stderr: '',
+    exitCode: 0,
+  }),
 }))
 
 // We use spyOn on fs.promises (works because production code accesses same fs object).
@@ -56,7 +61,9 @@ describe('audioConverter', () => {
   })
 
   it('prepareVoiceMedia should return voice type on success', async () => {
-    spyOn(converter, 'transcodeToOgg').mockResolvedValue(bytesFromUtf8('ogg-data'))
+    spyOn(converter, 'transcodeToOgg').mockResolvedValue(
+      bytesFromUtf8('ogg-data'),
+    )
     const file = { fileName: 'test.mp3', data: bytesFromUtf8('dummy') }
     const result = await converter.prepareVoiceMedia(file)
     expect(result.type).toBe('voice')
@@ -65,7 +72,11 @@ describe('audioConverter', () => {
 
   it('prepareVoiceMedia should fallback to document on failure', async () => {
     spyOn(converter, 'convertAudioToOgg').mockResolvedValueOnce(undefined)
-    const file = { fileName: 'test.mp3', data: bytesFromUtf8('dummy'), fileMime: 'audio/mpeg' }
+    const file = {
+      fileName: 'test.mp3',
+      data: bytesFromUtf8('dummy'),
+      fileMime: 'audio/mpeg',
+    }
     const result = await converter.prepareVoiceMedia(file)
     expect(result.type).toBe('document')
     expect(result.fileName).toBe('test.mp3')
@@ -73,9 +84,17 @@ describe('audioConverter', () => {
   })
 
   it('convertAudioToOgg should return same file if already ogg', async () => {
-    const file = { fileName: 'test.ogg', data: bytesFromUtf8('ogg-data'), fileMime: 'audio/ogg' }
+    const file = {
+      fileName: 'test.ogg',
+      data: bytesFromUtf8('ogg-data'),
+      fileMime: 'audio/ogg',
+    }
     const result = await converter.convertAudioToOgg(file)
-    expect(result).toEqual({ ...file, fileName: 'test.ogg', fileMime: 'audio/ogg' })
+    expect(result).toEqual({
+      ...file,
+      fileName: 'test.ogg',
+      fileMime: 'audio/ogg',
+    })
   })
 
   it('convertAudioToOgg should detect SILK header', async () => {
@@ -99,7 +118,9 @@ describe('audioConverter', () => {
 
   it('transcodeToOgg should attempt silk decode when preferSilk is true', async () => {
     // Verify the function delegates to transcodeToOgg with preferSilk flag
-    const transcodeSpy = spyOn(converter, 'transcodeToOgg').mockResolvedValue(bytesFromUtf8('result'))
+    const transcodeSpy = spyOn(converter, 'transcodeToOgg').mockResolvedValue(
+      bytesFromUtf8('result'),
+    )
     const file = { fileName: 'test.silk', data: bytesFromUtf8('#!SILK_V3') }
     const result = await converter.convertAudioToOgg(file)
     expect(transcodeSpy).toHaveBeenCalledWith(file.data, file.fileName, true)
@@ -108,44 +129,66 @@ describe('audioConverter', () => {
 
   it('transcodeToOgg should return bytes on success', async () => {
     // Mock transcodeToOgg to verify it's called and returns expected value
-    spyOn(converter, 'transcodeToOgg').mockResolvedValue(bytesFromUtf8('ogg-result'))
-    const result = await converter.transcodeToOgg(bytesFromUtf8('data'), 'test.mp3')
+    spyOn(converter, 'transcodeToOgg').mockResolvedValue(
+      bytesFromUtf8('ogg-result'),
+    )
+    const result = await converter.transcodeToOgg(
+      bytesFromUtf8('data'),
+      'test.mp3',
+    )
     expect(result).toEqual(bytesFromUtf8('ogg-result'))
   })
 
-describe('audioConverter real transcode paths', () => {
-  const converter = new AudioConverter(fileIOMocks as any)
+  describe('audioConverter real transcode paths', () => {
+    const converter = new AudioConverter(fileIOMocks as any)
 
-  beforeEach(() => {
-    silkMocks.decode.mockReset().mockResolvedValue(undefined)
+    beforeEach(() => {
+      silkMocks.decode.mockReset().mockResolvedValue(undefined)
+    })
+
+    it('uses silk decode output when preferSilk succeeds', async () => {
+      const result = await converter.transcodeToOgg(
+        bytesFromUtf8('#!SILK_V3'),
+        'voice.amr',
+        true,
+      )
+      expect(silkMocks.decode).toHaveBeenCalledTimes(1)
+      expect(result).toEqual(bytesFromUtf8('converted-ogg'))
+    })
+
+    it('falls back to ffmpeg when silk decode fails', async () => {
+      silkMocks.decode.mockRejectedValueOnce(new Error('silk boom'))
+      const result = await converter.transcodeToOgg(
+        bytesFromUtf8('#!SILK_V3'),
+        'voice.amr',
+        true,
+      )
+      expect(silkMocks.decode).toHaveBeenCalledTimes(1)
+      expect(result).toEqual(bytesFromUtf8('converted-ogg'))
+    })
+
+    it('runs the ffmpeg branch for non-silk audio', async () => {
+      const result = await converter.transcodeToOgg(
+        bytesFromUtf8('mp3-bytes'),
+        'song.mp3',
+        false,
+      )
+      expect(silkMocks.decode).not.toHaveBeenCalled()
+      expect(result).toEqual(bytesFromUtf8('converted-ogg'))
+    })
+
+    it('returns undefined when both silk and ffmpeg fail', async () => {
+      silkMocks.decode.mockRejectedValueOnce(new Error('silk boom'))
+      const runtime = await import('@napgram/runtime-kit')
+      ;(runtime.spawnFileWithBun as any).mockRejectedValueOnce(
+        new Error('ffmpeg boom'),
+      )
+      const result = await converter.transcodeToOgg(
+        bytesFromUtf8('#!SILK_V3'),
+        'voice.amr',
+        true,
+      )
+      expect(result).toBeUndefined()
+    })
   })
-
-  it('uses silk decode output when preferSilk succeeds', async () => {
-    const result = await converter.transcodeToOgg(bytesFromUtf8('#!SILK_V3'), 'voice.amr', true)
-    expect(silkMocks.decode).toHaveBeenCalledTimes(1)
-    expect(result).toEqual(bytesFromUtf8('converted-ogg'))
-  })
-
-  it('falls back to ffmpeg when silk decode fails', async () => {
-    silkMocks.decode.mockRejectedValueOnce(new Error('silk boom'))
-    const result = await converter.transcodeToOgg(bytesFromUtf8('#!SILK_V3'), 'voice.amr', true)
-    expect(silkMocks.decode).toHaveBeenCalledTimes(1)
-    expect(result).toEqual(bytesFromUtf8('converted-ogg'))
-  })
-
-  it('runs the ffmpeg branch for non-silk audio', async () => {
-    const result = await converter.transcodeToOgg(bytesFromUtf8('mp3-bytes'), 'song.mp3', false)
-    expect(silkMocks.decode).not.toHaveBeenCalled()
-    expect(result).toEqual(bytesFromUtf8('converted-ogg'))
-  })
-
-  it('returns undefined when both silk and ffmpeg fail', async () => {
-    silkMocks.decode.mockRejectedValueOnce(new Error('silk boom'))
-    const runtime = await import('@napgram/runtime-kit')
-    ;(runtime.spawnFileWithBun as any).mockRejectedValueOnce(new Error('ffmpeg boom'))
-    const result = await converter.transcodeToOgg(bytesFromUtf8('#!SILK_V3'), 'voice.amr', true)
-    expect(result).toBeUndefined()
-  })
-})
-
 })

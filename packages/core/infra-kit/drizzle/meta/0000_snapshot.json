@@ -225,12 +225,8 @@
           "name": "AdminAuditLog_userId_AdminUser_id_fk",
           "tableFrom": "AdminAuditLog",
           "tableTo": "AdminUser",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["userId"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -357,12 +353,8 @@
           "name": "AdminSession_userId_AdminUser_id_fk",
           "tableFrom": "AdminSession",
           "tableTo": "AdminUser",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["userId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -599,12 +591,8 @@
           "name": "AutomationRule_instanceId_Instance_id_fk",
           "tableFrom": "AutomationRule",
           "tableTo": "Instance",
-          "columnsFrom": [
-            "instanceId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instanceId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -660,12 +648,8 @@
           "name": "AvatarCache_forwardPairId_ForwardPair_id_fk",
           "tableFrom": "AvatarCache",
           "tableTo": "ForwardPair",
-          "columnsFrom": [
-            "forwardPairId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["forwardPairId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -751,12 +735,8 @@
           "name": "Entity_sessionId_Session_id_fk",
           "tableFrom": "Entity",
           "tableTo": "Session",
-          "columnsFrom": [
-            "sessionId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sessionId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -886,12 +866,8 @@
           "name": "FlashPhotoView_flashPhotoId_FlashPhoto_id_fk",
           "tableFrom": "FlashPhotoView",
           "tableTo": "FlashPhoto",
-          "columnsFrom": [
-            "flashPhotoId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["flashPhotoId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -938,12 +914,8 @@
           "name": "ForwardMultiple_fromPairId_ForwardPair_id_fk",
           "tableFrom": "ForwardMultiple",
           "tableTo": "ForwardPair",
-          "columnsFrom": [
-            "fromPairId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["fromPairId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1136,12 +1108,8 @@
           "name": "ForwardPair_instanceId_Instance_id_fk",
           "tableFrom": "ForwardPair",
           "tableTo": "Instance",
-          "columnsFrom": [
-            "instanceId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instanceId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1296,12 +1264,8 @@
           "name": "Instance_qqBotId_QqBot_id_fk",
           "tableFrom": "Instance",
           "tableTo": "QqBot",
-          "columnsFrom": [
-            "qqBotId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["qqBotId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1507,12 +1471,8 @@
           "name": "Message_instanceId_Instance_id_fk",
           "tableFrom": "Message",
           "tableTo": "Instance",
-          "columnsFrom": [
-            "instanceId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instanceId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1759,12 +1719,8 @@
           "name": "QQRequest_instanceId_Instance_id_fk",
           "tableFrom": "QQRequest",
           "tableTo": "Instance",
-          "columnsFrom": [
-            "instanceId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instanceId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1877,12 +1833,8 @@
           "name": "RequestStatistics_instanceId_Instance_id_fk",
           "tableFrom": "RequestStatistics",
           "tableTo": "Instance",
-          "columnsFrom": [
-            "instanceId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instanceId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1941,9 +1893,7 @@
     "public.QqBotType": {
       "name": "QqBotType",
       "schema": "public",
-      "values": [
-        "napcat"
-      ]
+      "values": ["napcat"]
     }
   },
   "schemas": {},

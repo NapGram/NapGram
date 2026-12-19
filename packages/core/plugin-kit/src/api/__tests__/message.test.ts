@@ -96,10 +96,12 @@ describe('messageAPIImpl', () => {
 
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: 'tg:123:456',
-    })).resolves.toBeUndefined()
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: 'tg:123:456',
+      }),
+    ).resolves.toBeUndefined()
   })
 
   it('should get message', async () => {
@@ -126,42 +128,54 @@ describe('messageAPIImpl', () => {
   })
 
   it('should handle missing instance resolver', async () => {
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'tg:123',
-      content: 'test',
-    })).rejects.toThrow('Instance resolver not configured (Phase 4)')
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'tg:123',
+        content: 'test',
+      }),
+    ).rejects.toThrow('Instance resolver not configured (Phase 4)')
 
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: 'tg:123:456',
-    })).rejects.toThrow('Instance resolver not configured (Phase 4)')
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: 'tg:123:456',
+      }),
+    ).rejects.toThrow('Instance resolver not configured (Phase 4)')
 
-    await expect(messageAPI.get({
-      instanceId: 1,
-      messageId: 'qq:123456',
-    })).rejects.toThrow('Instance resolver not configured (Phase 4)')
+    await expect(
+      messageAPI.get({
+        instanceId: 1,
+        messageId: 'qq:123456',
+      }),
+    ).rejects.toThrow('Instance resolver not configured (Phase 4)')
   })
 
   it('should handle missing instance', async () => {
     const mockInstanceResolver = mock().mockReturnValue(null)
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'tg:123',
-      content: 'test',
-    })).rejects.toThrow('Instance 1 not found')
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'tg:123',
+        content: 'test',
+      }),
+    ).rejects.toThrow('Instance 1 not found')
 
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: 'tg:123:456',
-    })).rejects.toThrow('Instance 1 not found')
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: 'tg:123:456',
+      }),
+    ).rejects.toThrow('Instance 1 not found')
 
-    await expect(messageAPI.get({
-      instanceId: 1,
-      messageId: 'qq:123456',
-    })).rejects.toThrow('Instance 1 not found')
+    await expect(
+      messageAPI.get({
+        instanceId: 1,
+        messageId: 'qq:123456',
+      }),
+    ).rejects.toThrow('Instance 1 not found')
   })
 
   it('should parse channelId correctly', async () => {
@@ -177,25 +191,31 @@ describe('messageAPIImpl', () => {
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
     // Test valid QQ channelId
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'qq:123456',
-      content: 'test',
-    })).resolves.toBeDefined()
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'qq:123456',
+        content: 'test',
+      }),
+    ).resolves.toBeDefined()
 
     // Test valid QQ private channelId
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'qq:private:123456',
-      content: 'test',
-    })).resolves.toBeDefined()
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'qq:private:123456',
+        content: 'test',
+      }),
+    ).resolves.toBeDefined()
 
     // Test invalid channelId format
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'invalid',
-      content: 'test',
-    })).rejects.toThrow()
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'invalid',
+        content: 'test',
+      }),
+    ).rejects.toThrow()
   })
 
   it('should handle QQ client for sending', async () => {
@@ -229,33 +249,47 @@ describe('messageAPIImpl', () => {
 
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: 'qq:123456',
-    })).resolves.toBeUndefined()
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: 'qq:123456',
+      }),
+    ).resolves.toBeUndefined()
   })
 
   it('should reject empty channelId in sendViaInstance', async () => {
-    await expect((messageAPI as any).sendViaInstance({}, {
-      channelId: ' ',
-      segments: [],
-    })).rejects.toThrow('channelId is required')
+    await expect(
+      (messageAPI as any).sendViaInstance(
+        {},
+        {
+          channelId: ' ',
+          segments: [],
+        },
+      ),
+    ).rejects.toThrow('channelId is required')
   })
 
   it('should reject QQ channelId without id in sendViaInstance', async () => {
-    await expect((messageAPI as any).sendViaInstance({}, {
-      channelId: 'qq:group:',
-      segments: [],
-    })).rejects.toThrow('Invalid channelId')
+    await expect(
+      (messageAPI as any).sendViaInstance(
+        {},
+        {
+          channelId: 'qq:group:',
+          segments: [],
+        },
+      ),
+    ).rejects.toThrow('Invalid channelId')
   })
 
   it('should reject empty messageId in recall', async () => {
     messageAPI = new MessageAPIImpl(() => ({}))
 
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: '',
-    })).rejects.toThrow('messageId is required')
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: '',
+      }),
+    ).rejects.toThrow('messageId is required')
   })
 
   it('should recall legacy QQ messageId without prefix', async () => {
@@ -323,12 +357,14 @@ describe('messageAPIImpl', () => {
       },
     }))
 
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'tg:100',
-      content: 'hi',
-      replyTo: 'qq:123',
-    })).rejects.toThrow('replyTo platform mismatch')
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'tg:100',
+        content: 'hi',
+        replyTo: 'qq:123',
+      }),
+    ).rejects.toThrow('replyTo platform mismatch')
   })
 
   it('should keep replyTo messageId when chatId mismatches and ignore thread fallback', async () => {
@@ -371,21 +407,25 @@ describe('messageAPIImpl', () => {
   it('should reject when TG bot is missing', async () => {
     messageAPI = new MessageAPIImpl(() => ({}))
 
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'tg:100',
-      content: 'hi',
-    })).rejects.toThrow('Telegram bot not available on instance')
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'tg:100',
+        content: 'hi',
+      }),
+    ).rejects.toThrow('Telegram bot not available on instance')
   })
 
   it('should reject when QQ client is missing for send', async () => {
     messageAPI = new MessageAPIImpl(() => ({}))
 
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: 'qq:100',
-      content: 'hi',
-    })).rejects.toThrow('QQ client not available on instance')
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: 'qq:100',
+        content: 'hi',
+      }),
+    ).rejects.toThrow('QQ client not available on instance')
   })
 
   it('should convert plugin segments for QQ send', async () => {
@@ -440,28 +480,34 @@ describe('messageAPIImpl', () => {
   it('should reject recall when QQ client is missing', async () => {
     messageAPI = new MessageAPIImpl(() => ({}))
 
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: 'qq:123456',
-    })).rejects.toThrow('QQ client not available on instance')
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: 'qq:123456',
+      }),
+    ).rejects.toThrow('QQ client not available on instance')
   })
 
   it('should reject recall when TG bot is missing', async () => {
     messageAPI = new MessageAPIImpl(() => ({}))
 
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: 'tg:123:456',
-    })).rejects.toThrow('Telegram bot not available on instance')
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: 'tg:123:456',
+      }),
+    ).rejects.toThrow('Telegram bot not available on instance')
   })
 
   it('should return null for TG message get', async () => {
     messageAPI = new MessageAPIImpl(() => ({}))
 
-    await expect(messageAPI.get({
-      instanceId: 1,
-      messageId: 'tg:123:456',
-    })).resolves.toBeNull()
+    await expect(
+      messageAPI.get({
+        instanceId: 1,
+        messageId: 'tg:123:456',
+      }),
+    ).resolves.toBeNull()
   })
 
   it('should map segments in segmentsToText (including nulls and numeric names)', async () => {
@@ -487,10 +533,12 @@ describe('messageAPIImpl', () => {
   it('should reject get when QQ client is missing', async () => {
     messageAPI = new MessageAPIImpl(() => ({}))
 
-    await expect(messageAPI.get({
-      instanceId: 1,
-      messageId: 'qq:123456',
-    })).rejects.toThrow('QQ client not available on instance')
+    await expect(
+      messageAPI.get({
+        instanceId: 1,
+        messageId: 'qq:123456',
+      }),
+    ).rejects.toThrow('QQ client not available on instance')
   })
 
   it('should return null when QQ message is missing', async () => {
@@ -498,14 +546,16 @@ describe('messageAPIImpl', () => {
       qqClient: { getMessage: mock().mockResolvedValue(null) },
     }))
 
-    await expect(messageAPI.get({
-      instanceId: 1,
-      messageId: 'qq:123456',
-    })).resolves.toBeNull()
+    await expect(
+      messageAPI.get({
+        instanceId: 1,
+        messageId: 'qq:123456',
+      }),
+    ).resolves.toBeNull()
   })
 
   it('should map QQ message segments', async () => {
-    messageAPI = new MessageAPIImpl((() => ({
+    messageAPI = new MessageAPIImpl(() => ({
       qqClient: {
         getGroup: mock().mockResolvedValue({ groupCode: 123456 }),
         getMessage: mock().mockResolvedValue({
@@ -520,7 +570,7 @@ describe('messageAPIImpl', () => {
           timestamp: 123456,
         }),
       },
-    })))
+    }))
 
     const result = await messageAPI.get({
       instanceId: 1,
@@ -576,39 +626,49 @@ describe('messageAPIImpl', () => {
     it('should handle null and undefined channelId', async () => {
       messageAPI = new MessageAPIImpl(() => ({}))
 
-      await expect(messageAPI.send({
-        instanceId: 1,
-        channelId: null as any,
-        content: 'test',
-      })).rejects.toThrow('channelId is required')
+      await expect(
+        messageAPI.send({
+          instanceId: 1,
+          channelId: null as any,
+          content: 'test',
+        }),
+      ).rejects.toThrow('channelId is required')
 
-      await expect(messageAPI.send({
-        instanceId: 1,
-        channelId: undefined as any,
-        content: 'test',
-      })).rejects.toThrow('channelId is required')
+      await expect(
+        messageAPI.send({
+          instanceId: 1,
+          channelId: undefined as any,
+          content: 'test',
+        }),
+      ).rejects.toThrow('channelId is required')
 
-      await expect(messageAPI.send({
-        instanceId: 1,
-        channelId: '   ',
-        content: 'test',
-      })).rejects.toThrow('channelId is required')
+      await expect(
+        messageAPI.send({
+          instanceId: 1,
+          channelId: '   ',
+          content: 'test',
+        }),
+      ).rejects.toThrow('channelId is required')
     })
 
     it('should reject channelId without proper prefix', async () => {
       messageAPI = new MessageAPIImpl(() => ({}))
 
-      await expect(messageAPI.send({
-        instanceId: 1,
-        channelId: 'invalid-format',
-        content: 'test',
-      })).rejects.toThrow('channelId must be prefixed')
+      await expect(
+        messageAPI.send({
+          instanceId: 1,
+          channelId: 'invalid-format',
+          content: 'test',
+        }),
+      ).rejects.toThrow('channelId must be prefixed')
 
-      await expect(messageAPI.send({
-        instanceId: 1,
-        channelId: '12345',
-        content: 'test',
-      })).rejects.toThrow('channelId must be prefixed')
+      await expect(
+        messageAPI.send({
+          instanceId: 1,
+          channelId: '12345',
+          content: 'test',
+        }),
+      ).rejects.toThrow('channelId must be prefixed')
     })
 
     it('should handle telegram prefix variant', async () => {
@@ -652,20 +712,28 @@ describe('messageAPIImpl', () => {
         channelId: 'qq:channel:555',
         content: 'test',
       })
-      expect(sendMessage.mock.calls[0][1].chat).toEqual({ id: '555', type: 'channel' })
+      expect(sendMessage.mock.calls[0][1].chat).toEqual({
+        id: '555',
+        type: 'channel',
+      })
 
       await messageAPI.send({
         instanceId: 1,
         channelId: 'qq:guild:666',
         content: 'test',
       })
-      expect(sendMessage.mock.calls[1][1].chat).toEqual({ id: '666', type: 'channel' })
+      expect(sendMessage.mock.calls[1][1].chat).toEqual({
+        id: '666',
+        type: 'channel',
+      })
 
-      await expect(messageAPI.send({
-        instanceId: 1,
-        channelId: 'qq:channel:',
-        content: 'test',
-      })).rejects.toThrow('Invalid channelId')
+      await expect(
+        messageAPI.send({
+          instanceId: 1,
+          channelId: 'qq:channel:',
+          content: 'test',
+        }),
+      ).rejects.toThrow('Invalid channelId')
     })
 
     it('should reject forward segments for channel targets instead of falling back to group', async () => {
@@ -674,16 +742,26 @@ describe('messageAPIImpl', () => {
         qqClient: { uin: '1', sendMessage: mock(), sendGroupForwardMsg },
       }))
 
-      await expect(messageAPI.send({
-        instanceId: 1,
-        channelId: 'qq:channel:555',
-        content: [{
-          type: 'forward',
-          data: {
-            messages: [{ userId: 'qq:u:0', userName: 'GitLab Notifier', segments: [{ type: 'text', data: { text: 't' } }] }],
-          },
-        }] as any,
-      })).rejects.toThrow('QQ channel does not support forward messages')
+      await expect(
+        messageAPI.send({
+          instanceId: 1,
+          channelId: 'qq:channel:555',
+          content: [
+            {
+              type: 'forward',
+              data: {
+                messages: [
+                  {
+                    userId: 'qq:u:0',
+                    userName: 'GitLab Notifier',
+                    segments: [{ type: 'text', data: { text: 't' } }],
+                  },
+                ],
+              },
+            },
+          ] as any,
+        }),
+      ).rejects.toThrow('QQ channel does not support forward messages')
       expect(sendGroupForwardMsg).not.toHaveBeenCalled()
     })
   })
@@ -692,20 +770,26 @@ describe('messageAPIImpl', () => {
     it('should handle null and undefined messageId in recall', async () => {
       messageAPI = new MessageAPIImpl(() => ({}))
 
-      await expect(messageAPI.recall({
-        instanceId: 1,
-        messageId: null as any,
-      })).rejects.toThrow('messageId is required')
+      await expect(
+        messageAPI.recall({
+          instanceId: 1,
+          messageId: null as any,
+        }),
+      ).rejects.toThrow('messageId is required')
 
-      await expect(messageAPI.recall({
-        instanceId: 1,
-        messageId: undefined as any,
-      })).rejects.toThrow('messageId is required')
+      await expect(
+        messageAPI.recall({
+          instanceId: 1,
+          messageId: undefined as any,
+        }),
+      ).rejects.toThrow('messageId is required')
 
-      await expect(messageAPI.recall({
-        instanceId: 1,
-        messageId: '   ',
-      })).rejects.toThrow('messageId is required')
+      await expect(
+        messageAPI.recall({
+          instanceId: 1,
+          messageId: '   ',
+        }),
+      ).rejects.toThrow('messageId is required')
     })
 
     it('should handle telegram messageId with only 2 parts (invalid)', async () => {
@@ -713,10 +797,12 @@ describe('messageAPIImpl', () => {
         tgBot: {},
       }))
 
-      await expect(messageAPI.recall({
-        instanceId: 1,
-        messageId: 'tg:123',
-      })).rejects.toThrow('Telegram messageId must be')
+      await expect(
+        messageAPI.recall({
+          instanceId: 1,
+          messageId: 'tg:123',
+        }),
+      ).rejects.toThrow('Telegram messageId must be')
     })
 
     it('should handle telegram prefix variant in messageId', async () => {
@@ -799,7 +885,11 @@ describe('message Conversion Coverage', () => {
     // parseReplyToForPlatform early return
     const mockInstanceResolver = mock().mockReturnValue({
       id: 1,
-      tgBot: { getChat: mock().mockReturnValue({ sendMessage: mock().mockResolvedValue({}) }) },
+      tgBot: {
+        getChat: mock().mockReturnValue({
+          sendMessage: mock().mockResolvedValue({}),
+        }),
+      },
     })
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
@@ -817,11 +907,13 @@ describe('message Conversion Coverage', () => {
     const mockInstanceResolver = mock().mockReturnValue({})
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
-    await expect(messageAPI.send({
-      instanceId: 1,
-      channelId: undefined as any,
-      content: 't',
-    })).rejects.toThrow()
+    await expect(
+      messageAPI.send({
+        instanceId: 1,
+        channelId: undefined as any,
+        content: 't',
+      }),
+    ).rejects.toThrow()
   })
 
   it('should handle undefined input in helper functions', async () => {
@@ -856,11 +948,17 @@ describe('message Conversion Coverage', () => {
     expect(unified[2].data.messageId).toBe('')
 
     // Default case
-    expect(pluginSegmentsToUnifiedContents([{ type: 'unknown' } as any])[0].type).toBe('text')
+    expect(
+      pluginSegmentsToUnifiedContents([{ type: 'unknown' } as any])[0].type,
+    ).toBe('text')
 
     // parseReplyToForPlatform
-    expect(parseReplyToForPlatform(undefined as any, 'qq')).toEqual({ messageId: '' })
-    expect(() => parseReplyToForPlatform('qq:123', 'tg')).toThrow('replyTo platform mismatch')
+    expect(parseReplyToForPlatform(undefined as any, 'qq')).toEqual({
+      messageId: '',
+    })
+    expect(() => parseReplyToForPlatform('qq:123', 'tg')).toThrow(
+      'replyTo platform mismatch',
+    )
 
     // parseChannelId
     expect(() => parseChannelId('')).toThrow('channelId is required')
@@ -869,7 +967,9 @@ describe('message Conversion Coverage', () => {
 
     // parseMessageId
     expect(() => parseMessageId('')).toThrow('messageId is required')
-    expect(() => parseMessageId('tg:123')).toThrow('must be "tg:<chatId>:<messageId>"')
+    expect(() => parseMessageId('tg:123')).toThrow(
+      'must be "tg:<chatId>:<messageId>"',
+    )
   })
 
   it('should handle QQ replyTo logic', async () => {
@@ -897,7 +997,10 @@ describe('message Conversion Coverage', () => {
     await messageAPI.send({
       instanceId: 1,
       channelId: 'qq:111',
-      content: [{ type: 'reply', data: { messageId: '888' } }, { type: 'text', data: { text: 'hi' } }] as any,
+      content: [
+        { type: 'reply', data: { messageId: '888' } },
+        { type: 'text', data: { text: 'hi' } },
+      ] as any,
       replyTo: 'qq:999',
     })
     // Should NOT prepend another reply segment (logic line 339 in message.ts)
@@ -911,10 +1014,12 @@ describe('message Conversion Coverage', () => {
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
     // Line 369 coverage: missing chatId in tg messageId
-    await expect(messageAPI.recall({
-      instanceId: 1,
-      messageId: 'tg:123', // Invalid format for TG recall, needs 3 parts
-    })).rejects.toThrow('Telegram messageId must be')
+    await expect(
+      messageAPI.recall({
+        instanceId: 1,
+        messageId: 'tg:123', // Invalid format for TG recall, needs 3 parts
+      }),
+    ).rejects.toThrow('Telegram messageId must be')
   })
 
   it('should handle malformed content in get()', async () => {
@@ -940,9 +1045,9 @@ describe('message Conversion Coverage', () => {
     expect(result).toBeDefined()
     expect(result?.segments[0].type).toBe('raw')
     expect(result?.segments[1].type).toBe('text')
-    expect(((result?.segments[1].data) as any).text).toBe('')
+    expect((result?.segments[1].data as any).text).toBe('')
     expect(result?.segments[2].type).toBe('at')
-    expect(((result?.segments[2].data) as any).userId).toBe('')
+    expect((result?.segments[2].data as any).userId).toBe('')
   })
 
   it('covers sendViaInstance edge cases (replyTo empty, qqType default)', async () => {
@@ -968,10 +1073,15 @@ describe('message Conversion Coverage', () => {
     // fallback to 'group' at line 349
     // replyTo ' ' returns { messageId: '' }. line 341 check fails. segments not modified.
 
-    expect(sendMessage).toHaveBeenCalledWith('123', expect.objectContaining({
-      chat: { id: '123', type: 'group' }, // default used
-      content: expect.arrayContaining([expect.objectContaining({ type: 'text' })]),
-    }))
+    expect(sendMessage).toHaveBeenCalledWith(
+      '123',
+      expect.objectContaining({
+        chat: { id: '123', type: 'group' }, // default used
+        content: expect.arrayContaining([
+          expect.objectContaining({ type: 'text' }),
+        ]),
+      }),
+    )
   })
 
   it('covers getViaInstance with empty content', async () => {
@@ -988,7 +1098,10 @@ describe('message Conversion Coverage', () => {
     })
     messageAPI = new MessageAPIImpl(mockInstanceResolver)
 
-    const res = await messageAPI.get({ instanceId: 1, messageId: 'qq:msg_empty' })
+    const res = await messageAPI.get({
+      instanceId: 1,
+      messageId: 'qq:msg_empty',
+    })
     expect(res).toBeDefined()
     expect(res?.text).toBe('')
     expect(res?.segments).toEqual([])

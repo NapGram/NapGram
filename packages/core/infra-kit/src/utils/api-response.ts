@@ -32,7 +32,8 @@ export class ApiResponse {
     }
 
     if (error) {
-      response.error = typeof error === 'string' ? error : (error?.message || String(error))
+      response.error =
+        typeof error === 'string' ? error : error?.message || String(error)
     }
 
     return response

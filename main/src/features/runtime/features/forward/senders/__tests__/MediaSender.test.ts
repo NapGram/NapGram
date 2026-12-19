@@ -6,7 +6,7 @@ describe('mediaSender', () => {
   const fileNormalizer = {
     normalizeInputFile: mock(),
     isGifMedia: mock(),
-    ensureTelegramPhotoCompatible: mock(async input => input),
+    ensureTelegramPhotoCompatible: mock(async (input) => input),
   }
   const richHeaderBuilder = {
     applyRichHeader: mock(),
@@ -18,14 +18,20 @@ describe('mediaSender', () => {
   })
 
   it('returns null when media group is empty', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const result = await sender.sendMediaGroup({} as any, [], '', undefined)
 
     expect(result).toBeNull()
   })
 
   it('delegates single media to sendMediaToTG', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const sendMediaToTG = mock().mockResolvedValue({ id: 1 })
 
     const result = await sender.sendMediaGroup(
@@ -46,7 +52,10 @@ describe('mediaSender', () => {
   })
 
   it('sends media group with caption and reply', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
       client: {
@@ -55,7 +64,10 @@ describe('mediaSender', () => {
       sendMessage: mock(),
     }
 
-    fileNormalizer.normalizeInputFile.mockResolvedValue({ data: 'file', fileName: 'a.jpg' })
+    fileNormalizer.normalizeInputFile.mockResolvedValue({
+      data: 'file',
+      fileName: 'a.jpg',
+    })
     fileNormalizer.isGifMedia.mockReturnValue(false)
     richHeaderBuilder.buildReplyTo.mockReturnValue(77)
 
@@ -84,7 +96,10 @@ describe('mediaSender', () => {
   })
 
   it('sends venue or geo for location', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 200,
       client: {
@@ -92,7 +107,10 @@ describe('mediaSender', () => {
       },
     }
 
-    const venueContent = { type: 'location', data: { latitude: 1, longitude: 2, title: 'T', address: 'A' } }
+    const venueContent = {
+      type: 'location',
+      data: { latitude: 1, longitude: 2, title: 'T', address: 'A' },
+    }
     const geoContent = { type: 'location', data: { latitude: 3, longitude: 4 } }
 
     await sender.sendLocationToTG(chat as any, venueContent as any)
@@ -106,7 +124,10 @@ describe('mediaSender', () => {
   })
 
   it('falls back to text for unsupported dice emoji', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 300,
       client: {
@@ -115,17 +136,29 @@ describe('mediaSender', () => {
       sendMessage: mock().mockResolvedValue({ id: 30 }),
     }
 
-    richHeaderBuilder.applyRichHeader.mockReturnValue({ text: 'msg', params: {} })
+    richHeaderBuilder.applyRichHeader.mockReturnValue({
+      text: 'msg',
+      params: {},
+    })
 
     const content = { type: 'dice', data: { emoji: '🪨', value: 2 } }
-    await sender.sendDiceToTG(chat as any, content as any, 11, undefined, 'User:')
+    await sender.sendDiceToTG(
+      chat as any,
+      content as any,
+      11,
+      undefined,
+      'User:',
+    )
 
     expect(chat.sendMessage).toHaveBeenCalled()
     expect(chat.client.sendMedia).not.toHaveBeenCalled()
   })
 
   it('keeps explicit replyTo for unsupported dice emoji', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 300,
       client: {
@@ -134,7 +167,10 @@ describe('mediaSender', () => {
       sendMessage: mock().mockResolvedValue({ id: 30 }),
     }
 
-    richHeaderBuilder.applyRichHeader.mockReturnValue({ text: 'msg', params: {} })
+    richHeaderBuilder.applyRichHeader.mockReturnValue({
+      text: 'msg',
+      params: {},
+    })
 
     const content = { type: 'dice', data: { emoji: '🪨', value: 1 } }
     await sender.sendDiceToTG(chat as any, content as any, 11, 9, 'User:')
@@ -144,7 +180,10 @@ describe('mediaSender', () => {
   })
 
   it('sends dice media for supported emoji', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 400,
       client: {
@@ -160,17 +199,26 @@ describe('mediaSender', () => {
   })
 
   it('sends rich header before media group', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
       client: { sendMediaGroup: mock().mockResolvedValue([{ id: 10 }]) },
       sendMessage: mock().mockResolvedValue({ id: 5 }),
     }
 
-    fileNormalizer.normalizeInputFile.mockResolvedValue({ data: 'file', fileName: 'a.jpg' })
+    fileNormalizer.normalizeInputFile.mockResolvedValue({
+      data: 'file',
+      fileName: 'a.jpg',
+    })
     fileNormalizer.isGifMedia.mockReturnValue(false)
     richHeaderBuilder.buildReplyTo.mockReturnValue(77)
-    richHeaderBuilder.applyRichHeader.mockReturnValue({ text: 'rich header', params: {} })
+    richHeaderBuilder.applyRichHeader.mockReturnValue({
+      text: 'rich header',
+      params: {},
+    })
 
     await sender.sendMediaGroup(
       chat,
@@ -187,22 +235,34 @@ describe('mediaSender', () => {
       'qq3',
     )
 
-    expect(chat.sendMessage).toHaveBeenCalledWith('rich header', expect.objectContaining({ replyTo: 77 }))
+    expect(chat.sendMessage).toHaveBeenCalledWith(
+      'rich header',
+      expect.objectContaining({ replyTo: 77 }),
+    )
     expect(chat.client.sendMediaGroup).toHaveBeenCalled()
   })
 
   it('handles rich header send failure gracefully', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
       client: { sendMediaGroup: mock().mockResolvedValue([{ id: 10 }]) },
       sendMessage: mock().mockRejectedValue(new Error('Send failed')),
     }
 
-    fileNormalizer.normalizeInputFile.mockResolvedValue({ data: 'file', fileName: 'a.jpg' })
+    fileNormalizer.normalizeInputFile.mockResolvedValue({
+      data: 'file',
+      fileName: 'a.jpg',
+    })
     fileNormalizer.isGifMedia.mockReturnValue(false)
     richHeaderBuilder.buildReplyTo.mockReturnValue(77)
-    richHeaderBuilder.applyRichHeader.mockReturnValue({ text: 'rich header', params: {} })
+    richHeaderBuilder.applyRichHeader.mockReturnValue({
+      text: 'rich header',
+      params: {},
+    })
 
     await sender.sendMediaGroup(
       chat,
@@ -224,7 +284,10 @@ describe('mediaSender', () => {
   })
 
   it('returns null when all media normalization fails', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = { id: 100, client: { sendMediaGroup: mock() } }
 
     fileNormalizer.normalizeInputFile.mockResolvedValue(null)
@@ -241,7 +304,10 @@ describe('mediaSender', () => {
   })
 
   it('skips failed media items but sends valid ones', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
       client: { sendMediaGroup: mock().mockResolvedValue([{ id: 10 }]) },
@@ -269,7 +335,10 @@ describe('mediaSender', () => {
   })
 
   it('continues when media item processing throws', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
       client: { sendMediaGroup: mock().mockResolvedValue([{ id: 10 }]) },
@@ -297,13 +366,19 @@ describe('mediaSender', () => {
   })
 
   it('retries sendMediaGroup without ttlSeconds after failure', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
       client: { sendMediaGroup: mock() },
     }
 
-    fileNormalizer.normalizeInputFile.mockResolvedValue({ data: 'file', fileName: 'a.jpg' })
+    fileNormalizer.normalizeInputFile.mockResolvedValue({
+      data: 'file',
+      fileName: 'a.jpg',
+    })
     fileNormalizer.isGifMedia.mockReturnValue(false)
     richHeaderBuilder.buildReplyTo.mockReturnValue(undefined)
 
@@ -315,11 +390,11 @@ describe('mediaSender', () => {
       let secondInputsSnapshot: any[] | undefined
       chat.client.sendMediaGroup
         .mockImplementationOnce((_chatId: number, inputs: any[]) => {
-          firstInputsSnapshot = inputs.map(item => ({ ...item }))
+          firstInputsSnapshot = inputs.map((item) => ({ ...item }))
           return Promise.reject(new Error('fail'))
         })
         .mockImplementationOnce((_chatId: number, inputs: any[]) => {
-          secondInputsSnapshot = inputs.map(item => ({ ...item }))
+          secondInputsSnapshot = inputs.map((item) => ({ ...item }))
           return Promise.resolve([{ id: 10 }])
         })
 
@@ -335,20 +410,27 @@ describe('mediaSender', () => {
       expect(firstInputsSnapshot?.[0].ttlSeconds).toBe(10)
       expect(secondInputsSnapshot?.[0].ttlSeconds).toBeUndefined()
       expect(result).toEqual({ id: 10 })
-    }
-    finally {
+    } finally {
       env.TG_MEDIA_TTL_SECONDS = originalTtl
     }
   })
 
   it('returns null when sendMediaGroup fails completely', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
-      client: { sendMediaGroup: mock().mockRejectedValue(new Error('Complete failure')) },
+      client: {
+        sendMediaGroup: mock().mockRejectedValue(new Error('Complete failure')),
+      },
     }
 
-    fileNormalizer.normalizeInputFile.mockResolvedValue({ data: 'file', fileName: 'a.jpg' })
+    fileNormalizer.normalizeInputFile.mockResolvedValue({
+      data: 'file',
+      fileName: 'a.jpg',
+    })
     fileNormalizer.isGifMedia.mockReturnValue(false)
     richHeaderBuilder.buildReplyTo.mockReturnValue(undefined)
 
@@ -365,13 +447,19 @@ describe('mediaSender', () => {
   })
 
   it('handles GIF media type correctly', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 100,
       client: { sendMediaGroup: mock().mockResolvedValue([{ id: 10 }]) },
     }
 
-    fileNormalizer.normalizeInputFile.mockResolvedValue({ data: 'file', fileName: 'a.gif' })
+    fileNormalizer.normalizeInputFile.mockResolvedValue({
+      data: 'file',
+      fileName: 'a.gif',
+    })
     fileNormalizer.isGifMedia.mockReturnValue(true)
     richHeaderBuilder.buildReplyTo.mockReturnValue(undefined)
 
@@ -389,18 +477,27 @@ describe('mediaSender', () => {
   })
 
   it('returns null for location without coordinates', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = { id: 200, client: { sendMedia: mock() } }
 
     const invalidContent = { type: 'location', data: {} }
-    const result = await sender.sendLocationToTG(chat as any, invalidContent as any)
+    const result = await sender.sendLocationToTG(
+      chat as any,
+      invalidContent as any,
+    )
 
     expect(result).toBeNull()
     expect(chat.client.sendMedia).not.toHaveBeenCalled()
   })
 
   it('handles location with header and topic fallback', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 200,
       client: { sendMedia: mock().mockResolvedValue({ id: 20 }) },
@@ -415,26 +512,45 @@ describe('mediaSender', () => {
   })
 
   it('handles dice with RPS mapping', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 300,
       client: { sendMedia: mock() },
       sendMessage: mock().mockResolvedValue({ id: 30 }),
     }
 
-    richHeaderBuilder.applyRichHeader.mockReturnValue({ text: 'msg', params: {} })
+    richHeaderBuilder.applyRichHeader.mockReturnValue({
+      text: 'msg',
+      params: {},
+    })
 
     // Test all RPS values
-    for (const [value] of [[1, '✋ 布'], [2, '✌️ 剪刀'], [3, '✊ 石头']]) {
+    for (const [value] of [
+      [1, '✋ 布'],
+      [2, '✌️ 剪刀'],
+      [3, '✊ 石头'],
+    ]) {
       const content = { type: 'dice', data: { emoji: '🪨', value } }
-      await sender.sendDiceToTG(chat as any, content as any, undefined, undefined, '')
+      await sender.sendDiceToTG(
+        chat as any,
+        content as any,
+        undefined,
+        undefined,
+        '',
+      )
     }
 
     expect(chat.sendMessage).toHaveBeenCalledTimes(3)
   })
 
   it('routes dice to topic via replyTo fallback', async () => {
-    const sender = new MediaSender(fileNormalizer as any, richHeaderBuilder as any)
+    const sender = new MediaSender(
+      fileNormalizer as any,
+      richHeaderBuilder as any,
+    )
     const chat = {
       id: 400,
       client: { sendMedia: mock().mockResolvedValue({ id: 40 }) },

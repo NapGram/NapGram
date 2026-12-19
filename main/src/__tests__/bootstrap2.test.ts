@@ -1,6 +1,11 @@
 import { performanceMonitor } from '@napgram/infra-kit'
 import { describe, expect, it, jest, mock } from 'bun:test'
-import { getTelemetryErrorMessage, isTransientConnectionError, maskProxyUrl, startWindowedPerformanceLog } from '../bootstrap.js'
+import {
+  getTelemetryErrorMessage,
+  isTransientConnectionError,
+  maskProxyUrl,
+  startWindowedPerformanceLog,
+} from '../bootstrap.js'
 
 mock.module('@napgram/infra-kit', async () => {
   return {
@@ -12,22 +17,34 @@ mock.module('@napgram/infra-kit', async () => {
 
 describe('bootstrap utils', () => {
   it('maskProxyUrl masks passwords', () => {
-    expect(maskProxyUrl('http://user:pass@host.com/')).toBe('http://user:***@host.com/')
+    expect(maskProxyUrl('http://user:pass@host.com/')).toBe(
+      'http://user:***@host.com/',
+    )
     expect(maskProxyUrl('http://host.com/')).toBe('http://host.com/')
-    expect(maskProxyUrl('//invalid-url-user:pass@host.com/')).toBe('//invalid-url-user:***@host.com/')
+    expect(maskProxyUrl('//invalid-url-user:pass@host.com/')).toBe(
+      '//invalid-url-user:***@host.com/',
+    )
   })
 
   it('getTelemetryErrorMessage normalizes errors and message-like values', () => {
-    expect(getTelemetryErrorMessage(new TypeError('Value 1'))).toBe('TypeError: Value 1')
+    expect(getTelemetryErrorMessage(new TypeError('Value 1'))).toBe(
+      'TypeError: Value 1',
+    )
     expect(getTelemetryErrorMessage({ message: 'Value 2' })).toBe('Value 2')
     expect(getTelemetryErrorMessage(undefined)).toBe('')
   })
 
   it('isTransientConnectionError identifies correct errors', () => {
-    expect(isTransientConnectionError('ConnectionError: WebSocket 错误')).toBe(true)
-    expect(isTransientConnectionError('ConnectionClosedError: connect()')).toBe(true)
+    expect(isTransientConnectionError('ConnectionError: WebSocket 错误')).toBe(
+      true,
+    )
+    expect(isTransientConnectionError('ConnectionClosedError: connect()')).toBe(
+      true,
+    )
     expect(isTransientConnectionError('ConnectionError: 连接超时')).toBe(true)
-    expect(isTransientConnectionError('WebSocket error: disconnected')).toBe(true)
+    expect(isTransientConnectionError('WebSocket error: disconnected')).toBe(
+      true,
+    )
     expect(isTransientConnectionError('Some other error')).toBe(false)
   })
 

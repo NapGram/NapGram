@@ -5,23 +5,38 @@ const logger = getLogger('RequestAutomationService')
 export interface RequestActionGateway {
   approveFriendRequest: (requestId: string) => Promise<void>
   rejectFriendRequest: (requestId: string, reason?: string) => Promise<void>
-  approveGroupRequest: (requestId: string, subType: 'add' | 'invite') => Promise<void>
-  rejectGroupRequest: (requestId: string, subType: 'add' | 'invite', reason?: string) => Promise<void>
+  approveGroupRequest: (
+    requestId: string,
+    subType: 'add' | 'invite',
+  ) => Promise<void>
+  rejectGroupRequest: (
+    requestId: string,
+    subType: 'add' | 'invite',
+    reason?: string,
+  ) => Promise<void>
 }
 
 function getUnavailableGateway(): RequestActionGateway {
   return {
     async approveFriendRequest() {
-      throw new Error('RequestActionGateway is not available for friend approvals')
+      throw new Error(
+        'RequestActionGateway is not available for friend approvals',
+      )
     },
     async rejectFriendRequest() {
-      throw new Error('RequestActionGateway is not available for friend rejections')
+      throw new Error(
+        'RequestActionGateway is not available for friend rejections',
+      )
     },
     async approveGroupRequest() {
-      throw new Error('RequestActionGateway is not available for group approvals')
+      throw new Error(
+        'RequestActionGateway is not available for group approvals',
+      )
     },
     async rejectGroupRequest() {
-      throw new Error('RequestActionGateway is not available for group rejections')
+      throw new Error(
+        'RequestActionGateway is not available for group rejections',
+      )
     },
   }
 }
@@ -59,7 +74,9 @@ export class RequestAutomationService {
       })
     }, this.CLEANUP_INTERVAL)
 
-    logger.info(`Cleanup scheduler started (interval: ${this.CLEANUP_INTERVAL / 1000 / 60 / 60}h, expiry: ${this.EXPIRY_DAYS}d)`)
+    logger.info(
+      `Cleanup scheduler started (interval: ${this.CLEANUP_INTERVAL / 1000 / 60 / 60}h, expiry: ${this.EXPIRY_DAYS}d)`,
+    )
   }
 
   /**
@@ -67,23 +84,29 @@ export class RequestAutomationService {
    */
   async cleanupExpiredRequests(): Promise<number> {
     try {
-      const expiryDate = new Date(Date.now() - this.EXPIRY_DAYS * 24 * 60 * 60 * 1000)
+      const expiryDate = new Date(
+        Date.now() - this.EXPIRY_DAYS * 24 * 60 * 60 * 1000,
+      )
 
-      const result = await db.delete(schema.qqRequest)
-        .where(and(
-          eq(schema.qqRequest.instanceId, this.instanceId),
-          eq(schema.qqRequest.status, 'pending'),
-          lt(schema.qqRequest.createdAt, expiryDate),
-        ))
+      const result = await db
+        .delete(schema.qqRequest)
+        .where(
+          and(
+            eq(schema.qqRequest.instanceId, this.instanceId),
+            eq(schema.qqRequest.status, 'pending'),
+            lt(schema.qqRequest.createdAt, expiryDate),
+          ),
+        )
         .returning()
 
       if (result.length > 0) {
-        logger.info(`Cleaned up ${result.length} expired requests (older than ${this.EXPIRY_DAYS} days)`)
+        logger.info(
+          `Cleaned up ${result.length} expired requests (older than ${this.EXPIRY_DAYS} days)`,
+        )
       }
 
       return result.length
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('Failed to cleanup expired requests:', error)
       throw error
     }
@@ -99,14 +122,20 @@ export class RequestAutomationService {
   ): Promise<boolean> {
     try {
       // 查询启用的规则，按优先级排序
-      const rules = await db.select().from(schema.automationRule).where(and(
-        eq(schema.automationRule.instanceId, this.instanceId),
-        eq(schema.automationRule.enabled, true),
-        or(
-          eq(schema.automationRule.target, request.type),
-          eq(schema.automationRule.target, 'all'),
-        ),
-      )).orderBy(desc(schema.automationRule.priority))
+      const rules = await db
+        .select()
+        .from(schema.automationRule)
+        .where(
+          and(
+            eq(schema.automationRule.instanceId, this.instanceId),
+            eq(schema.automationRule.enabled, true),
+            or(
+              eq(schema.automationRule.target, request.type),
+              eq(schema.automationRule.target, 'all'),
+            ),
+          ),
+        )
+        .orderBy(desc(schema.automationRule.priority))
 
       // 遍历规则，找到第一个匹配的
       for (const rule of rules) {
@@ -117,8 +146,7 @@ export class RequestAutomationService {
       }
 
       return false
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('Failed to apply automation rules:', error)
       return false
     }
@@ -162,24 +190,25 @@ export class RequestAutomationService {
     gateway: RequestActionGateway,
   ): Promise<void> {
     try {
-      logger.info(`Executing automation rule #${rule.id} (${rule.type}) for request ${request.flag}`)
+      logger.info(
+        `Executing automation rule #${rule.id} (${rule.type}) for request ${request.flag}`,
+      )
 
       // 执行自动审批
       if (rule.action === 'approve') {
         await this.autoApprove(request, gateway)
-      }
-      else if (rule.action === 'reject') {
+      } else if (rule.action === 'reject') {
         await this.autoReject(request, rule.reason || '自动拒绝', gateway)
       }
 
       // 更新规则匹配计数
-      await db.update(schema.automationRule)
+      await db
+        .update(schema.automationRule)
         .set({ matchCount: sql`${schema.automationRule.matchCount} + 1` })
         .where(eq(schema.automationRule.id, rule.id))
 
       logger.info(`Automation rule #${rule.id} executed successfully`)
-    }
-    catch (error) {
+    } catch (error) {
       logger.error(`Failed to execute rule #${rule.id}:`, error)
       throw error
     }
@@ -188,11 +217,13 @@ export class RequestAutomationService {
   /**
    * 自动批准请求
    */
-  private async autoApprove(request: any, gateway: RequestActionGateway): Promise<void> {
+  private async autoApprove(
+    request: any,
+    gateway: RequestActionGateway,
+  ): Promise<void> {
     if (request.type === 'friend') {
       await gateway.approveFriendRequest(request.flag)
-    }
-    else if (request.type === 'group') {
+    } else if (request.type === 'group') {
       if (!request.subType) {
         throw new Error('Group request is missing subType')
       }
@@ -200,7 +231,8 @@ export class RequestAutomationService {
     }
 
     // 更新数据库状态
-    await db.update(schema.qqRequest)
+    await db
+      .update(schema.qqRequest)
       .set({
         status: 'approved',
         handledBy: BigInt(0), // 0 表示自动处理
@@ -219,8 +251,7 @@ export class RequestAutomationService {
   ): Promise<void> {
     if (request.type === 'friend') {
       await gateway.rejectFriendRequest(request.flag, reason)
-    }
-    else if (request.type === 'group') {
+    } else if (request.type === 'group') {
       if (!request.subType) {
         throw new Error('Group request is missing subType')
       }
@@ -228,7 +259,8 @@ export class RequestAutomationService {
     }
 
     // 更新数据库状态
-    await db.update(schema.qqRequest)
+    await db
+      .update(schema.qqRequest)
       .set({
         status: 'rejected',
         handledBy: BigInt(0), // 0 表示自动处理
@@ -244,11 +276,12 @@ export class RequestAutomationService {
   async updateStatistics(): Promise<void> {
     try {
       // 统计各类请求数量
-      const rows = await db.select({
-        type: schema.qqRequest.type,
-        status: schema.qqRequest.status,
-        count: sql<number>`count(${schema.qqRequest.id})`,
-      })
+      const rows = await db
+        .select({
+          type: schema.qqRequest.type,
+          status: schema.qqRequest.status,
+          count: sql<number>`count(${schema.qqRequest.id})`,
+        })
         .from(schema.qqRequest)
         .where(eq(schema.qqRequest.instanceId, this.instanceId))
         .groupBy(schema.qqRequest.type, schema.qqRequest.status)
@@ -270,44 +303,38 @@ export class RequestAutomationService {
         const count = Number(row.count)
         if (row.type === 'friend') {
           updateData.friendTotal += count
-          if (row.status === 'pending')
-            updateData.friendPending = count
-          else if (row.status === 'approved')
-            updateData.friendApproved = count
-          else if (row.status === 'rejected')
-            updateData.friendRejected = count
-        }
-        else if (row.type === 'group') {
+          if (row.status === 'pending') updateData.friendPending = count
+          else if (row.status === 'approved') updateData.friendApproved = count
+          else if (row.status === 'rejected') updateData.friendRejected = count
+        } else if (row.type === 'group') {
           updateData.groupTotal += count
-          if (row.status === 'pending')
-            updateData.groupPending = count
-          else if (row.status === 'approved')
-            updateData.groupApproved = count
-          else if (row.status === 'rejected')
-            updateData.groupRejected = count
+          if (row.status === 'pending') updateData.groupPending = count
+          else if (row.status === 'approved') updateData.groupApproved = count
+          else if (row.status === 'rejected') updateData.groupRejected = count
         }
       }
 
       // Upsert统计数据
-      const existing = await db.select().from(schema.requestStatistics)
+      const existing = await db
+        .select()
+        .from(schema.requestStatistics)
         .where(eq(schema.requestStatistics.instanceId, this.instanceId))
         .limit(1)
 
       if (existing[0]) {
-        await db.update(schema.requestStatistics)
+        await db
+          .update(schema.requestStatistics)
           .set(updateData)
           .where(eq(schema.requestStatistics.instanceId, this.instanceId))
       } else {
-        await db.insert(schema.requestStatistics)
-          .values({
-            instanceId: this.instanceId,
-            ...updateData,
-          })
+        await db.insert(schema.requestStatistics).values({
+          instanceId: this.instanceId,
+          ...updateData,
+        })
       }
 
       logger.debug('Statistics updated successfully')
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('Failed to update statistics:', error)
     }
   }

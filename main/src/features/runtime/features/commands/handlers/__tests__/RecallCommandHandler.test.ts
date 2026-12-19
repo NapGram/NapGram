@@ -36,7 +36,15 @@ mock.module('@napgram/db-kit', async () => {
   return {
     db: mockDb,
     schema: {
-      message: { id: 'id', tgChatId: 'tgChatId', tgMsgId: 'tgMsgId', qqChatType: 'qqChatType', qqRoomId: 'qqRoomId', seq: 'seq', instanceId: 'instanceId' },
+      message: {
+        id: 'id',
+        tgChatId: 'tgChatId',
+        tgMsgId: 'tgMsgId',
+        qqChatType: 'qqChatType',
+        qqRoomId: 'qqRoomId',
+        seq: 'seq',
+        instanceId: 'instanceId',
+      },
       forwardPair: { id: 'id' },
       qqRequest: { id: 'id' },
     },
@@ -99,7 +107,10 @@ function createMockContext(): CommandContext {
   } as any
 }
 
-function createMessage(platform: 'telegram' | 'qq' = 'telegram', raw?: any): UnifiedMessage {
+function createMessage(
+  platform: 'telegram' | 'qq' = 'telegram',
+  raw?: any,
+): UnifiedMessage {
   return {
     id: '12345',
     platform,
@@ -299,18 +310,21 @@ describe('recallCommandHandler', () => {
         { tgMsgId: 11n, seq: 's1' },
         { tgMsgId: 12n, seq: 's2' },
       ])
-      ;(ctx.qqClient.recallMessage as any).mockRejectedValueOnce(new Error('qq boom'))
+      ;(ctx.qqClient.recallMessage as any).mockRejectedValueOnce(
+        new Error('qq boom'),
+      )
       const chat = await ctx.tgBot.getChat(777777)
       let deleteCalls = 0
       ;(chat as any).deleteMessages = async () => {
         deleteCalls++
         // 第一条 TG 删除失败，第二条成功，命令消息删除再失败
-        if (deleteCalls === 1 || deleteCalls === 3)
-          throw new Error('tg boom')
+        if (deleteCalls === 1 || deleteCalls === 3) throw new Error('tg boom')
         return undefined
       }
 
-      await expect(handler.execute(createMessage('telegram', { id: 1234 }), ['2'])).resolves.toBeUndefined()
+      await expect(
+        handler.execute(createMessage('telegram', { id: 1234 }), ['2']),
+      ).resolves.toBeUndefined()
       expect(ctx.qqClient.recallMessage).toHaveBeenCalledTimes(2)
       expect(deleteCalls).toBe(3)
     })
@@ -318,29 +332,50 @@ describe('recallCommandHandler', () => {
     it('replies failure hint when the batch query throws', async () => {
       const ctx = adminContext()
       const handler = new RecallCommandHandler(ctx)
-      ;(db.query.message.findMany as any).mockRejectedValue(new Error('db down'))
+      ;(db.query.message.findMany as any).mockRejectedValue(
+        new Error('db down'),
+      )
 
       await handler.execute(createMessage('telegram', { id: 1234 }), ['3'])
 
-      expect(ctx.replyTG).toHaveBeenCalledWith('777777', '❌ 批量撤回失败，请查看日志')
+      expect(ctx.replyTG).toHaveBeenCalledWith(
+        '777777',
+        '❌ 批量撤回失败，请查看日志',
+      )
     })
 
     it('single recall tolerates TG deletion and QQ recall failures', async () => {
       const ctx = adminContext()
       const handler = new RecallCommandHandler(ctx)
-      ;(db.query.message.findFirst as any).mockResolvedValue({ seq: 's5', tgSenderId: '999999' })
-      ;(ctx.qqClient.recallMessage as any).mockRejectedValue(new Error('qq recall boom'))
+      ;(db.query.message.findFirst as any).mockResolvedValue({
+        seq: 's5',
+        tgSenderId: '999999',
+      })
+      ;(ctx.qqClient.recallMessage as any).mockRejectedValue(
+        new Error('qq recall boom'),
+      )
       ;(ctx.tgBot.getChat as any).mockRejectedValue(new Error('tg boom'))
 
-      await expect(handler.execute(createMessage('telegram', { id: 1234, replyTo: { id: 55 } }), [])).resolves.toBeUndefined()
+      await expect(
+        handler.execute(
+          createMessage('telegram', { id: 1234, replyTo: { id: 55 } }),
+          [],
+        ),
+      ).resolves.toBeUndefined()
       expect(ctx.qqClient.recallMessage).toHaveBeenCalledWith('s5')
     })
 
     it('single recall from QQ tolerates both side failures', async () => {
       const ctx = adminContext()
       const handler = new RecallCommandHandler(ctx)
-      ;(db.query.message.findFirst as any).mockResolvedValue({ seq: '77', tgMsgId: 88n, tgChatId: '777777' })
-      ;(ctx.qqClient.recallMessage as any).mockRejectedValue(new Error('qq boom'))
+      ;(db.query.message.findFirst as any).mockResolvedValue({
+        seq: '77',
+        tgMsgId: 88n,
+        tgChatId: '777777',
+      })
+      ;(ctx.qqClient.recallMessage as any).mockRejectedValue(
+        new Error('qq boom'),
+      )
       ;(ctx.tgBot.getChat as any).mockRejectedValue(new Error('tg boom'))
       const msg = createMessage('qq')
       msg.content = [{ type: 'reply', data: { seq: '77' } }] as any
@@ -357,8 +392,7 @@ describe('recallCommandHandler', () => {
         .mockResolvedValueOnce({ seq: 's6' })
       ;(ctx.tgBot.getChat as any).mockImplementation(async () => ({
         deleteMessages: async (ids: number[]) => {
-          if (ids[0] === 500)
-            throw new Error('cascade delete boom')
+          if (ids[0] === 500) throw new Error('cascade delete boom')
           return undefined
         },
       }))
@@ -368,7 +402,9 @@ describe('recallCommandHandler', () => {
         replyToMessage: { senderId: 1, replyTo: { replyToMsgId: 500 } },
       }
 
-      await expect(handler.execute(createMessage('telegram', raw), [])).resolves.toBeUndefined()
+      await expect(
+        handler.execute(createMessage('telegram', raw), []),
+      ).resolves.toBeUndefined()
       // 级联删除失败后，同一 try 内的 QQ 级联撤回被跳过
       expect(ctx.qqClient.recallMessage).toHaveBeenCalledTimes(1)
       expect(ctx.qqClient.recallMessage).toHaveBeenCalledWith('s5')
@@ -389,7 +425,9 @@ describe('recallCommandHandler', () => {
         replyToMessage: { senderId: 1, replyTo: { replyToMsgId: 500 } },
       }
 
-      await expect(handler.execute(createMessage('telegram', raw), [])).resolves.toBeUndefined()
+      await expect(
+        handler.execute(createMessage('telegram', raw), []),
+      ).resolves.toBeUndefined()
       expect(ctx.qqClient.recallMessage).toHaveBeenCalledWith('s5')
       expect(ctx.qqClient.recallMessage).toHaveBeenCalledWith('s6')
     })

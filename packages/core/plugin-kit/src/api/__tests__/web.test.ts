@@ -15,7 +15,7 @@ mock.module('@napgram/logger-kit', () => ({
 let createWebAPI: typeof import('../web.js').createWebAPI
 let WebAPIImpl: typeof import('../web.js').WebAPIImpl
 beforeAll(async () => {
-  ({ createWebAPI, WebAPIImpl } = await import('../web.js'))
+  ;({ createWebAPI, WebAPIImpl } = await import('../web.js'))
 })
 
 describe('webAPI', () => {
@@ -33,7 +33,9 @@ describe('webAPI', () => {
     const registerFn = mock()
 
     api.registerRoutes(registerFn)
-    expect(warnMock).toHaveBeenCalledWith(expect.stringContaining('not configured'))
+    expect(warnMock).toHaveBeenCalledWith(
+      expect.stringContaining('not configured'),
+    )
     expect(registerFn).not.toHaveBeenCalled()
   })
 })

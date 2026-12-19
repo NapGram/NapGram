@@ -6,16 +6,26 @@ describe('apiResponse', () => {
     // With data
     expect(ApiResponse.success('data')).toEqual({ success: true, data: 'data' })
     // With message
-    expect(ApiResponse.success(undefined, 'msg')).toEqual({ success: true, message: 'msg' })
+    expect(ApiResponse.success(undefined, 'msg')).toEqual({
+      success: true,
+      message: 'msg',
+    })
     // With both
-    expect(ApiResponse.success('data', 'msg')).toEqual({ success: true, data: 'data', message: 'msg' })
+    expect(ApiResponse.success('data', 'msg')).toEqual({
+      success: true,
+      data: 'data',
+      message: 'msg',
+    })
     // Empty
     expect(ApiResponse.success()).toEqual({ success: true })
   })
 
   it('should create error response', () => {
     // Only message
-    expect(ApiResponse.error('fail')).toEqual({ success: false, message: 'fail' })
+    expect(ApiResponse.error('fail')).toEqual({
+      success: false,
+      message: 'fail',
+    })
 
     // With error string
     expect(ApiResponse.error('fail', 'err_str')).toEqual({

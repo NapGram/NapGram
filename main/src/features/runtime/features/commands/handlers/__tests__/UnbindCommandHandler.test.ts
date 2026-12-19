@@ -11,10 +11,22 @@ const loggerMocks = {
 }
 
 const pairHelperMocks = {
-  findPairByQQWithChatType: mock((forwardMap: any, _instanceId: number, qqRoomId: string) => forwardMap.findByQQ(qqRoomId)),
-  findPairByTGWithChatType: mock((forwardMap: any, tgChatId: string, tgThreadId: bigint | undefined, allowFallback: boolean) => forwardMap.findByTG(tgChatId, tgThreadId, allowFallback)),
-  formatQqChatTypeLabel: (chatType: string) => chatType === 'private' ? 'QQ 好友' : 'QQ 群',
-  parseQqChatType: (value: unknown) => value === 'group' || value === 'private' ? value : undefined,
+  findPairByQQWithChatType: mock(
+    (forwardMap: any, _instanceId: number, qqRoomId: string) =>
+      forwardMap.findByQQ(qqRoomId),
+  ),
+  findPairByTGWithChatType: mock(
+    (
+      forwardMap: any,
+      tgChatId: string,
+      tgThreadId: bigint | undefined,
+      allowFallback: boolean,
+    ) => forwardMap.findByTG(tgChatId, tgThreadId, allowFallback),
+  ),
+  formatQqChatTypeLabel: (chatType: string) =>
+    chatType === 'private' ? 'QQ 好友' : 'QQ 群',
+  parseQqChatType: (value: unknown) =>
+    value === 'group' || value === 'private' ? value : undefined,
   removeForwardPairById: mock().mockResolvedValue(undefined),
 }
 
@@ -22,7 +34,10 @@ mock.module('../../../../capabilities/logging.js', () => ({
   getLogger: mock(() => loggerMocks),
 }))
 
-mock.module('../../../commands/utils/ForwardPairChatType.js', () => pairHelperMocks)
+mock.module(
+  '../../../commands/utils/ForwardPairChatType.js',
+  () => pairHelperMocks,
+)
 
 const { UnbindCommandHandler } = await import('../UnbindCommandHandler.js')
 
@@ -90,7 +105,11 @@ function createMockContext(qqClient: IQQClient, tgBot: any): CommandContext {
 }
 
 // Helper to create UnifiedMessage
-function createMessage(text: string, senderId: string = '999999', chatId: string = '777777'): UnifiedMessage {
+function createMessage(
+  text: string,
+  senderId: string = '999999',
+  chatId: string = '777777',
+): UnifiedMessage {
   return {
     id: '12345',
     platform: 'telegram',
@@ -149,7 +168,8 @@ describe('unbindCommandHandler', () => {
         tgThreadId: BigInt(12345),
       }
 
-      mockContext.instance.forwardPairs.findByQQ = mock().mockReturnValue(mockBinding)
+      mockContext.instance.forwardPairs.findByQQ =
+        mock().mockReturnValue(mockBinding)
 
       const msg = createMessage('/unbind 888888', '999999', '777777')
       await handler.execute(msg, ['888888'])
@@ -170,7 +190,8 @@ describe('unbindCommandHandler', () => {
         tgThreadId: undefined,
       }
 
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockBinding)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockBinding)
 
       const msg = createMessage('/unbind', '999999', '777777')
       await handler.execute(msg, [])
@@ -222,7 +243,8 @@ describe('unbindCommandHandler', () => {
         tgThreadId: undefined,
       }
 
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockBinding)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockBinding)
 
       const msg = createMessage('/unbind abc', '999999', '777777')
       await handler.execute(msg, ['abc'])
@@ -239,12 +261,15 @@ describe('unbindCommandHandler', () => {
         tgThreadId: undefined,
       }
 
-      mockContext.instance.forwardPairs.findByQQ = mock().mockReturnValue(mockBinding)
+      mockContext.instance.forwardPairs.findByQQ =
+        mock().mockReturnValue(mockBinding)
 
       const msg = createMessage('/unbind 123456789', '999999', '777777')
       await handler.execute(msg, ['123456789'])
 
-      expect(mockContext.instance.forwardPairs.findByQQ).toHaveBeenCalledWith('123456789')
+      expect(mockContext.instance.forwardPairs.findByQQ).toHaveBeenCalledWith(
+        '123456789',
+      )
     })
   })
 
@@ -256,7 +281,8 @@ describe('unbindCommandHandler', () => {
         tgThreadId: BigInt(99999),
       }
 
-      mockContext.instance.forwardPairs.findByQQ = mock().mockReturnValue(mockBinding)
+      mockContext.instance.forwardPairs.findByQQ =
+        mock().mockReturnValue(mockBinding)
 
       const msg = createMessage('/unbind 888888', '999999', '777777')
       await handler.execute(msg, ['888888'])
@@ -276,7 +302,8 @@ describe('unbindCommandHandler', () => {
         tgThreadId: undefined,
       }
 
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockBinding)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockBinding)
       mockContext.extractThreadId.mockReturnValue(BigInt(77777))
 
       const msg = createMessage('/unbind', '999999', '777777')
@@ -299,9 +326,14 @@ describe('unbindCommandHandler', () => {
         tgThreadId: undefined,
       }
 
-      mockContext.instance.forwardPairs.findByQQ = mock().mockReturnValue(mockBinding)
+      mockContext.instance.forwardPairs.findByQQ =
+        mock().mockReturnValue(mockBinding)
 
-      const msg = createMessage(`/unbind ${groupIdWithZeros}`, '999999', '777777')
+      const msg = createMessage(
+        `/unbind ${groupIdWithZeros}`,
+        '999999',
+        '777777',
+      )
       await handler.execute(msg, [groupIdWithZeros])
 
       expect(mockContext.instance.forwardPairs.findByQQ).toHaveBeenCalledWith(

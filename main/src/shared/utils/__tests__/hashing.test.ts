@@ -2,7 +2,8 @@
 /* eslint-disable */
 import * as fc from 'fast-check'
 
-const toHex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+const toHex = (bytes: Uint8Array) =>
+  Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 import { describe, expect, it } from 'bun:test'
 import { md5, md5B64, md5Hex, sha256B64, sha256Hex } from '../hashing'
 
@@ -25,7 +26,7 @@ describe('hashing utilities', () => {
     })
 
     it('returns correct digest for binary-like Uint8Array input', () => {
-      const buf = new Uint8Array([0x00, 0x01, 0x02, 0xFF])
+      const buf = new Uint8Array([0x00, 0x01, 0x02, 0xff])
       const result = md5(buf)
       expect(toHex(result)).toBe('0416dab819887333af831f8c765ac2ae')
     })
@@ -51,7 +52,7 @@ describe('hashing utilities', () => {
     })
 
     it('returns correct hex for binary-like Uint8Array input', () => {
-      const buf = new Uint8Array([0x00, 0x01, 0x02, 0xFF])
+      const buf = new Uint8Array([0x00, 0x01, 0x02, 0xff])
       expect(md5Hex(buf)).toBe('0416dab819887333af831f8c765ac2ae')
     })
 
@@ -80,20 +81,28 @@ describe('hashing utilities', () => {
 
   describe('sha256Hex()', () => {
     it('returns hex string for known input', () => {
-      expect(sha256Hex('hello')).toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824')
+      expect(sha256Hex('hello')).toBe(
+        '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+      )
     })
 
     it('returns correct hex for empty string', () => {
-      expect(sha256Hex('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+      expect(sha256Hex('')).toBe(
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      )
     })
 
     it('returns correct hex for unicode input', () => {
-      expect(sha256Hex('你好世界')).toBe('beca6335b20ff57ccc47403ef4d9e0b8fccb4442b3151c2e7d50050673d43172')
+      expect(sha256Hex('你好世界')).toBe(
+        'beca6335b20ff57ccc47403ef4d9e0b8fccb4442b3151c2e7d50050673d43172',
+      )
     })
 
     it('returns correct hex for binary-like Uint8Array input', () => {
-      const buf = new Uint8Array([0x00, 0x01, 0x02, 0xFF])
-      expect(sha256Hex(buf)).toBe('3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56')
+      const buf = new Uint8Array([0x00, 0x01, 0x02, 0xff])
+      expect(sha256Hex(buf)).toBe(
+        '3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56',
+      )
     })
 
     it('produces deterministic output', () => {
@@ -103,7 +112,9 @@ describe('hashing utilities', () => {
 
   describe('sha256B64()', () => {
     it('returns base64 string for known input', () => {
-      expect(sha256B64('hello')).toBe('LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=')
+      expect(sha256B64('hello')).toBe(
+        'LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=',
+      )
     })
 
     it('returns correct base64 for empty string', () => {
@@ -111,7 +122,9 @@ describe('hashing utilities', () => {
     })
 
     it('returns correct base64 for unicode input', () => {
-      expect(sha256B64('你好世界')).toBe('vspjNbIP9XzMR0A+9NnguPzLREKzFRwufVAFBnPUMXI=')
+      expect(sha256B64('你好世界')).toBe(
+        'vspjNbIP9XzMR0A+9NnguPzLREKzFRwufVAFBnPUMXI=',
+      )
     })
 
     it('produces deterministic output', () => {

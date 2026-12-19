@@ -12,9 +12,15 @@ describe('Bun file I/O capabilities', () => {
     const runtime = {
       file(path: string) {
         return {
-          async bytes() { return files.get(path) || new Uint8Array() },
-          async text() { return new TextDecoder().decode(files.get(path) || new Uint8Array()) },
-          async exists() { return files.has(path) || directories.has(path) },
+          async bytes() {
+            return files.get(path) || new Uint8Array()
+          },
+          async text() {
+            return new TextDecoder().decode(files.get(path) || new Uint8Array())
+          },
+          async exists() {
+            return files.has(path) || directories.has(path)
+          },
           async stat() {
             const isDirectory = directories.has(path)
             return {
@@ -32,11 +38,16 @@ describe('Bun file I/O capabilities', () => {
           writer() {
             return {
               write(data: string | Uint8Array | ArrayBuffer) {
-                const value = typeof data === 'string'
-                  ? new TextEncoder().encode(data)
-                  : data instanceof ArrayBuffer ? new Uint8Array(data) : data
+                const value =
+                  typeof data === 'string'
+                    ? new TextEncoder().encode(data)
+                    : data instanceof ArrayBuffer
+                      ? new Uint8Array(data)
+                      : data
                 const previous = files.get(path) || new Uint8Array()
-                const merged = new Uint8Array(previous.byteLength + value.byteLength)
+                const merged = new Uint8Array(
+                  previous.byteLength + value.byteLength,
+                )
                 merged.set(previous)
                 merged.set(value, previous.byteLength)
                 files.set(path, merged)
@@ -50,9 +61,14 @@ describe('Bun file I/O capabilities', () => {
         }
       },
       async write(path: string, data: any) {
-        const value = typeof data === 'string'
-          ? new TextEncoder().encode(data)
-          : data?.bytes ? await data.bytes() : data instanceof ArrayBuffer ? new Uint8Array(data) : data
+        const value =
+          typeof data === 'string'
+            ? new TextEncoder().encode(data)
+            : data?.bytes
+              ? await data.bytes()
+              : data instanceof ArrayBuffer
+                ? new Uint8Array(data)
+                : data
         files.set(path, new Uint8Array(value))
         return value.byteLength
       },

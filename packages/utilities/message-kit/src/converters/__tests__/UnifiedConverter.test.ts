@@ -96,15 +96,11 @@ describe('unifiedConverter', () => {
       platform: 'telegram',
       sender: { id: 'u', name: 'User' },
       chat: { id: 'c', type: 'group' },
-      content: [
-        { type: 'at', data: { userId: 'bob', userName: 'Bob' } },
-      ],
+      content: [{ type: 'at', data: { userId: 'bob', userName: 'Bob' } }],
       timestamp: 1,
     })
 
-    expect(result).toEqual([
-      { type: 'text', data: { text: '@Bob' } },
-    ])
+    expect(result).toEqual([{ type: 'text', data: { text: '@Bob' } }])
   })
 
   it('saves buffer to napcat temp dir when available', async () => {
@@ -117,18 +113,24 @@ describe('unifiedConverter', () => {
       platform: 'telegram',
       sender: { id: 'u', name: 'User' },
       chat: { id: 'c', type: 'group' },
-      content: [
-        { type: 'image', data: { file: bytes('img') } },
-      ],
+      content: [{ type: 'image', data: { file: bytes('img') } }],
       timestamp: 1,
     })
 
-    expect(fsMocks.mkdir).toHaveBeenCalledWith('/app/.config/QQ/NapCat/temp', { recursive: true })
-    expect(fsMocks.writeFile).toHaveBeenCalledWith(`/app/.config/QQ/NapCat/temp/${expectedName}`, expect.any(Uint8Array))
+    expect(fsMocks.mkdir).toHaveBeenCalledWith('/app/.config/QQ/NapCat/temp', {
+      recursive: true,
+    })
+    expect(fsMocks.writeFile).toHaveBeenCalledWith(
+      `/app/.config/QQ/NapCat/temp/${expectedName}`,
+      expect.any(Uint8Array),
+    )
     expect(result).toEqual([
       {
         type: 'image',
-        data: { file: `/app/.config/QQ/NapCat/temp/${expectedName}`, sub_type: 0 },
+        data: {
+          file: `/app/.config/QQ/NapCat/temp/${expectedName}`,
+          sub_type: 0,
+        },
       },
     ])
   })
@@ -148,8 +150,13 @@ describe('unifiedConverter', () => {
       timestamp: 1,
     })
 
-    expect(fsMocks.mkdir).toHaveBeenCalledWith('/data/temp', { recursive: true })
-    expect(fsMocks.writeFile).toHaveBeenCalledWith('/data/temp/doc.txt', expect.any(Uint8Array))
+    expect(fsMocks.mkdir).toHaveBeenCalledWith('/data/temp', {
+      recursive: true,
+    })
+    expect(fsMocks.writeFile).toHaveBeenCalledWith(
+      '/data/temp/doc.txt',
+      expect.any(Uint8Array),
+    )
     expect(result).toEqual([
       { type: 'file', data: { file: '/data/temp/doc.txt', name: 'doc.txt' } },
     ])
@@ -185,7 +192,9 @@ describe('unifiedConverter', () => {
       platform: 'telegram',
       sender: { id: 'u', name: 'User' },
       chat: { id: 'c', type: 'group' },
-      content: [{ type: 'video', data: { file: bytes('vid'), isSpoiler: true } }], // isSpoiler ignored for video?
+      content: [
+        { type: 'video', data: { file: bytes('vid'), isSpoiler: true } },
+      ], // isSpoiler ignored for video?
       timestamp: 1,
     })
     expect(videoRes[0].type).toBe('video')
@@ -226,7 +235,9 @@ describe('unifiedConverter', () => {
       platform: 'telegram',
       sender: { id: 'u', name: 'User' },
       chat: { id: 'c', type: 'group' },
-      content: [{ type: 'image', data: { url: 'http://img', isSpoiler: true } }],
+      content: [
+        { type: 'image', data: { url: 'http://img', isSpoiler: true } },
+      ],
       timestamp: 1,
     })
     expect(result[0].data.sub_type).toBe(7) // 7 = spoiler in NapCat logic? Reference implementation says yes.
@@ -246,6 +257,8 @@ describe('unifiedConverter', () => {
       timestamp: 1,
     })
 
-    expect(result[0].data.file).toEqual(expect.stringMatching(/^\/app\/\.config\/QQ\/temp_napgram_share\//))
+    expect(result[0].data.file).toEqual(
+      expect.stringMatching(/^\/app\/\.config\/QQ\/temp_napgram_share\//),
+    )
   })
 })

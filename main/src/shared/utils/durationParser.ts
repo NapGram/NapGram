@@ -28,8 +28,7 @@ export class DurationParser {
   }
 
   static format(seconds: number): string {
-    if (seconds === 0)
-      return '0秒'
+    if (seconds === 0) return '0秒'
 
     const days = Math.floor(seconds / 86400)
     const hours = Math.floor((seconds % 86400) / 3600)
@@ -37,14 +36,10 @@ export class DurationParser {
     const secs = seconds % 60
 
     const parts: string[] = []
-    if (days > 0)
-      parts.push(`${days}天`)
-    if (hours > 0)
-      parts.push(`${hours}小时`)
-    if (minutes > 0)
-      parts.push(`${minutes}分钟`)
-    if (secs > 0)
-      parts.push(`${secs}秒`)
+    if (days > 0) parts.push(`${days}天`)
+    if (hours > 0) parts.push(`${hours}小时`)
+    if (minutes > 0) parts.push(`${minutes}分钟`)
+    if (secs > 0) parts.push(`${secs}秒`)
 
     return parts.join('')
   }

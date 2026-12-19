@@ -1,5 +1,5 @@
 export class TTLCache<K, V> {
-  private readonly cache = new Map<K, { value: V, expiresAt: number }>()
+  private readonly cache = new Map<K, { value: V; expiresAt: number }>()
 
   constructor(private readonly defaultTtl = 60_000) {}
 
@@ -9,8 +9,7 @@ export class TTLCache<K, V> {
 
   get(key: K): V | undefined {
     const entry = this.cache.get(key)
-    if (!entry)
-      return undefined
+    if (!entry) return undefined
     if (entry.expiresAt < Date.now()) {
       this.cache.delete(key)
       return undefined

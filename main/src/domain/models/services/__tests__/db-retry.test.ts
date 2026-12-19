@@ -15,10 +15,20 @@ const mockLog = {
 
 describe('isTransientDbError', () => {
   it('returns true for known transient fragments', () => {
-    expect(isTransientDbError(new Error('terminating connection due to administrator command'))).toBe(true)
-    expect(isTransientDbError(new Error('server closed the connection unexpectedly'))).toBe(true)
+    expect(
+      isTransientDbError(
+        new Error('terminating connection due to administrator command'),
+      ),
+    ).toBe(true)
+    expect(
+      isTransientDbError(
+        new Error('server closed the connection unexpectedly'),
+      ),
+    ).toBe(true)
     expect(isTransientDbError(new Error('Connection terminated'))).toBe(true)
-    expect(isTransientDbError(new Error('Connection terminated unexpectedly'))).toBe(true)
+    expect(
+      isTransientDbError(new Error('Connection terminated unexpectedly')),
+    ).toBe(true)
     expect(isTransientDbError(new Error('ECONNRESET'))).toBe(true)
     expect(isTransientDbError(new Error('57P01'))).toBe(true)
     expect(isTransientDbError(new Error('57P02'))).toBe(true)
@@ -27,7 +37,9 @@ describe('isTransientDbError', () => {
 
   it('returns false for non-transient errors', () => {
     expect(isTransientDbError(new Error('syntax error'))).toBe(false)
-    expect(isTransientDbError(new Error('unique constraint violation'))).toBe(false)
+    expect(isTransientDbError(new Error('unique constraint violation'))).toBe(
+      false,
+    )
   })
 
   it('handles non-Error values', () => {
@@ -59,13 +71,17 @@ describe('withDbRetry', () => {
 
   it('throws non-transient errors immediately', async () => {
     const action = mock().mockRejectedValue(new Error('syntax error'))
-    await expect(withDbRetry(action, 'test-fail', mockLog)).rejects.toThrow('syntax error')
+    await expect(withDbRetry(action, 'test-fail', mockLog)).rejects.toThrow(
+      'syntax error',
+    )
     expect(action).toHaveBeenCalledTimes(1)
   })
 
   it('throws after max attempts exhausted', async () => {
     const action = mock().mockRejectedValue(new Error('ECONNRESET'))
-    await expect(withDbRetry(action, 'test-exhaust', mockLog, 2)).rejects.toThrow('ECONNRESET')
+    await expect(
+      withDbRetry(action, 'test-exhaust', mockLog, 2),
+    ).rejects.toThrow('ECONNRESET')
     expect(action).toHaveBeenCalledTimes(2)
   })
 })

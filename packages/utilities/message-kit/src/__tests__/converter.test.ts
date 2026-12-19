@@ -2,7 +2,10 @@ import type { UnifiedMessage } from '../converter.js'
 import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { MessageConverter } from '../converter.js'
 
-const bytes = (value: string | number[]) => typeof value === 'string' ? new TextEncoder().encode(value) : new Uint8Array(value)
+const bytes = (value: string | number[]) =>
+  typeof value === 'string'
+    ? new TextEncoder().encode(value)
+    : new Uint8Array(value)
 const fsMocks = (() => ({
   existsSync: mock(),
   mkdir: mock().mockResolvedValue(undefined),
@@ -50,7 +53,9 @@ mock.module('@napgram/runtime-kit', () => ({
     exists: fsMocks.existsSync,
     mkdir: fsMocks.mkdir,
     write: fsMocks.writeFile,
-    readBytes: mock(async (filePath: string) => await fsMocks.readFile(filePath)),
+    readBytes: mock(
+      async (filePath: string) => await fsMocks.readFile(filePath),
+    ),
   },
 }))
 
@@ -139,7 +144,11 @@ describe('messageConverter', () => {
 
     const result = converter.fromTelegram(tgMsg)
 
-    expect(result.content.map(item => item.type)).toEqual(['text', 'image', 'reply'])
+    expect(result.content.map((item) => item.type)).toEqual([
+      'text',
+      'image',
+      'reply',
+    ])
     expect(result.content[1].data.file).toBe(tgMsg.media)
     expect(result.content[2].data.messageId).toBe('9')
     expect(result.sender.id).toBe('1')
@@ -309,7 +318,7 @@ describe('messageConverter', () => {
 
     const result = converter.fromTelegram(tgMsg, replied as any)
 
-    expect(result.content.map(item => item.type)).toEqual(['text', 'reply'])
+    expect(result.content.map((item) => item.type)).toEqual(['text', 'reply'])
     expect(result.content[1].data.messageId).toBe('9')
     expect(result.content[1].data.senderName).toBe('Bob')
   })
@@ -325,13 +334,17 @@ describe('messageConverter', () => {
 
   it('converts unified message to Telegram payload', () => {
     const converter = new MessageConverter()
-    const payload = converter.toTelegram(buildUnified([
-      { type: 'text', data: { text: 'Hello' } },
-      { type: 'image', data: { url: 'https://example.com/a.jpg' } },
-    ]))
+    const payload = converter.toTelegram(
+      buildUnified([
+        { type: 'text', data: { text: 'Hello' } },
+        { type: 'image', data: { url: 'https://example.com/a.jpg' } },
+      ]),
+    )
 
     expect(payload.message).toBe('Hello')
-    expect(payload.media).toEqual([{ type: 'image', data: { url: 'https://example.com/a.jpg' } }])
+    expect(payload.media).toEqual([
+      { type: 'image', data: { url: 'https://example.com/a.jpg' } },
+    ])
   })
 
   it('adds fallback text when sticker media needs instance', async () => {
@@ -385,12 +398,20 @@ describe('messageConverter', () => {
     })
 
     const expectedName = `image-${Date.now()}-${Math.random().toString(16).slice(2)}.png`
-    expect(fsMocks.mkdir).toHaveBeenCalledWith('/app/.config/QQ/NapCat/temp', { recursive: true })
-    expect(fsMocks.writeFile).toHaveBeenCalledWith(`/app/.config/QQ/NapCat/temp/${expectedName}`, pngBuffer)
+    expect(fsMocks.mkdir).toHaveBeenCalledWith('/app/.config/QQ/NapCat/temp', {
+      recursive: true,
+    })
+    expect(fsMocks.writeFile).toHaveBeenCalledWith(
+      `/app/.config/QQ/NapCat/temp/${expectedName}`,
+      pngBuffer,
+    )
     expect(result).toEqual([
       {
         type: 'image',
-        data: { file: `/app/.config/QQ/NapCat/temp/${expectedName}`, sub_type: 0 },
+        data: {
+          file: `/app/.config/QQ/NapCat/temp/${expectedName}`,
+          sub_type: 0,
+        },
       },
     ])
   })
@@ -418,8 +439,13 @@ describe('messageConverter', () => {
     })
 
     const expectedName = `audio-${Date.now()}-${Math.random().toString(16).slice(2)}.ogg`
-    expect(fsMocks.mkdir).toHaveBeenCalledWith('/data/temp', { recursive: true })
-    expect(fsMocks.writeFile).toHaveBeenCalledWith(`/data/temp/${expectedName}`, expect.any(Uint8Array))
+    expect(fsMocks.mkdir).toHaveBeenCalledWith('/data/temp', {
+      recursive: true,
+    })
+    expect(fsMocks.writeFile).toHaveBeenCalledWith(
+      `/data/temp/${expectedName}`,
+      expect.any(Uint8Array),
+    )
     expect(result).toEqual([
       {
         type: 'record',
@@ -437,15 +463,20 @@ describe('messageConverter', () => {
     spyOn(Date, 'now').mockReturnValue(1700000000000)
     spyOn(Math, 'random').mockReturnValue(0.4)
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'audio',
-        data: { file: bytes('audio') },
-      },
-    ]))
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'audio',
+          data: { file: bytes('audio') },
+        },
+      ]),
+    )
 
     const expectedName = `audio-${Date.now()}-${Math.random().toString(16).slice(2)}.ogg`
-    expect(fsMocks.writeFile).toHaveBeenCalledWith(`/data/temp/${expectedName}`, expect.any(Uint8Array))
+    expect(fsMocks.writeFile).toHaveBeenCalledWith(
+      `/data/temp/${expectedName}`,
+      expect.any(Uint8Array),
+    )
     expect(result).toEqual([
       {
         type: 'record',
@@ -461,15 +492,17 @@ describe('messageConverter', () => {
     fileTypeMock.fileTypeFromBuffer.mockResolvedValue({ ext: 'webp' })
     nativeImageMocks.png.mockResolvedValue(bytes('png'))
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: { type: 'sticker' },
-          isSticker: true,
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: { type: 'sticker' },
+            isSticker: true,
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(downloadMedia).toHaveBeenCalled()
     expect(result[0].type).toBe('image')
@@ -477,34 +510,42 @@ describe('messageConverter', () => {
 
   it('handles empty sticker download buffer', async () => {
     const converter = new MessageConverter()
-    converter.setInstance({ tgBot: { downloadMedia: mock().mockResolvedValue(new Uint8Array(0)) } } as any)
+    converter.setInstance({
+      tgBot: { downloadMedia: mock().mockResolvedValue(new Uint8Array(0)) },
+    } as any)
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: { type: 'sticker' },
-          isSticker: true,
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: { type: 'sticker' },
+            isSticker: true,
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(result).toEqual([{ type: 'text', data: { text: '[贴纸下载为空]' } }])
   })
 
   it('handles sticker download failure', async () => {
     const converter = new MessageConverter()
-    converter.setInstance({ tgBot: { downloadMedia: mock().mockRejectedValue(new Error('fail')) } } as any)
+    converter.setInstance({
+      tgBot: { downloadMedia: mock().mockRejectedValue(new Error('fail')) },
+    } as any)
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: { type: 'sticker' },
-          isSticker: true,
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: { type: 'sticker' },
+            isSticker: true,
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(result).toEqual([{ type: 'text', data: { text: '[贴纸下载失败]' } }])
   })
@@ -515,14 +556,16 @@ describe('messageConverter', () => {
     spyOn(Date, 'now').mockReturnValue(1700000000000)
     spyOn(Math, 'random').mockReturnValue(0.2)
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: bytes([0x01, 0x02]),
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: bytes([0x01, 0x02]),
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(result[0].data.file.endsWith('.jpg')).toBe(true)
   })
@@ -534,15 +577,17 @@ describe('messageConverter', () => {
     const converter = new MessageConverter()
     fileTypeMock.fileTypeFromBuffer.mockResolvedValue({ ext: 'jpg' })
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: bytes([0x01, 0x02]),
-          mimeType,
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: bytes([0x01, 0x02]),
+            mimeType,
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(result[0].data.file.endsWith(ext)).toBe(true)
   })
@@ -551,14 +596,16 @@ describe('messageConverter', () => {
     const converter = new MessageConverter()
     fileTypeMock.fileTypeFromBuffer.mockResolvedValue({ ext: 'gif' })
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: bytes([0x01, 0x02]),
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: bytes([0x01, 0x02]),
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(result[0].data.file.endsWith('.gif')).toBe(true)
   })
@@ -570,15 +617,17 @@ describe('messageConverter', () => {
     spyOn(Date, 'now').mockReturnValue(1700000000000)
     spyOn(Math, 'random').mockReturnValue(0.3)
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: bytes([0x1F, 0x8B, 0x08]),
-          isSticker: true,
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: bytes([0x1f, 0x8b, 0x08]),
+            isSticker: true,
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(convertMocks.tgs2gif).toHaveBeenCalled()
     expect(fsMocks.readFile).toHaveBeenCalledWith('/tmp/sticker.gif')
@@ -589,17 +638,21 @@ describe('messageConverter', () => {
     const converter = new MessageConverter()
     convertMocks.tgs2gif.mockRejectedValue(new Error('boom'))
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: bytes([0x1F, 0x8B, 0x08]),
-          isSticker: true,
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: bytes([0x1f, 0x8b, 0x08]),
+            isSticker: true,
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
-    expect(result).toEqual([{ type: 'text', data: { text: '[动画贴纸转换失败]' } }])
+    expect(result).toEqual([
+      { type: 'text', data: { text: '[动画贴纸转换失败]' } },
+    ])
   })
 
   it('falls back to text when sticker conversion fails', async () => {
@@ -608,15 +661,17 @@ describe('messageConverter', () => {
       throw new Error('bad')
     })
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'image',
-        data: {
-          file: bytes([0x01, 0x02]),
-          isSticker: true,
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'image',
+          data: {
+            file: bytes([0x01, 0x02]),
+            isSticker: true,
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(result).toEqual([{ type: 'text', data: { text: '[贴纸]' } }])
   })
@@ -624,14 +679,16 @@ describe('messageConverter', () => {
   it('converts video buffers to napcat segments', async () => {
     const converter = new MessageConverter()
 
-    const result = await converter.toNapCat(buildUnified([
-      {
-        type: 'video',
-        data: {
-          file: bytes('video'),
+    const result = await converter.toNapCat(
+      buildUnified([
+        {
+          type: 'video',
+          data: {
+            file: bytes('video'),
+          },
         },
-      },
-    ]))
+      ]),
+    )
 
     expect(result[0].type).toBe('video')
     expect(result[0].data.file.endsWith('.mp4')).toBe(true)
@@ -658,8 +715,13 @@ describe('messageConverter', () => {
       timestamp: 1,
     })
 
-    expect(fsMocks.mkdir).toHaveBeenCalledWith('/app/.config/QQ/NapCat/temp', { recursive: true })
-    expect(fsMocks.writeFile).toHaveBeenCalledWith('/app/.config/QQ/NapCat/temp/note.txt', buffer)
+    expect(fsMocks.mkdir).toHaveBeenCalledWith('/app/.config/QQ/NapCat/temp', {
+      recursive: true,
+    })
+    expect(fsMocks.writeFile).toHaveBeenCalledWith(
+      '/app/.config/QQ/NapCat/temp/note.txt',
+      buffer,
+    )
     expect(result).toEqual([
       {
         type: 'file',
@@ -744,7 +806,10 @@ describe('messageConverter', () => {
       type: 'text',
       data: { text: '[位置]Loc\nAddr\nhttps://maps.google.com/?q=1,2' },
     })
-    expect(result[2]).toEqual({ type: 'dice', data: { result: 1, emoji: '🎲' } })
+    expect(result[2]).toEqual({
+      type: 'dice',
+      data: { result: 1, emoji: '🎲' },
+    })
     expect(result[3]).toEqual({ type: 'at', data: { qq: '123' } })
     expect(result[4]).toEqual({ type: 'reply', data: { id: '9' } })
   })

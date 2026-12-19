@@ -18,14 +18,22 @@ describe('commandArgsParser', () => {
     })
 
     it('parses QQ number and action', () => {
-      const result = CommandArgsParser.parseUserAction(['12345678', 'off'], {} as any, false)
+      const result = CommandArgsParser.parseUserAction(
+        ['12345678', 'off'],
+        {} as any,
+        false,
+      )
 
       expect(result.uin).toBe('12345678')
       expect(result.action).toBe('off')
     })
 
     it('parses action in reverse order', () => {
-      const result = CommandArgsParser.parseUserAction(['on', '12345678'], {} as any, false)
+      const result = CommandArgsParser.parseUserAction(
+        ['on', '12345678'],
+        {} as any,
+        false,
+      )
 
       expect(result.uin).toBe('12345678')
       expect(result.action).toBe('on')
@@ -50,8 +58,16 @@ describe('commandArgsParser', () => {
     })
 
     it('supports Chinese on/off', () => {
-      const result1 = CommandArgsParser.parseUserAction(['开'], {} as any, false)
-      const result2 = CommandArgsParser.parseUserAction(['关'], {} as any, false)
+      const result1 = CommandArgsParser.parseUserAction(
+        ['开'],
+        {} as any,
+        false,
+      )
+      const result2 = CommandArgsParser.parseUserAction(
+        ['关'],
+        {} as any,
+        false,
+      )
 
       expect(result1.action).toBe('on')
       expect(result2.action).toBe('off')
@@ -60,14 +76,22 @@ describe('commandArgsParser', () => {
 
   describe('parseUserContent', () => {
     it('parses content without QQ number', () => {
-      const result = CommandArgsParser.parseUserContent(['hello', 'world'], {} as any, false)
+      const result = CommandArgsParser.parseUserContent(
+        ['hello', 'world'],
+        {} as any,
+        false,
+      )
 
       expect(result.uin).toBeNull()
       expect(result.content).toBe('hello world')
     })
 
     it('parses QQ number and content', () => {
-      const result = CommandArgsParser.parseUserContent(['12345678', 'new', 'title'], {} as any, false)
+      const result = CommandArgsParser.parseUserContent(
+        ['12345678', 'new', 'title'],
+        {} as any,
+        false,
+      )
 
       expect(result.uin).toBe('12345678')
       expect(result.content).toBe('new title')
@@ -78,7 +102,11 @@ describe('commandArgsParser', () => {
         raw: { replyToMessage: { id: 1, senderId: '87654321', sender: {} } },
       })
 
-      const result = CommandArgsParser.parseUserContent(['my', 'content'], msg, true)
+      const result = CommandArgsParser.parseUserContent(
+        ['my', 'content'],
+        msg,
+        true,
+      )
 
       expect(result.uin).toBe('87654321')
       expect(result.content).toBe('my content')
@@ -90,7 +118,11 @@ describe('commandArgsParser', () => {
         // No senderId in reply data, and no raw.replyToMessage
       })
 
-      const result = CommandArgsParser.parseUserContent(['some', 'content'], msg, true)
+      const result = CommandArgsParser.parseUserContent(
+        ['some', 'content'],
+        msg,
+        true,
+      )
 
       expect(result.uin).toBeNull()
       expect(result.content).toBe('some content')
@@ -105,29 +137,49 @@ describe('commandArgsParser', () => {
 
   describe('parseLikeArgs', () => {
     it('parses QQ number and times', () => {
-      const result = CommandArgsParser.parseLikeArgs(['12345678', '5'], {} as any, false)
+      const result = CommandArgsParser.parseLikeArgs(
+        ['12345678', '5'],
+        {} as any,
+        false,
+      )
 
       expect(result.uin).toBe('12345678')
       expect(result.times).toBe(5)
     })
 
     it('parses times and QQ number in reverse order', () => {
-      const result = CommandArgsParser.parseLikeArgs(['8', '87654321'], {} as any, false)
+      const result = CommandArgsParser.parseLikeArgs(
+        ['8', '87654321'],
+        {} as any,
+        false,
+      )
 
       expect(result.uin).toBe('87654321')
       expect(result.times).toBe(8)
     })
 
     it('defaults to 1 time when not specified', () => {
-      const result = CommandArgsParser.parseLikeArgs(['12345678'], {} as any, false)
+      const result = CommandArgsParser.parseLikeArgs(
+        ['12345678'],
+        {} as any,
+        false,
+      )
 
       expect(result.uin).toBe('12345678')
       expect(result.times).toBe(1)
     })
 
     it('clamps times to valid range', () => {
-      const result1 = CommandArgsParser.parseLikeArgs(['12345678', '0'], {} as any, false)
-      const result2 = CommandArgsParser.parseLikeArgs(['12345678', '15'], {} as any, false)
+      const result1 = CommandArgsParser.parseLikeArgs(
+        ['12345678', '0'],
+        {} as any,
+        false,
+      )
+      const result2 = CommandArgsParser.parseLikeArgs(
+        ['12345678', '15'],
+        {} as any,
+        false,
+      )
 
       expect(result1.times).toBe(1) // invalid, defaults to 1
       expect(result2.times).toBe(1) // out of range, ignored
@@ -192,9 +244,7 @@ describe('commandArgsParser', () => {
   describe('extractUinFromReply (via parseUserAction)', () => {
     it('extracts UIN from QQ reply content structure', () => {
       const msg: any = {
-        content: [
-          { type: 'reply', data: { senderId: '88888888' } },
-        ],
+        content: [{ type: 'reply', data: { senderId: '88888888' } }],
         metadata: {},
       }
 

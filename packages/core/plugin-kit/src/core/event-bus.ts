@@ -25,10 +25,10 @@ const logger = getLogger('EventBus')
  * 事件类型映射
  */
 interface EventMap {
-  'message': MessageEvent
+  message: MessageEvent
   'friend-request': FriendRequestEvent
   'group-request': GroupRequestEvent
-  'notice': NoticeEvent
+  notice: NoticeEvent
   'instance-status': InstanceStatusEvent
   'plugin-reload': PluginReloadEvent
   'message-created': any
@@ -113,7 +113,9 @@ export class EventBus {
     }
     this.subscriptions.get(eventType)!.add(subscription)
 
-    logger.debug(`Subscription added: ${eventType} (${subscriptionId}) ${pluginId ? `[${pluginId}]` : ''}`)
+    logger.debug(
+      `Subscription added: ${eventType} (${subscriptionId}) ${pluginId ? `[${pluginId}]` : ''}`,
+    )
 
     return {
       unsubscribe: subscription.unsubscribe,
@@ -155,8 +157,7 @@ export class EventBus {
    */
   private unsubscribe(eventType: string, subscriptionId: string): void {
     const subs = this.subscriptions.get(eventType)
-    if (!subs)
-      return
+    if (!subs) return
 
     for (const sub of subs) {
       if (sub.id === subscriptionId) {
@@ -248,8 +249,7 @@ export class EventBus {
     try {
       await handler(event)
       this.stats.handled++
-    }
-    catch (error) {
+    } catch (error) {
       this.stats.errors++
 
       const context = pluginId ? `[${pluginId}]` : ''

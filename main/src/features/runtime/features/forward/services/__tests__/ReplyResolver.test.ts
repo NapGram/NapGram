@@ -33,7 +33,11 @@ describe('replyResolver', () => {
   it('returns undefined when QQ message has no reply content', async () => {
     const mapper = { findTgMsgId: mock() }
     const resolver = new ReplyResolver(mapper as any)
-    const result = await resolver.resolveQQReply(createMessage(), 1, BigInt(456))
+    const result = await resolver.resolveQQReply(
+      createMessage(),
+      1,
+      BigInt(456),
+    )
     expect(result).toBeUndefined()
     expect(mapper.findTgMsgId).not.toHaveBeenCalled()
   })
@@ -44,7 +48,12 @@ describe('replyResolver', () => {
     const msg = createMessage()
     msg.content.push({ type: 'reply', data: { messageId: '88' } } as any)
     const result = await resolver.resolveQQReply(msg, 1, BigInt(456))
-    expect(mapper.findTgMsgId).toHaveBeenCalledWith(1, BigInt(456), '88', 'group')
+    expect(mapper.findTgMsgId).toHaveBeenCalledWith(
+      1,
+      BigInt(456),
+      '88',
+      'group',
+    )
     expect(result as any).toBe(99)
   })
 
@@ -54,7 +63,12 @@ describe('replyResolver', () => {
     const msg = createMessage()
     msg.content.push({ type: 'reply', data: { messageId: '77' } } as any)
     const result = await resolver.resolveQQReply(msg, 1, BigInt(456))
-    expect(mapper.findTgMsgId).toHaveBeenCalledWith(1, BigInt(456), '77', 'group')
+    expect(mapper.findTgMsgId).toHaveBeenCalledWith(
+      1,
+      BigInt(456),
+      '77',
+      'group',
+    )
     expect(result).toBeUndefined()
     expect(debugMock).not.toHaveBeenCalled()
   })
@@ -80,8 +94,16 @@ describe('replyResolver', () => {
       }),
     }
     const resolver = new ReplyResolver(mapper as any)
-    const result = await resolver.resolveTGReply({ replyToMessage: { id: 555 } }, 1, BigInt(222))
-    expect(mapper.findQqSource).toHaveBeenCalledWith(1, BigInt(222), BigInt(555))
+    const result = await resolver.resolveTGReply(
+      { replyToMessage: { id: 555 } },
+      1,
+      BigInt(222),
+    )
+    expect(mapper.findQqSource).toHaveBeenCalledWith(
+      1,
+      BigInt(222),
+      BigInt(555),
+    )
     expect(result).toEqual({
       seq: 7,
       rand: BigInt(8),
@@ -96,8 +118,16 @@ describe('replyResolver', () => {
   it('returns undefined when findQqSource returns null', async () => {
     const mapper = { findQqSource: mock().mockResolvedValue(null) }
     const resolver = new ReplyResolver(mapper as any)
-    const result = await resolver.resolveTGReply({ replyToMessage: { id: 555 } }, 1, BigInt(222))
-    expect(mapper.findQqSource).toHaveBeenCalledWith(1, BigInt(222), BigInt(555))
+    const result = await resolver.resolveTGReply(
+      { replyToMessage: { id: 555 } },
+      1,
+      BigInt(222),
+    )
+    expect(mapper.findQqSource).toHaveBeenCalledWith(
+      1,
+      BigInt(222),
+      BigInt(555),
+    )
     expect(result).toBeUndefined()
   })
 })

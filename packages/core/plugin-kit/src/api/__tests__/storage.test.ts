@@ -1,4 +1,12 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+} from 'bun:test'
 import { bunRuntime } from '../../internal/path.js'
 
 const fileIOMocks = (() => ({
@@ -26,7 +34,7 @@ mock.module('@napgram/logger-kit', () => ({
 
 let createPluginStorage: typeof import('../storage.js').createPluginStorage
 beforeAll(async () => {
-  ({ createPluginStorage } = await import('../storage.js'))
+  ;({ createPluginStorage } = await import('../storage.js'))
 })
 
 describe('plugin storage', () => {
@@ -38,10 +46,8 @@ describe('plugin storage', () => {
   })
 
   afterEach(() => {
-    if (originalDataDir === undefined)
-      delete bunRuntime.env.DATA_DIR
-    else
-      bunRuntime.env.DATA_DIR = originalDataDir
+    if (originalDataDir === undefined) delete bunRuntime.env.DATA_DIR
+    else bunRuntime.env.DATA_DIR = originalDataDir
   })
 
   it('sets and gets data with sanitized paths', async () => {
@@ -51,7 +57,10 @@ describe('plugin storage', () => {
 
     await storage.set('key@1', { ok: true })
 
-    expect(fileIOMocks.mkdir).toHaveBeenCalledWith('/data/plugins-data/plugin-1', { recursive: true })
+    expect(fileIOMocks.mkdir).toHaveBeenCalledWith(
+      '/data/plugins-data/plugin-1',
+      { recursive: true },
+    )
     expect(fileIOMocks.write).toHaveBeenCalledWith(
       '/data/plugins-data/plugin-1/key-1.json',
       JSON.stringify({ ok: true }, null, 2),
@@ -61,7 +70,9 @@ describe('plugin storage', () => {
     const value = await storage.get('key@1')
 
     expect(value).toEqual({ ok: true })
-    expect(fileIOMocks.readText).toHaveBeenCalledWith('/data/plugins-data/plugin-1/key-1.json')
+    expect(fileIOMocks.readText).toHaveBeenCalledWith(
+      '/data/plugins-data/plugin-1/key-1.json',
+    )
   })
 
   it('returns null for missing keys', async () => {
@@ -108,7 +119,9 @@ describe('plugin storage', () => {
 
     fileIOMocks.unlink.mockResolvedValueOnce(undefined)
     await storage.delete('a')
-    expect(fileIOMocks.unlink).toHaveBeenCalledWith('/data/plugins-data/plugin-1/a.json')
+    expect(fileIOMocks.unlink).toHaveBeenCalledWith(
+      '/data/plugins-data/plugin-1/a.json',
+    )
   })
 
   it('logs and throws on delete errors', async () => {

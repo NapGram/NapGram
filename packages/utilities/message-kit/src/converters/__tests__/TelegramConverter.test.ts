@@ -16,7 +16,12 @@ mock.module('@napgram/logger-kit', () => ({
   getLogger: mock(() => ({ debug: mock(), info: mock() })),
 }))
 
-function createEntity(type: 'mention' | 'text_mention', offset: number, length: number, params?: any) {
+function createEntity(
+  type: 'mention' | 'text_mention',
+  offset: number,
+  length: number,
+  params?: any,
+) {
   return {
     offset,
     length,
@@ -250,7 +255,9 @@ describe('telegramConverter', () => {
       date: new Date(),
     }
     const res = converter.fromTelegram(msg)
-    expect(res.content).toEqual([{ type: 'text', data: { text: 'Just plain text' } }])
+    expect(res.content).toEqual([
+      { type: 'text', data: { text: 'Just plain text' } },
+    ])
   })
 
   it('sorts entities by offset', () => {

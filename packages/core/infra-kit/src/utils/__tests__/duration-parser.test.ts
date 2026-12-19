@@ -70,19 +70,20 @@ describe('durationParser', () => {
       const originalMatch = String.prototype.match
       let callCount = 0
 
-      const matchSpy = spyOn(String.prototype, 'match').mockImplementation(function (this: string, regex: any) {
-        callCount++
-        if (callCount === 1 && this.trim() === '1x') {
-          // First call: return a fake match that passes validation
-          return ['1x', '1', 'x'] as any
-        }
-        return originalMatch.call(this, regex)
-      })
+      const matchSpy = spyOn(String.prototype, 'match').mockImplementation(
+        function (this: string, regex: any) {
+          callCount++
+          if (callCount === 1 && this.trim() === '1x') {
+            // First call: return a fake match that passes validation
+            return ['1x', '1', 'x'] as any
+          }
+          return originalMatch.call(this, regex)
+        },
+      )
 
       try {
         expect(() => DurationParser.parse('1x')).toThrow('未知的时间单位: x')
-      }
-      finally {
+      } finally {
         matchSpy.mockRestore()
       }
     })
@@ -159,10 +160,14 @@ describe('durationParser', () => {
     })
 
     it('should handle default and max duration constants', () => {
-      const formattedDefault = DurationParser.format(DurationParser.DEFAULT_BAN_DURATION)
+      const formattedDefault = DurationParser.format(
+        DurationParser.DEFAULT_BAN_DURATION,
+      )
       expect(formattedDefault).toBe('30分钟')
 
-      const formattedMax = DurationParser.format(DurationParser.MAX_BAN_DURATION)
+      const formattedMax = DurationParser.format(
+        DurationParser.MAX_BAN_DURATION,
+      )
       expect(formattedMax).toBe('30天')
     })
   })

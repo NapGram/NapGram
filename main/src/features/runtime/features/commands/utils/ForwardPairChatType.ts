@@ -42,8 +42,11 @@ const CHAT_TYPE_ALIASES: Record<string, QqChatType> = {
 
 function isMissingPersonalModeColumn(error: unknown): boolean {
   const message = String((error as any)?.message || error)
-  return /qqChatType|qqDisplayName|tgProvisionedByUserSessionId|autoCreated/i.test(message)
-    && /does not exist|不存在|no such column/i.test(message)
+  return (
+    /qqChatType|qqDisplayName|tgProvisionedByUserSessionId|autoCreated/i.test(
+      message,
+    ) && /does not exist|不存在|no such column/i.test(message)
+  )
 }
 
 function bigintOrNull(value: unknown): bigint | null {
@@ -73,12 +76,17 @@ function normalizeRawPair(row: any): TypedForwardPair {
     commandPolicy: row.commandPolicy ?? null,
     qqChatType: normalizeQqChatType(row.qqChatType),
     qqDisplayName: row.qqDisplayName ?? null,
-    tgProvisionedByUserSessionId: numberOrNull(row.tgProvisionedByUserSessionId),
+    tgProvisionedByUserSessionId: numberOrNull(
+      row.tgProvisionedByUserSessionId,
+    ),
     autoCreated: Boolean(row.autoCreated ?? false),
   }
 }
 
-function attachChatType(pair: ForwardPairRecord, chatType: QqChatType): TypedForwardPair {
+function attachChatType(
+  pair: ForwardPairRecord,
+  chatType: QqChatType,
+): TypedForwardPair {
   const typed = pair as TypedForwardPair
   typed.qqChatType = chatType
   return typed
@@ -89,7 +97,9 @@ async function executeRows<T = any>(query: any): Promise<T[]> {
   return ((res as any)?.rows ?? []) as T[]
 }
 
-async function selectPairById(pairId: number): Promise<TypedForwardPair | undefined> {
+async function selectPairById(
+  pairId: number,
+): Promise<TypedForwardPair | undefined> {
   const rows = await executeRows(sql`
     SELECT
       "id",
@@ -153,52 +163,77 @@ async function selectPairByQQ(
   return rows[0] ? normalizeRawPair(rows[0]) : undefined
 }
 
-function findLoadedPairById(forwardMap: ForwardMap, pairId: number): ForwardPairRecord | undefined {
-  const all = typeof (forwardMap as any).getAll === 'function' ? (forwardMap as any).getAll() : []
-  return Array.isArray(all) ? all.find((pair: ForwardPairRecord) => pair.id === pairId) : undefined
+function findLoadedPairById(
+  forwardMap: ForwardMap,
+  pairId: number,
+): ForwardPairRecord | undefined {
+  const all =
+    typeof (forwardMap as any).getAll === 'function'
+      ? (forwardMap as any).getAll()
+      : []
+  return Array.isArray(all)
+    ? all.find((pair: ForwardPairRecord) => pair.id === pairId)
+    : undefined
 }
 
 export function normalizeQqChatType(value: unknown): QqChatType {
   if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase().replace(/[\s_-]/g, '')
+    const normalized = value
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_-]/g, '')
     return CHAT_TYPE_ALIASES[normalized] ?? 'group'
   }
   return 'group'
 }
 
 export function parseQqChatType(value: unknown): QqChatType | undefined {
-  if (typeof value !== 'string')
-    return undefined
-  const normalized = value.trim().toLowerCase().replace(/[\s_-]/g, '')
+  if (typeof value !== 'string') return undefined
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, '')
   return CHAT_TYPE_ALIASES[normalized]
 }
 
 export function qqChatTypeFromMessage(msg: UnifiedMessage): QqChatType {
-  return msg.chat.type === 'private' ? 'private' : msg.chat.type === 'channel' ? 'channel' : 'group'
+  return msg.chat.type === 'private'
+    ? 'private'
+    : msg.chat.type === 'channel'
+      ? 'channel'
+      : 'group'
 }
 
-export function qqChatTypeToMessageChatType(chatType: QqChatType): 'private' | 'group' | 'channel' {
-  return chatType === 'private' ? 'private' : chatType === 'channel' ? 'channel' : 'group'
+export function qqChatTypeToMessageChatType(
+  chatType: QqChatType,
+): 'private' | 'group' | 'channel' {
+  return chatType === 'private'
+    ? 'private'
+    : chatType === 'channel'
+      ? 'channel'
+      : 'group'
 }
 
 export function formatQqChatTypeLabel(chatType: QqChatType): string {
-  return chatType === 'private' ? 'QQ 好友' : chatType === 'channel' ? 'QQ 频道' : 'QQ 群'
+  return chatType === 'private'
+    ? 'QQ 好友'
+    : chatType === 'channel'
+      ? 'QQ 频道'
+      : 'QQ 群'
 }
 
-export async function getForwardPairChatType(pair: ForwardPairRecord | undefined | null): Promise<QqChatType> {
-  if (!pair)
-    return 'group'
+export async function getForwardPairChatType(
+  pair: ForwardPairRecord | undefined | null,
+): Promise<QqChatType> {
+  if (!pair) return 'group'
 
   const existing = (pair as any).qqChatType
-  if (existing)
-    return normalizeQqChatType(existing)
+  if (existing) return normalizeQqChatType(existing)
 
   try {
     const typed = await selectPairById(pair.id)
-    if (typed)
-      return attachChatType(pair, typed.qqChatType).qqChatType
-  }
-  catch (error) {
+    if (typed) return attachChatType(pair, typed.qqChatType).qqChatType
+  } catch (error) {
     if (!isMissingPersonalModeColumn(error))
       logger.debug(error, `Failed to read qqChatType for pair ${pair.id}`)
   }
@@ -213,8 +248,7 @@ export async function findPairByTGWithChatType(
   allowFallback: boolean,
 ): Promise<TypedForwardPair | undefined> {
   const pair = forwardMap.findByTG(tgChatId, tgThreadId, allowFallback)
-  if (!pair)
-    return undefined
+  if (!pair) return undefined
 
   const chatType = await getForwardPairChatType(pair)
   return attachChatType(pair, chatType)
@@ -230,16 +264,16 @@ export async function findPairByQQWithChatType(
     const rawPair = await selectPairByQQ(instanceId, qqRoomId, chatType)
     if (rawPair) {
       const loadedPair = findLoadedPairById(forwardMap, rawPair.id)
-      return loadedPair ? attachChatType(loadedPair, rawPair.qqChatType) : rawPair
+      return loadedPair
+        ? attachChatType(loadedPair, rawPair.qqChatType)
+        : rawPair
     }
-  }
-  catch (error) {
+  } catch (error) {
     if (!isMissingPersonalModeColumn(error))
       logger.debug(error, `Failed to find ${chatType} pair by QQ ${qqRoomId}`)
   }
 
-  if (chatType !== 'group')
-    return undefined
+  if (chatType !== 'group') return undefined
 
   const fallback = forwardMap.findByQQ(qqRoomId)
   return fallback ? attachChatType(fallback, 'group') : undefined
@@ -255,8 +289,18 @@ export async function addForwardPairWithChatType(
   metadata: ForwardPairMetadata = {},
 ): Promise<TypedForwardPair> {
   const normalizedThreadId = tgThreadId ?? null
-  const existingByTG = await findPairByTGWithChatType(forwardMap, tgChatId, tgThreadId, false)
-  const existingByQQ = await findPairByQQWithChatType(forwardMap, instanceId, qqRoomId, chatType)
+  const existingByTG = await findPairByTGWithChatType(
+    forwardMap,
+    tgChatId,
+    tgThreadId,
+    false,
+  )
+  const existingByQQ = await findPairByQQWithChatType(
+    forwardMap,
+    instanceId,
+    qqRoomId,
+    chatType,
+  )
 
   if (existingByTG && (!existingByQQ || existingByTG.id !== existingByQQ.id)) {
     return existingByTG
@@ -277,8 +321,7 @@ export async function addForwardPairWithChatType(
           "nicknameMode" = ${metadata.nicknameMode ?? existingByQQ.nicknameMode ?? null}
         WHERE "id" = ${existingByQQ.id}
       `)
-    }
-    else {
+    } else {
       await db.execute(sql`
         INSERT INTO "ForwardPair" (
           "qqRoomId",
@@ -310,12 +353,15 @@ export async function addForwardPairWithChatType(
     }
 
     await forwardMap.reload()
-    const rec = await findPairByTGWithChatType(forwardMap, tgChatId, tgThreadId, false)
-    if (!rec)
-      throw new Error('绑定失败：操作未生效，请重试')
+    const rec = await findPairByTGWithChatType(
+      forwardMap,
+      tgChatId,
+      tgThreadId,
+      false,
+    )
+    if (!rec) throw new Error('绑定失败：操作未生效，请重试')
     return rec
-  }
-  catch (error) {
+  } catch (error) {
     if (isMissingPersonalModeColumn(error)) {
       if (chatType === 'group') {
         const rec = await forwardMap.add(qqRoomId, tgChatId, tgThreadId)
@@ -327,7 +373,10 @@ export async function addForwardPairWithChatType(
   }
 }
 
-export async function removeForwardPairById(forwardMap: ForwardMap, pairId: number): Promise<boolean> {
+export async function removeForwardPairById(
+  forwardMap: ForwardMap,
+  pairId: number,
+): Promise<boolean> {
   const res = await db.execute(sql`
     DELETE FROM "ForwardPair"
     WHERE "id" = ${pairId}

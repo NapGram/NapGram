@@ -3,7 +3,10 @@ export interface InstanceFeatureBinderOptions<TInstance, TFeature> {
   getFeature: (instance: TInstance) => TFeature | undefined
   setFeature: (instance: TInstance, feature: TFeature | undefined) => void
   createFeature: (instance: TInstance) => TFeature | Promise<TFeature>
-  destroyFeature?: (feature: TFeature, instance: TInstance) => void | Promise<void>
+  destroyFeature?: (
+    feature: TFeature,
+    instance: TInstance,
+  ) => void | Promise<void>
 }
 
 export function createInstanceFeatureBinder<TInstance, TFeature>(
@@ -13,7 +16,7 @@ export function createInstanceFeatureBinder<TInstance, TFeature>(
     shouldAttach: options.shouldAttach,
     attach: async (instance: TInstance) => {
       const existing = options.getFeature(instance)
-      const feature = existing ?? await options.createFeature(instance)
+      const feature = existing ?? (await options.createFeature(instance))
       options.setFeature(instance, feature)
       return true
     },
@@ -23,8 +26,7 @@ export function createInstanceFeatureBinder<TInstance, TFeature>(
         if (feature && options.destroyFeature) {
           await options.destroyFeature(feature, instance)
         }
-      }
-      finally {
+      } finally {
         options.setFeature(instance, undefined)
       }
     },

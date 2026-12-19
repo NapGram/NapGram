@@ -1,4 +1,12 @@
-import { beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 
 const loggerInstance = {
   debug: mock(),
@@ -14,7 +22,7 @@ mock.module('@napgram/logger-kit', () => ({
 
 let EventBus: typeof import('../event-bus.js').EventBus
 beforeAll(async () => {
-  ({ EventBus } = await import('../event-bus.js'))
+  ;({ EventBus } = await import('../event-bus.js'))
 })
 
 describe('eventBus', () => {

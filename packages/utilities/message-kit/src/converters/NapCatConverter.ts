@@ -15,8 +15,12 @@ export class NapCatConverter extends BaseConverter {
    * 从 NapCat 消息转换为统一格式
    */
   fromNapCat(napCatMsg: any): UnifiedMessage {
-    this.logger.debug(`[Forward][QQ->TG] Converting from NapCat: ${napCatMsg.message_id}`)
-    this.logger.debug(`Converting NapCat message segments:\n${JSON.stringify(napCatMsg.message, null, 2)}`)
+    this.logger.debug(
+      `[Forward][QQ->TG] Converting from NapCat: ${napCatMsg.message_id}`,
+    )
+    this.logger.debug(
+      `Converting NapCat message segments:\n${JSON.stringify(napCatMsg.message, null, 2)}`,
+    )
 
     const content: MessageContent[] = []
 
@@ -24,12 +28,10 @@ export class NapCatConverter extends BaseConverter {
     if (napCatMsg.message) {
       for (const segment of napCatMsg.message) {
         const converted = this.convertNapCatSegment(segment, napCatMsg)
-        if (!converted)
-          continue
+        if (!converted) continue
         if (Array.isArray(converted)) {
           content.push(...converted)
-        }
-        else {
+        } else {
           content.push(converted)
         }
       }
@@ -38,7 +40,10 @@ export class NapCatConverter extends BaseConverter {
     // 提取发送者名称：优先使用群名片，如果为空则使用昵称
     const senderCard = napCatMsg.sender?.card?.trim()
     const senderNickname = napCatMsg.sender?.nickname?.trim()
-    const senderName = (senderCard && senderCard.length > 0) ? senderCard : (senderNickname || 'Unknown')
+    const senderName =
+      senderCard && senderCard.length > 0
+        ? senderCard
+        : senderNickname || 'Unknown'
 
     return {
       id: String(napCatMsg.message_id),
@@ -63,8 +68,13 @@ export class NapCatConverter extends BaseConverter {
     }
   }
 
-  private convertNapCatSegment(segment: any, rawMsg?: any): MessageContent | MessageContent[] | null {
-    this.logger.debug(`Converting segment:\n${JSON.stringify(segment, null, 2)}`)
+  private convertNapCatSegment(
+    segment: any,
+    rawMsg?: any,
+  ): MessageContent | MessageContent[] | null {
+    this.logger.debug(
+      `Converting segment:\n${JSON.stringify(segment, null, 2)}`,
+    )
     const data: any = segment?.data || {}
     const type = (segment?.type || '') as string
     const rawMessage: string | undefined = rawMsg?.raw_message
@@ -83,7 +93,7 @@ export class NapCatConverter extends BaseConverter {
       case 'markdown':
         return this.textConverter.convertMarkdown(data, segment)
 
-        // Media types
+      // Media types
       case 'image':
         return this.mediaConverter.convertImage(data)
 
@@ -102,7 +112,7 @@ export class NapCatConverter extends BaseConverter {
       case 'mface':
         return this.mediaConverter.convertSticker(data)
 
-        // Interaction types
+      // Interaction types
       case 'at':
         return this.interactionConverter.convertAt(data)
 
@@ -121,13 +131,16 @@ export class NapCatConverter extends BaseConverter {
       case 'reply':
         return this.interactionConverter.convertReply(data)
 
-        // Complex types
+      // Complex types
       case 'json': {
         const converted = this.jsonCardConverter.convertJsonCard(data)
         if (converted) {
           return converted
         }
-        const fallback = typeof data.data === 'string' ? data.data : JSON.stringify(segment.data)
+        const fallback =
+          typeof data.data === 'string'
+            ? data.data
+            : JSON.stringify(segment.data)
         return {
           type: 'text',
           data: {
@@ -156,10 +169,8 @@ export class NapCatConverter extends BaseConverter {
   }
 
   private truncateText(text: string, maxLength = 500): string {
-    if (!text)
-      return ''
-    if (text.length <= maxLength)
-      return text
+    if (!text) return ''
+    if (text.length <= maxLength) return text
     return `${text.slice(0, maxLength - 3)}...`
   }
 }

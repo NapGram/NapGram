@@ -1,9 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { bunEnv } from '../shared/utils/runtime.js'
 
-const bunProcess = (globalThis as typeof globalThis & {
-  process: { on: (event: string, handler: (...args: any[]) => void) => unknown }
-}).process
+const bunProcess = (
+  globalThis as typeof globalThis & {
+    process: {
+      on: (event: string, handler: (...args: any[]) => void) => unknown
+    }
+  }
+).process
 
 const loggerMocks = (() => ({
   info: mock(),
@@ -23,15 +35,30 @@ const dbKitMocks = (() => ({
 }))()
 
 const envKitMocks = (() => ({
-  normalizeUserIdentity: (value: unknown) => String(value ?? '').trim().replace(/^(?:tg|qq):u:/i, ''),
-  isConfiguredIdentity: (value: unknown) => value !== undefined && value !== null && String(value).trim() !== '',
+  normalizeUserIdentity: (value: unknown) =>
+    String(value ?? '')
+      .trim()
+      .replace(/^(?:tg|qq):u:/i, ''),
+  isConfiguredIdentity: (value: unknown) =>
+    value !== undefined && value !== null && String(value).trim() !== '',
   matchesUserIdentity: (userId: string, identity: unknown) => {
-    const normalize = (value: unknown) => String(value ?? '').trim().replace(/^(?:tg|qq):u:/i, '')
-    return String(userId ?? '') !== '' && normalize(userId) === normalize(identity)
+    const normalize = (value: unknown) =>
+      String(value ?? '')
+        .trim()
+        .replace(/^(?:tg|qq):u:/i, '')
+    return (
+      String(userId ?? '') !== '' && normalize(userId) === normalize(identity)
+    )
   },
   matchesAnyIdentity: (userId: string, identities: unknown[]) => {
-    const normalize = (value: unknown) => String(value ?? '').trim().replace(/^(?:tg|qq):u:/i, '')
-    return String(userId ?? '') !== '' && identities.some(identity => normalize(userId) === normalize(identity))
+    const normalize = (value: unknown) =>
+      String(value ?? '')
+        .trim()
+        .replace(/^(?:tg|qq):u:/i, '')
+    return (
+      String(userId ?? '') !== '' &&
+      identities.some((identity) => normalize(userId) === normalize(identity))
+    )
   },
   getSystemOwners: () => ({
     qq: undefined,
@@ -133,14 +160,16 @@ function createInstance(id: number) {
   return {
     id,
     commandsFeature,
-    reloadCommands: mock().mockImplementation(() => commandsFeature.reloadCommands()),
+    reloadCommands: mock().mockImplementation(() =>
+      commandsFeature.reloadCommands(),
+    ),
     stop: mock().mockResolvedValue(undefined),
   }
 }
 
 async function flushTasks() {
   await Promise.resolve()
-  await new Promise(resolve => setTimeout(resolve, 0))
+  await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 describe('main startup flow', () => {
@@ -155,13 +184,19 @@ describe('main startup flow', () => {
     bunEnv.NAPGRAM_DISABLE_AUTO_MAIN = '1'
     delete bunEnv.SHOW_FULL_TOKEN
 
-    spyOn(bunProcess, 'on').mockImplementation(((event: string, handler: (...args: any[]) => void) => {
+    spyOn(bunProcess, 'on').mockImplementation(((
+      event: string,
+      handler: (...args: any[]) => void,
+    ) => {
       listeners.set(String(event), handler)
       return bunProcess
     }) as any)
-    spyOn(globalThis, 'setInterval').mockImplementation(() => ({
-      unref: mock(),
-    }) as any)
+    spyOn(globalThis, 'setInterval').mockImplementation(
+      () =>
+        ({
+          unref: mock(),
+        }) as any,
+    )
 
     dbKitMocks.db.query.instance.findMany.mockResolvedValue([])
     pluginRuntimeMocks.start.mockResolvedValue(undefined)
@@ -182,7 +217,10 @@ describe('main startup flow', () => {
   it('starts all instances successfully without exiting', async () => {
     const instanceA = createInstance(1)
     const instanceB = createInstance(2)
-    dbKitMocks.db.query.instance.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }])
+    dbKitMocks.db.query.instance.findMany.mockResolvedValue([
+      { id: 1 },
+      { id: 2 },
+    ])
     instanceMocks.start
       .mockResolvedValueOnce(instanceA)
       .mockResolvedValueOnce(instanceB)
@@ -220,17 +258,23 @@ describe('main startup flow', () => {
     sigint?.()
 
     // Process multiple ticks to resolve shutdown promises
-    await new Promise(resolve => setImmediate(resolve))
+    await new Promise((resolve) => setImmediate(resolve))
 
     // Trigger SIGTERM (should early return)
     sigterm?.()
 
-    expect(loggerMocks.info).toHaveBeenCalledWith(expect.objectContaining({ reason: 'SIGINT' }), 'Shutting down NapGram')
+    expect(loggerMocks.info).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'SIGINT' }),
+      'Shutting down NapGram',
+    )
   })
 
   it('keeps the app running when some instances fail to start', async () => {
     const instance = createInstance(1)
-    dbKitMocks.db.query.instance.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }])
+    dbKitMocks.db.query.instance.findMany.mockResolvedValue([
+      { id: 1 },
+      { id: 2 },
+    ])
     instanceMocks.start
       .mockResolvedValueOnce(instance)
       .mockRejectedValueOnce(new Error('instance-2 failed'))
@@ -259,7 +303,9 @@ describe('main startup flow', () => {
     instanceMocks.start.mockRejectedValue(new Error('all failed'))
 
     const { main } = await import('../index')
-    await expect(main()).rejects.toThrow('NapGram shutdown failed with exit code 1')
+    await expect(main()).rejects.toThrow(
+      'NapGram shutdown failed with exit code 1',
+    )
   })
 
   it('handles SIGTERM with ordered shutdown of running instances', async () => {
@@ -291,13 +337,20 @@ describe('main startup flow', () => {
     await main()
 
     expect(bunEnv.ADMIN_TOKEN).toBe('generated-admin-token')
-    expect(loggerMocks.info).toHaveBeenCalledWith(expect.stringContaining('ADMIN_TOKEN auto-generated for this session'))
+    expect(loggerMocks.info).toHaveBeenCalledWith(
+      expect.stringContaining('ADMIN_TOKEN auto-generated for this session'),
+    )
   })
 
   it('handles error objects with string message', async () => {
     const { handleFatalStartupError } = await import('../index')
-    await expect(handleFatalStartupError({ message: 'some error message' })).rejects.toThrow('some error message')
-    expect(loggerMocks.error).toHaveBeenCalledWith(expect.objectContaining({ error: { message: 'some error message' } }), 'Fatal startup error')
+    await expect(
+      handleFatalStartupError({ message: 'some error message' }),
+    ).rejects.toThrow('some error message')
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { message: 'some error message' } }),
+      'Fatal startup error',
+    )
   })
 })
 
@@ -313,7 +366,9 @@ describe('initInfra', () => {
 
     expect(filter(new Error('ConnectionError: 连接超时'))).toBe(false)
     expect(filter(new TypeError('Normal error'))).toBe(true)
-    expect(loggerKitMocks.telemetry.event).toHaveBeenCalledWith('app.boot', { stage: 'infrastructure' })
+    expect(loggerKitMocks.telemetry.event).toHaveBeenCalledWith('app.boot', {
+      stage: 'infrastructure',
+    })
   })
 })
 
@@ -328,15 +383,19 @@ describe('handleFatalStartupError directly', () => {
 
   it('handles fatal startup errors', async () => {
     const { handleFatalStartupError } = await import('../bootstrap')
-    await expect(handleFatalStartupError(new Error('fatal error'))).rejects.toThrow('fatal error')
+    await expect(
+      handleFatalStartupError(new Error('fatal error')),
+    ).rejects.toThrow('fatal error')
 
-    expect(loggerMocks.error).toHaveBeenCalledWith(expect.objectContaining({ error: expect.any(Error) }), 'Fatal startup error')
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.any(Error) }),
+      'Fatal startup error',
+    )
     expect(interfaceMocks.stopServer).toHaveBeenCalled()
     expect(pluginRuntimeMocks.stop).toHaveBeenCalled()
     expect(loggerKitMocks.telemetry.flush).toHaveBeenCalledWith(3_000)
     expect(loggerKitMocks.telemetry.shutdown).toHaveBeenCalledWith(3_000)
   })
-
 })
 
 describe('bootstrap remaining paths', () => {
@@ -349,17 +408,22 @@ describe('bootstrap remaining paths', () => {
     return {
       id,
       commandsFeature,
-      reloadCommands: mock().mockImplementation(() => commandsFeature.reloadCommands()),
+      reloadCommands: mock().mockImplementation(() =>
+        commandsFeature.reloadCommands(),
+      ),
       stop: mock().mockResolvedValue(undefined),
     }
   }
 
   async function flushTasks() {
     await Promise.resolve()
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await new Promise((resolve) => setTimeout(resolve, 0))
   }
 
-  const runMain = async () => { const mod = await import('../index'); return await mod.main() }
+  const runMain = async () => {
+    const mod = await import('../index')
+    return await mod.main()
+  }
 
   beforeEach(() => {
     mock.restore()
@@ -370,13 +434,19 @@ describe('bootstrap remaining paths', () => {
     bunEnv.NAPGRAM_DISABLE_AUTO_MAIN = '1'
     delete bunEnv.SHOW_FULL_TOKEN
 
-    spyOn(bunProcess, 'on').mockImplementation(((event: string, handler: (...args: any[]) => void) => {
+    spyOn(bunProcess, 'on').mockImplementation(((
+      event: string,
+      handler: (...args: any[]) => void,
+    ) => {
       listeners.set(String(event), handler)
       return bunProcess
     }) as any)
-    spyOn(globalThis, 'setInterval').mockImplementation(() => ({
-      unref: mock(),
-    }) as any)
+    spyOn(globalThis, 'setInterval').mockImplementation(
+      () =>
+        ({
+          unref: mock(),
+        }) as any,
+    )
 
     dbKitMocks.db.query.instance.findMany.mockResolvedValue([])
     pluginRuntimeMocks.start.mockResolvedValue(undefined)
@@ -405,12 +475,18 @@ describe('bootstrap remaining paths', () => {
     errorEvent.message = 'sync boom text'
     globalThis.dispatchEvent(errorEvent)
 
-    expect(loggerMocks.error).toHaveBeenCalledWith(expect.anything(), 'UnhandledRejection: ')
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      expect.anything(),
+      'UnhandledRejection: ',
+    )
     expect(loggerKitMocks.telemetry.captureException).toHaveBeenCalledWith(
       expect.anything(),
       { type: 'unhandledRejection' },
     )
-    expect(loggerMocks.error).toHaveBeenCalledWith('sync boom text', 'UncaughtException: ')
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      'sync boom text',
+      'UncaughtException: ',
+    )
     expect(loggerKitMocks.telemetry.captureException).toHaveBeenCalledWith(
       'sync boom text',
       { type: 'uncaughtException' },
@@ -426,14 +502,17 @@ describe('bootstrap remaining paths', () => {
     await runMain()
 
     expect(pluginRuntimeMocks.setInstanceResolvers).toHaveBeenCalled()
-    const [getById, getAll] = pluginRuntimeMocks.setInstanceResolvers.mock.calls[0]
+    const [getById, getAll] =
+      pluginRuntimeMocks.setInstanceResolvers.mock.calls[0]
     expect(getById(1)).toBe(instanceA)
     expect(getAll()).toEqual([])
   })
 
   it('warns when post-startup command reload fails', async () => {
     const instanceA = createInstance(1)
-    instanceA.commandsFeature.reloadCommands.mockRejectedValue(new Error('reload boom'))
+    instanceA.commandsFeature.reloadCommands.mockRejectedValue(
+      new Error('reload boom'),
+    )
     dbKitMocks.db.query.instance.findMany.mockResolvedValue([{ id: 1 }])
     instanceMocks.start.mockResolvedValueOnce(instanceA)
 
@@ -452,7 +531,9 @@ describe('bootstrap remaining paths', () => {
     expect(interfaceMocks.configureRuntimeBridge).toHaveBeenCalled()
     const options = interfaceMocks.configureRuntimeBridge.mock.calls[0][1]
 
-    ;(pluginRuntimeMocks as any).getLastReport = mock(() => ({ plugins: ['p1'] }))
+    ;(pluginRuntimeMocks as any).getLastReport = mock(() => ({
+      plugins: ['p1'],
+    }))
     expect(options.getRuntimeReport()).toEqual({ plugins: ['p1'] })
 
     delete (pluginRuntimeMocks as any).getLastReport
@@ -466,20 +547,31 @@ describe('bootstrap remaining paths', () => {
     instanceMocks.start.mockResolvedValueOnce(instanceA)
     interfaceMocks.stopServer.mockRejectedValueOnce(new Error('server boom'))
     pluginRuntimeMocks.stop.mockRejectedValueOnce(new Error('runtime boom'))
-    loggerKitMocks.telemetry.flush.mockRejectedValueOnce(new Error('telemetry boom'))
+    loggerKitMocks.telemetry.flush.mockRejectedValueOnce(
+      new Error('telemetry boom'),
+    )
 
     await runMain()
 
     listeners.get('SIGTERM')()
     await flushTasks()
 
-    expect(loggerMocks.error).toHaveBeenCalledWith({ error: expect.anything() }, 'Failed to stop web server')
-    expect(loggerMocks.error).toHaveBeenCalledWith({ error: expect.anything() }, 'Failed to stop plugin runtime')
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      { error: expect.anything() },
+      'Failed to stop web server',
+    )
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      { error: expect.anything() },
+      'Failed to stop plugin runtime',
+    )
     expect(loggerMocks.error).toHaveBeenCalledWith(
       { error: expect.anything(), instanceId: 1 },
       'Failed to stop instance',
     )
-    expect(loggerMocks.error).toHaveBeenCalledWith({ error: expect.anything() }, 'Failed to shut down telemetry')
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      { error: expect.anything() },
+      'Failed to shut down telemetry',
+    )
   })
 
   it('logs the masked proxy and admin token variants', async () => {
@@ -490,12 +582,17 @@ describe('bootstrap remaining paths', () => {
     try {
       // no instances are configured in this test, so main shuts down(1) after logging
       await expect(runMain()).rejects.toThrow('exit code 1')
-      expect(loggerMocks.info).toHaveBeenCalledWith(expect.stringContaining('PROXY: '))
-      const tokenLine = loggerMocks.info.mock.calls.map((c: any[]) => String(c[0])).find(t => t.startsWith('ADMIN_TOKEN:'))
+      expect(loggerMocks.info).toHaveBeenCalledWith(
+        expect.stringContaining('PROXY: '),
+      )
+      const tokenLine = loggerMocks.info.mock.calls
+        .map((c: any[]) => String(c[0]))
+        .find((t) => t.startsWith('ADMIN_TOKEN:'))
       expect(tokenLine).toContain('*'.repeat(32))
-      expect(tokenLine?.endsWith('aaaaaaaa (use this to login to /login)')).toBe(true)
-    }
-    finally {
+      expect(
+        tokenLine?.endsWith('aaaaaaaa (use this to login to /login)'),
+      ).toBe(true)
+    } finally {
       delete bunEnv.PROXY_URL
       envKitMocks.env.ADMIN_TOKEN = originalToken
     }
@@ -513,11 +610,16 @@ describe('bootstrap remaining paths', () => {
     try {
       // environment logging happens before instance startup; no instances -> shutdown(1)
       await expect(runMain()).rejects.toThrow('exit code 1')
-      expect(loggerMocks.info).toHaveBeenCalledWith('PROXY: http://10.0.0.9:7890')
-      expect(loggerMocks.info).toHaveBeenCalledWith('ADMIN_TOKEN (FULL): admin-token')
-      expect(loggerMocks.info).toHaveBeenCalledWith('Login URL: http://localhost:8080/login')
-    }
-    finally {
+      expect(loggerMocks.info).toHaveBeenCalledWith(
+        'PROXY: http://10.0.0.9:7890',
+      )
+      expect(loggerMocks.info).toHaveBeenCalledWith(
+        'ADMIN_TOKEN (FULL): admin-token',
+      )
+      expect(loggerMocks.info).toHaveBeenCalledWith(
+        'Login URL: http://localhost:8080/login',
+      )
+    } finally {
       envKitMocks.env.PROXY_IP = ''
       envKitMocks.env.PROXY_PORT = ''
       envKitMocks.env.ADMIN_TOKEN = originalFullToken

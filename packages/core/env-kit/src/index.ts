@@ -7,7 +7,4 @@ export {
   matchesUserIdentity,
   normalizeUserIdentity,
 } from './admin-identity.js'
-export type {
-  AdminIdentityValue,
-  SystemOwners,
-} from './admin-identity.js'
+export type { AdminIdentityValue, SystemOwners } from './admin-identity.js'

@@ -7,7 +7,10 @@ import { getLogger } from '@napgram/logger-kit'
 
 const logger = getLogger('WebAPI')
 
-type WebRouteRegistrar = (register: (app: any) => void, pluginId?: string) => void
+type WebRouteRegistrar = (
+  register: (app: any) => void,
+  pluginId?: string,
+) => void
 
 export class WebAPIImpl implements WebAPI {
   constructor(private readonly registrar?: WebRouteRegistrar) {}

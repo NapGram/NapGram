@@ -26,9 +26,12 @@ describe('eventPublisher', () => {
 
     await EventPublisher.publishMessageCreated(1, { text: 'hi' })
 
-    expect(spy).toHaveBeenCalledWith('message-created', expect.objectContaining({
-      instanceId: 1,
-      message: { text: 'hi' },
-    }))
+    expect(spy).toHaveBeenCalledWith(
+      'message-created',
+      expect.objectContaining({
+        instanceId: 1,
+        message: { text: 'hi' },
+      }),
+    )
   })
 })

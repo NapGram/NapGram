@@ -2,7 +2,10 @@ import type { MessageEvent } from '@naplink/naplink'
 import type { NapLink } from '@naplink/naplink'
 import type { LoggerLike } from './deps.js'
 import type { RecallEvent } from './message.js'
-import type { ConnectionLostEvent, ConnectionRestoredEvent } from './interface.js'
+import type {
+  ConnectionLostEvent,
+  ConnectionRestoredEvent,
+} from './interface.js'
 import { getQQClientDependencies } from './deps.js'
 import { normalizeMediaIds } from './napcatReceipt.js'
 
@@ -42,16 +45,34 @@ export function setupNapCatEvents(deps: NapCatEventBridgeDeps): void {
   })
 
   client.on('connection:lost', (data: any) => {
-    const timestamp = typeof data?.timestamp === 'number' ? data.timestamp : Date.now()
-    const attempts = typeof data?.attempts === 'number' ? data.attempts : undefined
-    const reason = typeof data?.reason === 'string' && data.reason ? data.reason : attempts ? 'Reconnect attempts exceeded (' + attempts + ')' : 'Connection lost'
-    emit('connection:lost', { timestamp, reason, attempts, delayMs: data?.delayMs, code: data?.code } satisfies ConnectionLostEvent)
+    const timestamp =
+      typeof data?.timestamp === 'number' ? data.timestamp : Date.now()
+    const attempts =
+      typeof data?.attempts === 'number' ? data.attempts : undefined
+    const reason =
+      typeof data?.reason === 'string' && data.reason
+        ? data.reason
+        : attempts
+          ? 'Reconnect attempts exceeded (' + attempts + ')'
+          : 'Connection lost'
+    emit('connection:lost', {
+      timestamp,
+      reason,
+      attempts,
+      delayMs: data?.delayMs,
+      code: data?.code,
+    } satisfies ConnectionLostEvent)
   })
 
   client.on('connection:restored', (data: any) => {
-    const timestamp = typeof data?.timestamp === 'number' ? data.timestamp : Date.now()
-    const attempts = typeof data?.attempts === 'number' ? data.attempts : undefined
-    emit('connection:restored', { timestamp, attempts } satisfies ConnectionRestoredEvent)
+    const timestamp =
+      typeof data?.timestamp === 'number' ? data.timestamp : Date.now()
+    const attempts =
+      typeof data?.attempts === 'number' ? data.attempts : undefined
+    emit('connection:restored', {
+      timestamp,
+      attempts,
+    } satisfies ConnectionRestoredEvent)
   })
 
   client.on('message', async (data: MessageEvent) => {
@@ -61,8 +82,7 @@ export function setupNapCatEvents(deps: NapCatEventBridgeDeps): void {
       await client.hydrateMessage(data.message)
       const unifiedMsg = messageConverter.fromNapCat(data)
       emit('message', unifiedMsg)
-    }
-    catch (err) {
+    } catch (err) {
       logger.error('Failed to handle message event:', err)
     }
   })
@@ -113,13 +133,21 @@ export function setupNapCatEvents(deps: NapCatEventBridgeDeps): void {
   client.on('notice.friend_del', emitFriendDecrease)
 
   const emitInputStatus = (data: any) => {
-    const chatType = data.group_id !== undefined && data.group_id !== null ? 'group' : 'private'
+    const chatType =
+      data.group_id !== undefined && data.group_id !== null
+        ? 'group'
+        : 'private'
     const chatId = String(chatType === 'group' ? data.group_id : data.user_id)
     emit('input.status', {
       chatId,
       chatType,
       userId: String(data.user_id ?? data.sender_id ?? ''),
-      typing: Boolean(data.status_text || data.status === 1 || data.typing === true || data.input_status === 1),
+      typing: Boolean(
+        data.status_text ||
+        data.status === 1 ||
+        data.typing === true ||
+        data.input_status === 1,
+      ),
       raw: data,
     })
   }
@@ -127,7 +155,12 @@ export function setupNapCatEvents(deps: NapCatEventBridgeDeps): void {
   client.on('notice.input_status', emitInputStatus)
 
   client.on('notice.notify.poke', (data: any) => {
-    emit('poke', String(data.group_id || data.user_id), String(data.user_id), String(data.target_id))
+    emit(
+      'poke',
+      String(data.group_id || data.user_id),
+      String(data.user_id),
+      String(data.target_id),
+    )
   })
 
   client.on('request.friend', (data: any) => {

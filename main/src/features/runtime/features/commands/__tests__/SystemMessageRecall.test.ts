@@ -14,7 +14,9 @@ function createFeature() {
   const feature: any = Object.create(CommandsFeature.prototype)
   feature.tgBot = {
     sendText: mock().mockResolvedValue({ id: 321 }),
-    getChat: mock().mockResolvedValue({ deleteMessages: mock().mockResolvedValue(undefined) }),
+    getChat: mock().mockResolvedValue({
+      deleteMessages: mock().mockResolvedValue(undefined),
+    }),
   }
   feature.qqClient = {
     recallMessage: mock().mockResolvedValue(undefined),
@@ -32,7 +34,10 @@ describe('system message auto recall', () => {
     const scheduleSpy = mock()
     feature.scheduleSystemMessageRecall = scheduleSpy
 
-    await feature.replyWorkModeMessage({ platform: 'telegram', chat: { id: '123' }, sender: {} } as any, 'prompt')
+    await feature.replyWorkModeMessage(
+      { platform: 'telegram', chat: { id: '123' }, sender: {} } as any,
+      'prompt',
+    )
 
     expect(feature.tgBot.sendText).toHaveBeenCalled()
     expect(scheduleSpy).toHaveBeenCalledWith('telegram', '123', 321)
@@ -44,7 +49,10 @@ describe('system message auto recall', () => {
     feature.scheduleSystemMessageRecall = scheduleSpy
     feature.commandContext.replyQQ.mockResolvedValue({ messageId: '555' })
 
-    await feature.replyWorkModeMessage({ platform: 'qq', chat: { id: 'room1' }, sender: {} } as any, 'prompt')
+    await feature.replyWorkModeMessage(
+      { platform: 'qq', chat: { id: 'room1' }, sender: {} } as any,
+      'prompt',
+    )
 
     expect(feature.commandContext.replyQQ).toHaveBeenCalled()
     expect(scheduleSpy).toHaveBeenCalledWith('qq', 'room1', '555')
@@ -55,7 +63,10 @@ describe('system message auto recall', () => {
     const scheduleSpy = mock()
     feature.scheduleSystemMessageRecall = scheduleSpy
 
-    await feature.replyWorkModeMessage({ platform: 'qq', chat: { id: 'room1' }, sender: {} } as any, 'prompt')
+    await feature.replyWorkModeMessage(
+      { platform: 'qq', chat: { id: 'room1' }, sender: {} } as any,
+      'prompt',
+    )
 
     expect(scheduleSpy).toHaveBeenCalledWith('qq', 'room1', '')
   })
@@ -66,7 +77,10 @@ describe('system message auto recall', () => {
     feature.scheduleSystemMessageRecall = scheduleSpy
     envMock.env.SYSTEM_MESSAGE_RECALL_SECONDS = 0
 
-    await feature.replyWorkModeMessage({ platform: 'telegram', chat: { id: '123' }, sender: {} } as any, 'prompt')
+    await feature.replyWorkModeMessage(
+      { platform: 'telegram', chat: { id: '123' }, sender: {} } as any,
+      'prompt',
+    )
 
     expect(scheduleSpy).toHaveBeenCalled()
 

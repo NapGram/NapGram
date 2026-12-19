@@ -6,7 +6,11 @@ const databaseUrl = Bun.env.DATABASE_URL
 if (!databaseUrl)
   throw new Error('DATABASE_URL environment variable is not set')
 
-await using client = new SQL(databaseUrl, { max: 1, idleTimeout: 0, maxLifetime: 0 })
+await using client = new SQL(databaseUrl, {
+  max: 1,
+  idleTimeout: 0,
+  maxLifetime: 0,
+})
 using connection = await client.reserve()
 // Keep the lock on the migration connection, including the journal read before its transaction.
 // Closing the client releases the session lock on both success and failure.

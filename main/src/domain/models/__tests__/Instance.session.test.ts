@@ -57,7 +57,9 @@ mock.module('@napgram/logger-kit', () => ({
 }))
 
 mock.module('../../../infrastructure/clients/qq', () => ({
-  qqClientFactory: { create: mock().mockResolvedValue({ login: mock(), on: mock() }) },
+  qqClientFactory: {
+    create: mock().mockResolvedValue({ login: mock(), on: mock() }),
+  },
 }))
 
 // Mock telegram with undefined sessionId
@@ -89,9 +91,9 @@ mock.module('@napgram/plugin-kit', () => ({
 describe('instance Session Coverage', () => {
   it('should default botSessionId to 0 when sessionId is undefined', async () => {
     // Setup mock return values via the global mock
-    (db.query.instance.findFirst as any).mockResolvedValue({ id: 1 } as any)
+    ;(db.query.instance.findFirst as any).mockResolvedValue({ id: 1 } as any)
 
-    const instance = await Instance.createNew('token') as Instance
+    const instance = (await Instance.createNew('token')) as Instance
 
     expect(instance.botSessionId).toBe(0)
   })

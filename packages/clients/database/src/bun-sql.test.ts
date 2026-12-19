@@ -8,7 +8,10 @@ describe('Drizzle Bun SQL adapter spike', () => {
   })
 
   test('constructs a Drizzle Bun SQL database without connecting', async () => {
-    const db = await createBunSqlDrizzle('postgresql://postgres:password@localhost:5432/napgram', schema)
+    const db = await createBunSqlDrizzle(
+      'postgresql://postgres:password@localhost:5432/napgram',
+      schema,
+    )
     expect(typeof db.select).toBe('function')
     expect(db.$client).toBeDefined()
   })

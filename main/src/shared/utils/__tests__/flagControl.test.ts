@@ -261,7 +261,7 @@ describe('flagControl — Property-Based Tests', () => {
   it('property 4: adding then removing a flag restores the original value', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.integer({ min: 0, max: 0x7FFFFFFF }),
+        fc.integer({ min: 0, max: 0x7fffffff }),
         fc.integer({ min: 0, max: 30 }),
         async (initialFlags, bitPosition) => {
           const bit = 1 << bitPosition

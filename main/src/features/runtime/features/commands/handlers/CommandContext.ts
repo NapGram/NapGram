@@ -1,12 +1,23 @@
 import type { MessageReceipt, UnifiedMessage } from '@napgram/message-kit'
-import type { ForwardMap, Instance, IQQClient, Telegram } from '../../../runtime-types.js'
+import type {
+  ForwardMap,
+  Instance,
+  IQQClient,
+  Telegram,
+} from '../../../runtime-types.js'
 import type { CommandAccessChecker } from '../services/CommandAccessChecker.js'
 import type { CommandRegistry } from '../services/CommandRegistry.js'
 import type { InteractiveStateManager } from '../services/InteractiveStateManager.js'
 import type { QqChatType } from '../utils/ForwardPairChatType.js'
 import { env } from '../../../capabilities/env.js'
 import { getLogger } from '../../../capabilities/logging.js'
-import { findPairByQQWithChatType, findPairByTGWithChatType, formatQqChatTypeLabel, qqChatTypeFromMessage, qqChatTypeToMessageChatType } from '../utils/ForwardPairChatType.js'
+import {
+  findPairByQQWithChatType,
+  findPairByTGWithChatType,
+  formatQqChatTypeLabel,
+  qqChatTypeFromMessage,
+  qqChatTypeToMessageChatType,
+} from '../utils/ForwardPairChatType.js'
 
 const logger = getLogger('CommandContext')
 
@@ -21,14 +32,25 @@ export class CommandContext {
     public readonly registry: CommandRegistry,
     public readonly permissionChecker: CommandAccessChecker,
     public readonly stateManager: InteractiveStateManager,
-    public readonly replyTG: (chatId: string | number, text: any, threadId?: bigint | number) => Promise<number | undefined>,
-    public readonly extractThreadId: (msg: UnifiedMessage, args: string[]) => bigint | undefined,
-  ) { }
+    public readonly replyTG: (
+      chatId: string | number,
+      text: any,
+      threadId?: bigint | number,
+    ) => Promise<number | undefined>,
+    public readonly extractThreadId: (
+      msg: UnifiedMessage,
+      args: string[],
+    ) => bigint | undefined,
+  ) {}
 
   /**
    * 回复到QQ
    */
-  async replyQQ(roomId: string, text: string, qqChatType: QqChatType = 'group'): Promise<MessageReceipt | undefined> {
+  async replyQQ(
+    roomId: string,
+    text: string,
+    qqChatType: QqChatType = 'group',
+  ): Promise<MessageReceipt | undefined> {
     try {
       const msg: UnifiedMessage = {
         id: `bot_reply_${Date.now()}`,
@@ -51,9 +73,11 @@ export class CommandContext {
       }
 
       return await this.qqClient.sendMessage(roomId, msg)
-    }
-    catch (error) {
-      logger.error(`Failed to reply to ${formatQqChatTypeLabel(qqChatType)} ${roomId}:`, error)
+    } catch (error) {
+      logger.error(
+        `Failed to reply to ${formatQqChatTypeLabel(qqChatType)} ${roomId}:`,
+        error,
+      )
       return undefined
     }
   }
@@ -81,7 +105,11 @@ export class CommandContext {
    * @param text 回复文本
    * @param commandName 命令名称（用于过滤），如 "help", "status"
    */
-  async replyBoth(msg: UnifiedMessage, text: string, commandName?: string): Promise<void> {
+  async replyBoth(
+    msg: UnifiedMessage,
+    text: string,
+    commandName?: string,
+  ): Promise<void> {
     const platform = msg.platform
     const forwardMap = this.instance.forwardPairs as ForwardMap
 
@@ -91,35 +119,48 @@ export class CommandContext {
       await this.replyTG(msg.chat.id, text, threadId)
 
       // 查找配对的 QQ 聊天
-      const pair = await findPairByTGWithChatType(forwardMap, msg.chat.id, threadId, !threadId)
+      const pair = await findPairByTGWithChatType(
+        forwardMap,
+        msg.chat.id,
+        threadId,
+        !threadId,
+      )
       if (pair && this.shouldReplyBothSides(pair)) {
         // 检查命令过滤
         if (commandName && !this.isCommandAllowed(pair, commandName)) {
-          logger.debug(`Command "${commandName}" filtered out by ${pair.commandReplyFilter} for pair ${pair.id}`)
+          logger.debug(
+            `Command "${commandName}" filtered out by ${pair.commandReplyFilter} for pair ${pair.id}`,
+          )
           return
         }
 
-        logger.debug(`Replying to paired ${formatQqChatTypeLabel(pair.qqChatType)}: ${pair.qqRoomId}`)
+        logger.debug(
+          `Replying to paired ${formatQqChatTypeLabel(pair.qqChatType)}: ${pair.qqRoomId}`,
+        )
         await this.replyQQ(String(pair.qqRoomId), text, pair.qqChatType)
-      }
-      else if (!pair) {
+      } else if (!pair) {
         logger.debug('No paired QQ chat found, reply to TG only')
-      }
-      else {
+      } else {
         logger.debug(`Command reply mode disabled for pair ${pair.id}`)
       }
-    }
-    else if (platform === 'qq') {
+    } else if (platform === 'qq') {
       // 来自 QQ，回复到 QQ
       const qqChatType = qqChatTypeFromMessage(msg)
       await this.replyQQ(msg.chat.id, text, qqChatType)
 
       // 查找配对的 TG 群
-      const pair = await findPairByQQWithChatType(forwardMap, this.instance.id, msg.chat.id, qqChatType)
+      const pair = await findPairByQQWithChatType(
+        forwardMap,
+        this.instance.id,
+        msg.chat.id,
+        qqChatType,
+      )
       if (pair && this.shouldReplyBothSides(pair)) {
         // 检查命令过滤
         if (commandName && !this.isCommandAllowed(pair, commandName)) {
-          logger.debug(`Command "${commandName}" filtered out by ${pair.commandReplyFilter} for pair ${pair.id}`)
+          logger.debug(
+            `Command "${commandName}" filtered out by ${pair.commandReplyFilter} for pair ${pair.id}`,
+          )
           return
         }
 
@@ -129,11 +170,9 @@ export class CommandContext {
           text,
           pair.tgThreadId || undefined,
         )
-      }
-      else if (!pair) {
+      } else if (!pair) {
         logger.debug('No paired TG chat found, reply to QQ only')
-      }
-      else {
+      } else {
         logger.debug(`Command reply mode disabled for pair ${pair.id}`)
       }
     }
@@ -154,19 +193,24 @@ export class CommandContext {
     }
 
     // 解析命令列表
-    const commands = list.split(',').map((cmd: string) => cmd.trim().toLowerCase())
+    const commands = list
+      .split(',')
+      .map((cmd: string) => cmd.trim().toLowerCase())
     const normalizedCommand = commandName.toLowerCase()
 
     if (filter === 'whitelist') {
       // 白名单模式：只有在列表中的命令才转发
       const allowed = commands.includes(normalizedCommand)
-      logger.debug(`Whitelist check for "${commandName}": ${allowed ? 'allowed' : 'denied'}`)
+      logger.debug(
+        `Whitelist check for "${commandName}": ${allowed ? 'allowed' : 'denied'}`,
+      )
       return allowed
-    }
-    else if (filter === 'blacklist') {
+    } else if (filter === 'blacklist') {
       // 黑名单模式：列表中的命令不转发
       const blocked = commands.includes(normalizedCommand)
-      logger.debug(`Blacklist check for "${commandName}": ${blocked ? 'denied' : 'allowed'}`)
+      logger.debug(
+        `Blacklist check for "${commandName}": ${blocked ? 'denied' : 'allowed'}`,
+      )
       return !blocked
     }
 

@@ -61,7 +61,9 @@ describe('pluginLoader', () => {
       }
 
       // Expect it to fail because the file doesn't exist, but it will go through importModule
-      await expect(loader.load(spec)).rejects.toThrow('Failed to load plugin abs-plugin')
+      await expect(loader.load(spec)).rejects.toThrow(
+        'Failed to load plugin abs-plugin',
+      )
     })
 
     it('should successfully load plugin via importModule (else path)', async () => {
@@ -72,7 +74,9 @@ describe('pluginLoader', () => {
       }
 
       // Mock importModule to return a valid module
-      spyOn(loader as any, 'importModule').mockResolvedValue({ default: mockPlugin })
+      spyOn(loader as any, 'importModule').mockResolvedValue({
+        default: mockPlugin,
+      })
 
       const result = await loader.load(spec)
 
@@ -87,7 +91,9 @@ describe('pluginLoader', () => {
         enabled: true,
       }
 
-      await expect(loader.load(spec)).rejects.toThrow('Failed to load plugin ext-plugin')
+      await expect(loader.load(spec)).rejects.toThrow(
+        'Failed to load plugin ext-plugin',
+      )
     })
 
     it('should load npm package module directly', async () => {
@@ -100,7 +106,9 @@ describe('pluginLoader', () => {
 
       // This will try to import an npm package directly
       // It should fail since the package doesn't exist, but it exercises line 129
-      await expect(loader.load(spec)).rejects.toThrow('Failed to load plugin npm-plugin')
+      await expect(loader.load(spec)).rejects.toThrow(
+        'Failed to load plugin npm-plugin',
+      )
     })
 
     it('should execute full load workflow without spec.load function', async () => {
@@ -114,7 +122,9 @@ describe('pluginLoader', () => {
       }
 
       // This exercises the full workflow: importModule -> detectPluginType -> extractPlugin -> validatePlugin
-      await expect(loader.load(spec)).rejects.toThrow('Failed to load plugin workflow-test')
+      await expect(loader.load(spec)).rejects.toThrow(
+        'Failed to load plugin workflow-test',
+      )
     })
 
     it('should detect Unknown plugin type', async () => {
@@ -201,7 +211,9 @@ describe('pluginLoader', () => {
         load: mock(async () => ({ default: badInstallPlugin })),
       }
 
-      await expect(loader.load(spec)).rejects.toThrow('install must be a function')
+      await expect(loader.load(spec)).rejects.toThrow(
+        'install must be a function',
+      )
     })
 
     it('should handle plugin without default export', async () => {
@@ -238,7 +250,9 @@ describe('pluginLoader', () => {
         }),
       }
 
-      await expect(loader.load(spec)).rejects.toThrow('Failed to load plugin failing-plugin')
+      await expect(loader.load(spec)).rejects.toThrow(
+        'Failed to load plugin failing-plugin',
+      )
     })
   })
 
@@ -249,13 +263,17 @@ describe('pluginLoader', () => {
           id: 'plugin1',
           module: './plugin1',
           enabled: true,
-          load: mock(async () => ({ default: { ...mockPlugin, id: 'plugin1' } })),
+          load: mock(async () => ({
+            default: { ...mockPlugin, id: 'plugin1' },
+          })),
         },
         {
           id: 'plugin2',
           module: './plugin2',
           enabled: true,
-          load: mock(async () => ({ default: { ...mockPlugin, id: 'plugin2' } })),
+          load: mock(async () => ({
+            default: { ...mockPlugin, id: 'plugin2' },
+          })),
         },
       ]
 
@@ -390,7 +408,9 @@ describe('pluginLoader', () => {
 
     it('should reject non-object plugins', () => {
       const loader = new PluginLoader()
-      const result = (loader as any).isNativePlugin({ default: 'not-an-object' })
+      const result = (loader as any).isNativePlugin({
+        default: 'not-an-object',
+      })
       expect(result).toBe(false)
     })
 
@@ -431,7 +451,7 @@ describe('pluginLoader', () => {
     it('should pass for valid plugins', () => {
       const loader = new PluginLoader()
       expect(() => {
-        (loader as any).validatePlugin(mockPlugin, 'test-plugin')
+        ;(loader as any).validatePlugin(mockPlugin, 'test-plugin')
       }).not.toThrow()
     })
 
@@ -440,7 +460,7 @@ describe('pluginLoader', () => {
       const plugin = { ...mockPlugin }
       delete (plugin as any).id
       expect(() => {
-        (loader as any).validatePlugin(plugin, 'test')
+        ;(loader as any).validatePlugin(plugin, 'test')
       }).toThrow('missing required field')
     })
 
@@ -449,7 +469,7 @@ describe('pluginLoader', () => {
       const plugin = { ...mockPlugin }
       delete (plugin as any).name
       expect(() => {
-        (loader as any).validatePlugin(plugin, 'test-plugin')
+        ;(loader as any).validatePlugin(plugin, 'test-plugin')
       }).toThrow('missing required field')
     })
 
@@ -458,7 +478,7 @@ describe('pluginLoader', () => {
       const plugin = { ...mockPlugin }
       delete (plugin as any).version
       expect(() => {
-        (loader as any).validatePlugin(plugin, 'test-plugin')
+        ;(loader as any).validatePlugin(plugin, 'test-plugin')
       }).toThrow('missing required field')
     })
 
@@ -466,7 +486,7 @@ describe('pluginLoader', () => {
       const loader = new PluginLoader()
       const plugin = { ...mockPlugin, install: 'not-a-function' }
       expect(() => {
-        (loader as any).validatePlugin(plugin, 'test-plugin')
+        ;(loader as any).validatePlugin(plugin, 'test-plugin')
       }).toThrow('install must be a function')
     })
   })
@@ -487,7 +507,9 @@ describe('pluginLoader', () => {
       statMock.mockRejectedValueOnce(new Error('File not found'))
 
       const loader = new PluginLoader()
-      await expect((loader as any).buildFileImportUrl('/test/plugin.js')).rejects.toThrow('File not found')
+      await expect(
+        (loader as any).buildFileImportUrl('/test/plugin.js'),
+      ).rejects.toThrow('File not found')
     })
   })
 
@@ -516,11 +538,7 @@ describe('pluginLoader', () => {
     it('should throw for unknown plugin type', () => {
       const loader = new PluginLoader()
       expect(() => {
-        (loader as any).extractPlugin(
-          {},
-          { id: 'test' },
-          PluginType.Unknown,
-        )
+        ;(loader as any).extractPlugin({}, { id: 'test' }, PluginType.Unknown)
       }).toThrow('Unknown plugin type')
     })
   })

@@ -24,10 +24,13 @@ export default class TelegramSession {
 
     if (!this._dbId) {
       this.log.debug('Session ID not provided, creating new session entry')
-      const entries = await db.insert(schema.session).values({
-        dcId: env.TG_INITIAL_DCID || 2,
-        serverAddress: env.TG_INITIAL_SERVER || '149.154.167.50',
-      }).returning({ id: schema.session.id })
+      const entries = await db
+        .insert(schema.session)
+        .values({
+          dcId: env.TG_INITIAL_DCID || 2,
+          serverAddress: env.TG_INITIAL_SERVER || '149.154.167.50',
+        })
+        .returning({ id: schema.session.id })
       const newDbEntry = entries[0]
       this._dbId = newDbEntry?.id
       this.log = getLogger(`TelegramSession - ${this._dbId}`)
@@ -48,9 +51,10 @@ export default class TelegramSession {
       // Allow base64/base64url chars or colon-delimited strings
       if (/^[\w+/=-]+$/.test(str) || str.includes(':')) {
         this._sessionString = str
-      }
-      else {
-        this.log.warn('Existing authKey does not look like a valid session string. Ignoring.')
+      } else {
+        this.log.warn(
+          'Existing authKey does not look like a valid session string. Ignoring.',
+        )
       }
     }
   }
@@ -59,7 +63,8 @@ export default class TelegramSession {
     this.log.trace('save session string')
     this._sessionString = session
     if (this._dbId) {
-      await db.insert(schema.session)
+      await db
+        .insert(schema.session)
         .values({
           id: this._dbId,
           dcId: env.TG_INITIAL_DCID || 2,

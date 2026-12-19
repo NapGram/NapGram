@@ -5,8 +5,10 @@ export interface RuntimeStats {
   error: number
 }
 
-export type PluginUserBotStatus = 'disabled' | 'not-configured' | 'starting' | 'running' | 'stopped' | 'error'
-export type RuntimeInstanceStatus = 'starting' | 'running' | 'stopping' | 'stopped' | 'error'
+export type PluginUserBotStatus =
+  'disabled' | 'not-configured' | 'starting' | 'running' | 'stopped' | 'error'
+export type RuntimeInstanceStatus =
+  'starting' | 'running' | 'stopping' | 'stopped' | 'error'
 
 export interface PluginInstancePersonalModeDiagnostics {
   workMode?: string
@@ -21,7 +23,10 @@ export interface PluginInstancePersonalModeDiagnostics {
 }
 
 export interface PluginTgChatLike {
-  sendMessage?: (text: string, options?: { replyTo?: number }) => Promise<{ id?: string | number }>
+  sendMessage?: (
+    text: string,
+    options?: { replyTo?: number },
+  ) => Promise<{ id?: string | number }>
   deleteMessages?: (messageIds: number[]) => Promise<void>
 }
 
@@ -76,18 +81,34 @@ export interface PluginQqUserInfoLike {
 }
 
 export interface PluginQqMessageSenderLike {
-  sendMessage?: (channelId: string, message: any) => Promise<PluginQqSendReceipt>
+  sendMessage?: (
+    channelId: string,
+    message: any,
+  ) => Promise<PluginQqSendReceipt>
   recallMessage?: (messageId: string) => Promise<void>
   getMessage?: (messageId: string) => Promise<PluginQqMessageLike | null>
 }
 
 export interface PluginQqForwardSenderLike {
-  sendGroupForwardMsg?: (channelId: string, nodes: unknown[]) => Promise<PluginQqSendReceipt>
-  sendPrivateForwardMessage?: (payload: { user_id: string, messages: unknown[] }) => Promise<PluginQqSendReceipt>
-  sendForwardMsg?: (payload: { user_id: string, messages: unknown[] }) => Promise<PluginQqSendReceipt>
+  sendGroupForwardMsg?: (
+    channelId: string,
+    nodes: unknown[],
+  ) => Promise<PluginQqSendReceipt>
+  sendPrivateForwardMessage?: (payload: {
+    user_id: string
+    messages: unknown[]
+  }) => Promise<PluginQqSendReceipt>
+  sendForwardMsg?: (payload: {
+    user_id: string
+    messages: unknown[]
+  }) => Promise<PluginQqSendReceipt>
 }
 
-export interface PluginQqClientLike extends PluginQqUserInfoLike, PluginQqMessageSenderLike, PluginQqForwardSenderLike {}
+export interface PluginQqClientLike
+  extends
+    PluginQqUserInfoLike,
+    PluginQqMessageSenderLike,
+    PluginQqForwardSenderLike {}
 
 export interface PluginForwardPairsLike {
   getAll: () => unknown[]
@@ -118,7 +139,9 @@ export interface IInstance {
 }
 
 export type PluginRuntimeInstance = Partial<IInstance>
-export type PluginInstanceResolver = (instanceId: number) => PluginRuntimeInstance | undefined
+export type PluginInstanceResolver = (
+  instanceId: number,
+) => PluginRuntimeInstance | undefined
 export type PluginInstancesResolver = () => PluginRuntimeInstance[]
 
 export type RuntimePluginExports = Record<string, unknown>
@@ -145,7 +168,7 @@ export interface RuntimeReport {
   enabled: boolean
   loaded: string[]
   loadedPlugins?: RuntimePluginHandle[]
-  failed: Array<{ id: string, error: string }>
+  failed: Array<{ id: string; error: string }>
   stats: RuntimeStats
 }
 
@@ -174,7 +197,10 @@ export interface IPluginRuntime {
   /**
    * Reload a single plugin
    */
-  reloadPlugin(pluginId: string, newConfig?: unknown): Promise<ReloadPluginResult>
+  reloadPlugin(
+    pluginId: string,
+    newConfig?: unknown,
+  ): Promise<ReloadPluginResult>
 
   /**
    * Reload the entire runtime (reloads all plugins)

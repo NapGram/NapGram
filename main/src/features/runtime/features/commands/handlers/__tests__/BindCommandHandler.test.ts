@@ -8,10 +8,19 @@ import { BindCommandHandler } from '../BindCommandHandler.js'
 
 mock.module('../../utils/ForwardPairChatType.js', async () => {
   return {
-    addForwardPairWithChatType: mock().mockImplementation(async (_fm: any, _id: any, qqRoomId: any, _tgChatId: any, _threadId: any, qqChatType: any) => ({
-      qqRoomId: BigInt(qqRoomId),
-      qqChatType,
-    })),
+    addForwardPairWithChatType: mock().mockImplementation(
+      async (
+        _fm: any,
+        _id: any,
+        qqRoomId: any,
+        _tgChatId: any,
+        _threadId: any,
+        qqChatType: any,
+      ) => ({
+        qqRoomId: BigInt(qqRoomId),
+        qqChatType,
+      }),
+    ),
   }
 })
 
@@ -71,10 +80,12 @@ function createMockContext(qqClient: IQQClient, tgBot: any): CommandContext {
         findByTG: mock().mockReturnValue(null),
         findByQQ: mock(),
         find: mock(),
-        add: mock().mockImplementation(async (qqRoomId: string, tgChatId: string) => ({
-          qqRoomId,
-          tgChatId,
-        })),
+        add: mock().mockImplementation(
+          async (qqRoomId: string, tgChatId: string) => ({
+            qqRoomId,
+            tgChatId,
+          }),
+        ),
         remove: mock(),
       },
     } as any,
@@ -84,7 +95,11 @@ function createMockContext(qqClient: IQQClient, tgBot: any): CommandContext {
 }
 
 // Helper to create UnifiedMessage
-function createMessage(text: string, senderId: string = '999999', chatId: string = '777777'): UnifiedMessage {
+function createMessage(
+  text: string,
+  senderId: string = '999999',
+  chatId: string = '777777',
+): UnifiedMessage {
   return {
     id: '12345',
     platform: 'telegram',

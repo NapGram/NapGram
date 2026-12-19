@@ -1,7 +1,11 @@
 export type WorkMode = 'group' | 'personal' | 'public'
 
 export const WORK_MODE_COMMANDS = new Set(['start', 'workmode'])
-export const CONFIGURED_WORK_MODES = new Set<string>(['group', 'personal', 'public'])
+export const CONFIGURED_WORK_MODES = new Set<string>([
+  'group',
+  'personal',
+  'public',
+])
 
 export const WORK_MODE_ALIASES: Record<string, WorkMode> = {
   group: 'group',
@@ -38,12 +42,13 @@ export function hasConfiguredWorkMode(instance: any): boolean {
 }
 
 export function parseWorkMode(value: string | undefined): WorkMode | undefined {
-  if (!value)
-    return undefined
+  if (!value) return undefined
   return WORK_MODE_ALIASES[value.trim().toLowerCase()]
 }
 
-export function isWorkModeCommand(command: { name?: string } | string | undefined): boolean {
+export function isWorkModeCommand(
+  command: { name?: string } | string | undefined,
+): boolean {
   const name = typeof command === 'string' ? command : command?.name
   return WORK_MODE_COMMANDS.has(String(name || '').toLowerCase())
 }

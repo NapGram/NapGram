@@ -1,5 +1,10 @@
 import { definePlugin } from '@napgram/sdk'
-import type { PluginContext, PluginQqClientLike, PluginRuntimeInstance, PluginTgBotLike } from '@napgram/plugin-kit'
+import type {
+  PluginContext,
+  PluginQqClientLike,
+  PluginRuntimeInstance,
+  PluginTgBotLike,
+} from '@napgram/plugin-kit'
 import type { RecallEvent } from '@napgram/message-kit'
 import { and, db, eq, schema } from '@napgram/db-kit'
 import { env } from '@napgram/env-kit'
@@ -8,13 +13,23 @@ import { bindInstanceLifecycle } from '@napgram/plugin-kit'
 const CONFIGURED_WORK_MODES = new Set(['personal', 'group', 'public'])
 
 type RecallQqClient = PluginQqClientLike & {
-  on: (event: 'recall', listener: (event: RecallEvent) => void | Promise<void>) => unknown
-  off?: (event: 'recall', listener: (event: RecallEvent) => void | Promise<void>) => unknown
+  on: (
+    event: 'recall',
+    listener: (event: RecallEvent) => void | Promise<void>,
+  ) => unknown
+  off?: (
+    event: 'recall',
+    listener: (event: RecallEvent) => void | Promise<void>,
+  ) => unknown
 }
 
 type RecallTgBot = PluginTgBotLike & {
-  addDeletedMessageEventHandler: (handler: (update: any) => void | Promise<void>) => void
-  removeDeletedMessageEventHandler: (handler: (update: any) => void | Promise<void>) => void
+  addDeletedMessageEventHandler: (
+    handler: (update: any) => void | Promise<void>,
+  ) => void
+  removeDeletedMessageEventHandler: (
+    handler: (update: any) => void | Promise<void>,
+  ) => void
 }
 
 type RecallNativeInstance = PluginRuntimeInstance & {
@@ -56,24 +71,26 @@ function toBigIntValue(value: unknown): bigint | undefined {
     if (typeof text === 'string' && /^-?\d+$/.test(text.trim())) {
       return BigInt(text.trim())
     }
-  }
-  catch {
+  } catch {
     return undefined
   }
 
   return undefined
 }
 
-function normalizeTelegramDeleteUpdate(update: any): { chatId: bigint, messageIds: bigint[] } | undefined {
+function normalizeTelegramDeleteUpdate(
+  update: any,
+): { chatId: bigint; messageIds: bigint[] } | undefined {
   const chatId = toBigIntValue(
-    update?.channelId
-      ?? update?.chatId
-      ?? update?.peer?.channelId
-      ?? update?.peer?.chatId
-      ?? update?.peerId,
+    update?.channelId ??
+      update?.chatId ??
+      update?.peer?.channelId ??
+      update?.peer?.chatId ??
+      update?.peerId,
   )
 
-  const rawMessageIds = update?.messageIds ?? update?.messages ?? update?.deletedIds
+  const rawMessageIds =
+    update?.messageIds ?? update?.messages ?? update?.deletedIds
   if (!chatId || !Array.isArray(rawMessageIds)) {
     return undefined
   }
@@ -97,17 +114,29 @@ function createInstanceRecallBinding(
   const tgBot = instance.tgBot ?? undefined
 
   if (!qqClient || !tgBot) {
-    ctx.logger.debug({ instanceId: instance.id }, 'Recall plugin skipped: instance clients not ready')
+    ctx.logger.debug(
+      { instanceId: instance.id },
+      'Recall plugin skipped: instance clients not ready',
+    )
     return null
   }
 
   if (typeof qqClient.on !== 'function' || typeof qqClient.off !== 'function') {
-    ctx.logger.warn({ instanceId: instance.id }, 'Recall plugin skipped: QQ client does not expose recall events')
+    ctx.logger.warn(
+      { instanceId: instance.id },
+      'Recall plugin skipped: QQ client does not expose recall events',
+    )
     return null
   }
 
-  if (typeof tgBot.addDeletedMessageEventHandler !== 'function' || typeof tgBot.removeDeletedMessageEventHandler !== 'function') {
-    ctx.logger.warn({ instanceId: instance.id }, 'Recall plugin skipped: Telegram client does not expose delete handlers')
+  if (
+    typeof tgBot.addDeletedMessageEventHandler !== 'function' ||
+    typeof tgBot.removeDeletedMessageEventHandler !== 'function'
+  ) {
+    ctx.logger.warn(
+      { instanceId: instance.id },
+      'Recall plugin skipped: Telegram client does not expose delete handlers',
+    )
     return null
   }
 
@@ -120,7 +149,9 @@ function createInstanceRecallBinding(
       ctx.logger.info(`QQ message recalled: ${event.messageId}`)
 
       if (!env.ENABLE_AUTO_RECALL) {
-        ctx.logger.debug('Auto recall is disabled, skipping TG message deletion')
+        ctx.logger.debug(
+          'Auto recall is disabled, skipping TG message deletion',
+        )
         return
       }
 
@@ -135,27 +166,30 @@ function createInstanceRecallBinding(
       })
 
       if (!dbEntry) {
-        ctx.logger.debug(`No corresponding TG message found for QQ message: ${event.messageId}`)
+        ctx.logger.debug(
+          `No corresponding TG message found for QQ message: ${event.messageId}`,
+        )
         return
       }
 
       try {
         const chat = await tgBot.getChat?.(Number(dbEntry.tgChatId))
         if (!chat || typeof chat.deleteMessages !== 'function') {
-          throw new Error('Telegram chat deleteMessages not available on instance')
+          throw new Error(
+            'Telegram chat deleteMessages not available on instance',
+          )
         }
         await chat.deleteMessages([Number(dbEntry.tgMsgId)])
         ctx.logger.info(`TG message ${dbEntry.tgMsgId} deleted successfully`)
-      }
-      catch (error) {
+      } catch (error) {
         ctx.logger.error(error, 'Failed to delete TG message:')
       }
 
-      await db.update(schema.message)
+      await db
+        .update(schema.message)
         .set({ ignoreDelete: true })
         .where(eq(schema.message.id, dbEntry.id))
-    }
-    catch (error) {
+    } catch (error) {
       ctx.logger.error(error, 'Failed to handle QQ recall:')
     }
   }
@@ -168,12 +202,16 @@ function createInstanceRecallBinding(
 
       const normalized = normalizeTelegramDeleteUpdate(update)
       if (!normalized) {
-        ctx.logger.debug('Invalid delete update: chatId/messageIds are missing or invalid')
+        ctx.logger.debug(
+          'Invalid delete update: chatId/messageIds are missing or invalid',
+        )
         return
       }
 
       const { chatId, messageIds } = normalized
-      ctx.logger.info(`TG messages deleted in ${chatId}: ${messageIds.join(', ')}`)
+      ctx.logger.info(
+        `TG messages deleted in ${chatId}: ${messageIds.join(', ')}`,
+      )
 
       if (!env.ENABLE_AUTO_RECALL) {
         ctx.logger.debug('Auto recall disabled, skipping QQ message recall')
@@ -191,7 +229,9 @@ function createInstanceRecallBinding(
           })
 
           if (!dbEntry) {
-            ctx.logger.debug(`No corresponding QQ message found for TG message: ${tgMsgId}`)
+            ctx.logger.debug(
+              `No corresponding QQ message found for TG message: ${tgMsgId}`,
+            )
             continue
           }
 
@@ -205,18 +245,23 @@ function createInstanceRecallBinding(
               throw new Error('QQ client recallMessage API not available')
             }
             await qqClient.recallMessage(String(dbEntry.seq))
-            ctx.logger.info(`QQ message ${dbEntry.seq} recalled after TG message ${tgMsgId} deleted`)
+            ctx.logger.info(
+              `QQ message ${dbEntry.seq} recalled after TG message ${tgMsgId} deleted`,
+            )
+          } catch (error) {
+            ctx.logger.warn(
+              error,
+              `Failed to recall QQ message ${dbEntry.seq}:`,
+            )
           }
-          catch (error) {
-            ctx.logger.warn(error, `Failed to recall QQ message ${dbEntry.seq}:`)
-          }
-        }
-        catch (error) {
-          ctx.logger.error(error, `Failed to process deleted TG message ${tgMsgId}:`)
+        } catch (error) {
+          ctx.logger.error(
+            error,
+            `Failed to process deleted TG message ${tgMsgId}:`,
+          )
         }
       }
-    }
-    catch (error) {
+    } catch (error) {
       ctx.logger.error(error, 'Failed to handle TG delete:')
     }
   }

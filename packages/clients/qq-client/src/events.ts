@@ -16,8 +16,7 @@ export class EventEmitter {
   off(event: string, handler: EventHandler): this {
     const handlers = this.listeners.get(event)
     handlers?.delete(handler)
-    if (handlers?.size === 0)
-      this.listeners.delete(event)
+    if (handlers?.size === 0) this.listeners.delete(event)
     return this
   }
 
@@ -31,10 +30,8 @@ export class EventEmitter {
 
   emit(event: string, ...args: any[]): boolean {
     const handlers = this.listeners.get(event)
-    if (!handlers)
-      return false
-    for (const handler of [...handlers])
-      handler(...args)
+    if (!handlers) return false
+    for (const handler of [...handlers]) handler(...args)
     return true
   }
 }

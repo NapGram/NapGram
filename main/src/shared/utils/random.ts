@@ -11,7 +11,9 @@ function getBunRandomRuntime(): BunRandomRuntime | undefined {
 function randomHex(length: number) {
   const bytes = new Uint8Array(Math.ceil(length / 2))
   crypto.getRandomValues(bytes)
-  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').slice(0, length)
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, length)
 }
 
 function createFallbackUuid() {
@@ -42,13 +44,12 @@ const random = {
     const buf = new Uint8Array(4)
     new DataView(buf.buffer).setUint32(0, uin, false)
     let a: number | string = readUint16BE(buf.subarray(0, 2))
-    let b: number | string = readUint32BE(new Uint8Array([0, ...buf.subarray(1)]))
-    if (a > 9999)
-      a = Math.trunc(a / 10)
-    else if (a < 1000)
-      a = String(uin).substring(0, 4)
-    while (b > 9999999)
-      b = b >>> 1
+    let b: number | string = readUint32BE(
+      new Uint8Array([0, ...buf.subarray(1)]),
+    )
+    if (a > 9999) a = Math.trunc(a / 10)
+    else if (a < 1000) a = String(uin).substring(0, 4)
+    while (b > 9999999) b = b >>> 1
     if (b < 1000000)
       b = String(uin).substring(0, 4) + String(uin).substring(0, 3)
     imei += `${a}0${b}`
@@ -58,9 +59,8 @@ const random = {
       for (let i = 0; i < value.length; ++i) {
         if (i % 2) {
           const digit = Number.parseInt(value[i]) * 2
-          sum += digit % 10 + Math.floor(digit / 10)
-        }
-        else {
+          sum += (digit % 10) + Math.floor(digit / 10)
+        } else {
           sum += Number.parseInt(value[i])
         }
       }

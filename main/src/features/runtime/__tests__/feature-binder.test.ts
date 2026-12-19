@@ -9,7 +9,7 @@ describe('createInstanceFeatureBinder', () => {
     const destroyFeature = mock().mockResolvedValue(undefined)
 
     const binder = createInstanceFeatureBinder<any, any>({
-      shouldAttach: instance => instance.ready,
+      shouldAttach: (instance) => instance.ready,
       getFeature,
       setFeature,
       createFeature,

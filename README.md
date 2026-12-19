@@ -26,6 +26,7 @@
 ## ✨ 核心特性
 
 ### 🚀 现代化架构
+
 - **统一抽象层**：基于 `IQQClient` 接口的标准化实现，解耦底层协议
 - **模块化设计**：Feature 驱动的架构（Forward, Recall, Media, Commands）
 - **高性能核心**：
@@ -34,6 +35,7 @@
   - 🔄 LRU 多级缓存系统
 
 ### 💬 消息能力
+
 - **全类型支持**：
   - ✅ 文本、图片（含闪照）、视频、音频
   - ✅ 文件、贴纸、@提及、表情
@@ -47,6 +49,7 @@
   - 📂 跨容器大文件流式传输
 
 ### 🛡️ 稳定性与监控
+
 - **双向撤回同步**：QQ 与 Telegram 消息撤回互通
 - **智能重连**：WebSocket 断线自动重连机制
 - **健康监控**：
@@ -61,19 +64,20 @@
 
 ## 🏗️ 技术栈列表
 
-| 组件 | 技术方案 | 说明 |
-|-----------|-----------|-----------|
-| **QQ 适配** | [NapCat](https://github.com/NapNeko/NapCatQQ) | 基于 WebSocket 的现代化协议实现 |
-| **TG 适配** | [mtcute](https://github.com/mtcute/mtcute) | 原生 MTProto 实现，无需 Bot API 中转 |
-| **核心语言** | TypeScript 5.0+ | 严格模式，全链路类型安全 |
-| **前端框架** | React 19 + Vite | Tailwind CSS 4, Shadcn UI, Recharts |
-| **运行时** | Bun 1.4+ | Bun 原生运行时 |
-| **数据持久化** | PostgreSQL + Drizzle ORM | 强类型 ORM，支持自动迁移 |
-| **测试框架** | Bun Test | 单元测试与 lcov 覆盖率门槛 |
+| 组件           | 技术方案                                      | 说明                                 |
+| -------------- | --------------------------------------------- | ------------------------------------ |
+| **QQ 适配**    | [NapCat](https://github.com/NapNeko/NapCatQQ) | 基于 WebSocket 的现代化协议实现      |
+| **TG 适配**    | [mtcute](https://github.com/mtcute/mtcute)    | 原生 MTProto 实现，无需 Bot API 中转 |
+| **核心语言**   | TypeScript 5.0+                               | 严格模式，全链路类型安全             |
+| **前端框架**   | React 19 + Vite                               | Tailwind CSS 4, Shadcn UI, Recharts  |
+| **运行时**     | Bun 1.4+                                      | Bun 原生运行时                       |
+| **数据持久化** | PostgreSQL + Drizzle ORM                      | 强类型 ORM，支持自动迁移             |
+| **测试框架**   | Bun Test                                      | 单元测试与 lcov 覆盖率门槛           |
 
 ## 🚀 部署指南
 
 ### 前置要求
+
 - **NapCat (必选)**：需自行部署 [NapCatQQ](https://napneko.github.io/) 实例，并开启 WebSocket 服务
 - **数据库**：PostgreSQL 14+
 - **网络**：NapGram 容器需能访问 NapCat 服务端口
@@ -85,11 +89,11 @@
 
 ### 镜像托管
 
-| 仓库 | 镜像 | 说明 |
-|---|---|---|
-| **GitLab Container Registry（默认）** | `registry.gitlab.com/magisk3171/napgram:<tag>` | GitLab CI 默认推送目标 |
-| GHCR | `ghcr.io/napgram/napgram:<tag>` | 历史/可选镜像源 |
-| Docker Hub（可选） | `docker.io/<user>/napgram:<tag>` | 需 `NAPGRAM_DOCKERHUB_PUBLISH=true` |
+| 仓库                                  | 镜像                                           | 说明                                |
+| ------------------------------------- | ---------------------------------------------- | ----------------------------------- |
+| **GitLab Container Registry（默认）** | `registry.gitlab.com/magisk3171/napgram:<tag>` | GitLab CI 默认推送目标              |
+| GHCR                                  | `ghcr.io/napgram/napgram:<tag>`                | 历史/可选镜像源                     |
+| Docker Hub（可选）                    | `docker.io/<user>/napgram:<tag>`               | 需 `NAPGRAM_DOCKERHUB_PUBLISH=true` |
 
 拉取示例：
 
@@ -121,12 +125,14 @@ docker pull registry.gitlab.com/magisk3171/napgram:v0.1.5
 ### Docker Compose 部署 (推荐)
 
 1. **获取项目**
+
    ```bash
    git clone https://github.com/NapGram/NapGram.git
    cd NapGram
    ```
 
 2. **复制并配置 Compose**
+
    ```bash
    cp compose.example.yaml docker-compose.yml
    # 编辑 docker-compose.yml 的 environment（必填项：TG_API_ID / TG_API_HASH / TG_BOT_TOKEN）
@@ -157,6 +163,7 @@ docker pull registry.gitlab.com/magisk3171/napgram:v0.1.5
 ## 📖 开发者文档
 
 ### 目录结构
+
 ```bash
 .
 ├── main/                 # 后端宿主与进程装配（Fastify + mtcute + NapCat）
@@ -189,6 +196,7 @@ SDK，不直接耦合内部 runtime kit；宿主装配和进程生命周期留�
 至少有两个稳定消费者，避免重新引入孤儿 package 或只做 re-export 的胖 barrel。
 
 ### 创建新功能
+
 得益于模块化架构，添加新功能非常简单：
 
 ```typescript
@@ -214,23 +222,27 @@ runtime.registerPlugin(new MyPlugin(...));
 ## 🧩 功能模块
 
 ### 📨 消息处理 (Message Handling)
+
 - **ForwardFeature**: 核心转发逻辑，支持去重与高级转发策略
 - **RecallFeature**: 双向撤回同步（QQ <-> Telegram）
 - **MediaFeature**: 统一媒体下载与转码（支持 Silk/Ogg/Images/Videos/Files）
 - **ModeFilter**: 消息模式过滤器（支持群组/私聊/黑白名单控制）
 
 ### 👥 群组与交互 (Group & Interaction)
+
 - **GroupManagement**: 群组管理功能（成员变动通知、邀请/踢出处理）
 - **QQInteraction**: QQ 交互处理（处理好友/群组请求，通过 TG 按键操作）
 - **RequestManagement**: 请求管理系统（集中处理各类申请）
 
 ### 📊 系统与监控 (System & Monitoring)
+
 - **Monitoring**: 实时系统监控（CPU/内存/事件循环延迟）
 - **Statistics**: 消息统计与数据分析
 - **PingPong**: 延迟检测与连通性测试
 - **Notifications**: 离线/重连通知（NapCat 掉线报警）
 
 ### 🛠️ 管理套件 (Admin Suite)
+
 - **WebConsole**: 全功能 Web 控制台（Docker 内置）
   - **Instance Management**: 多实例管理
   - **Pair Management**: 可视化转发绑定管理
@@ -240,6 +252,7 @@ runtime.registerPlugin(new MyPlugin(...));
   - **Logs & Database**: 日志查看与数据库浏览
 
 ### 🚀 高级功能 (Advanced)
+
 - **Gateway**: API 网关（支持外部调用）
 - **Commands**: 强大的指令系统（支持 `/help` 查看完整列表）
 - **Flags**: 功能开关与特性标志管理
@@ -252,7 +265,6 @@ runtime.registerPlugin(new MyPlugin(...));
 
 - 核心协议库感谢 [NapCat](https://github.com/NapNeko/NapCatQQ) 和 [mtcute](https://github.com/mtcute/mtcute) 的开源贡献
 - 感谢 [原始 q2tg 项目](https://github.com/Clansty/Q2TG) 和[node-napcat-ts](https://github.com/HkTeamX/node-napcat-ts)为本项目提供了重要的参考和灵感
-
 
 ## ⚠️ 免责声明
 

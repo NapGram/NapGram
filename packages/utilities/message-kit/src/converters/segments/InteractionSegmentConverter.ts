@@ -38,9 +38,10 @@ export class InteractionSegmentConverter {
     }
 
     const faceId = Number(data.id)
-    const faceText = typeof data.raw?.faceText === 'string'
-      ? data.raw.faceText
-      : (qface as Record<number, string>)[faceId]
+    const faceText =
+      typeof data.raw?.faceText === 'string'
+        ? data.raw.faceText
+        : (qface as Record<number, string>)[faceId]
     return {
       type: 'face',
       data: {

@@ -49,8 +49,9 @@ describe('commandsFeature Anonymous Handlers', () => {
       console.log('Registered command:', call[0]?.name)
       const cmd = call[0]
       if (cmd && cmd.handler) {
-        try { await cmd.handler(msg, ['args']) }
-        catch (e) {}
+        try {
+          await cmd.handler(msg, ['args'])
+        } catch (e) {}
       }
     }
 

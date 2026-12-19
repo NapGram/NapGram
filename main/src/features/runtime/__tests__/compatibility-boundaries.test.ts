@@ -2,7 +2,10 @@ import { joinPath, resolvePath } from '../../../shared/utils/path.js'
 import { describe, expect, it } from 'bun:test'
 
 const runtimeRoot = resolvePath(import.meta.dir, '..')
-const webRoot = resolvePath(import.meta.dir, '../../../../../packages/utilities/web-interfaces/src')
+const webRoot = resolvePath(
+  import.meta.dir,
+  '../../../../../packages/utilities/web-interfaces/src',
+)
 
 async function expectNoImportMatches(filePath: string, patterns: RegExp[]) {
   const source = await Bun.file(filePath).text()

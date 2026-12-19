@@ -26,8 +26,10 @@ mock.module('../../../commands/utils/ForwardPairChatType.js', () => ({
   addForwardPairWithChatType: pairHelperMocks.addForwardPairWithChatType,
 }))
 
-const { addForwardPairWithChatType, findPairByQQWithChatType } = await import('../../../commands/utils/ForwardPairChatType.js')
-const { PersonalPairProvisioner } = await import('../PersonalPairProvisioner.js')
+const { addForwardPairWithChatType, findPairByQQWithChatType } =
+  await import('../../../commands/utils/ForwardPairChatType.js')
+const { PersonalPairProvisioner } =
+  await import('../PersonalPairProvisioner.js')
 
 function createDeferred<T>() {
   let resolve!: (value: T) => void
@@ -39,7 +41,9 @@ function createDeferred<T>() {
   return { promise, resolve, reject }
 }
 
-function createQQMessage(overrides: Partial<UnifiedMessage> = {}): UnifiedMessage {
+function createQQMessage(
+  overrides: Partial<UnifiedMessage> = {},
+): UnifiedMessage {
   return {
     id: 'm1',
     platform: 'qq',
@@ -56,7 +60,11 @@ function createRuntime(overrides: Record<string, unknown> = {}) {
     createSupergroup: mock().mockResolvedValue({ id: -10020002 }),
     addChatMembers: mock().mockResolvedValue([]),
     editAdminRights: mock().mockResolvedValue(undefined),
-    resolvePeer: mock().mockResolvedValue({ _: 'inputPeerChannel', channelId: 10020002, accessHash: 0 }),
+    resolvePeer: mock().mockResolvedValue({
+      _: 'inputPeerChannel',
+      channelId: 10020002,
+      accessHash: 0,
+    }),
     call: mock().mockResolvedValue({ filters: [] }),
   }
   const tgBot = {
@@ -87,7 +95,11 @@ function createRuntime(overrides: Record<string, unknown> = {}) {
   const forwardMap = { reload: mock() } as any
   const qqClient = {
     getFriendInfo: mock().mockResolvedValue({ id: '10001', name: 'Alice' }),
-    getGroupInfo: mock().mockResolvedValue({ id: '20002', type: 'group', name: 'Group Name' }),
+    getGroupInfo: mock().mockResolvedValue({
+      id: '20002',
+      type: 'group',
+      name: 'Group Name',
+    }),
   } as any
 
   return { instance, forwardMap, qqClient, tgBot, tgUserClient }
@@ -121,9 +133,16 @@ describe('personalPairProvisioner', () => {
         canAutoProvisionPairs: false,
       })),
     })
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
-    const pair = await provisioner.ensurePairForQQMessage(createQQMessage(), 'group')
+    const pair = await provisioner.ensurePairForQQMessage(
+      createQQMessage(),
+      'group',
+    )
 
     expect(pair).toBeUndefined()
     expect(findPairByQQWithChatType).not.toHaveBeenCalled()
@@ -132,9 +151,16 @@ describe('personalPairProvisioner', () => {
 
   it('creates a TG supergroup, invites the bot, and stores a typed auto-created pair', async () => {
     const runtime = createRuntime()
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
-    const pair = await provisioner.ensurePairForQQMessage(createQQMessage(), 'group')
+    const pair = await provisioner.ensurePairForQQMessage(
+      createQQMessage(),
+      'group',
+    )
 
     expect(runtime.qqClient.getGroupInfo).toHaveBeenCalledWith('20002')
     expect(runtime.tgUserClient.createSupergroup).toHaveBeenCalledWith({
@@ -142,17 +168,25 @@ describe('personalPairProvisioner', () => {
       description: 'NapGram personal mode auto-created for QQ 群 20002',
       forum: false,
     })
-    expect(runtime.tgUserClient.addChatMembers).toHaveBeenCalledWith(-10020002, ['NapGramBot'], { forwardCount: 0 })
-    expect(runtime.tgUserClient.editAdminRights).toHaveBeenCalledWith(expect.objectContaining({
-      chatId: -10020002,
-      userId: 'NapGramBot',
-      rank: 'NapGram',
-    }))
+    expect(runtime.tgUserClient.addChatMembers).toHaveBeenCalledWith(
+      -10020002,
+      ['NapGramBot'],
+      { forwardCount: 0 },
+    )
+    expect(runtime.tgUserClient.editAdminRights).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chatId: -10020002,
+        userId: 'NapGramBot',
+        rank: 'NapGram',
+      }),
+    )
     expect(runtime.tgBot.getChat).toHaveBeenCalledWith(-10020002)
     expect(runtime.tgUserClient.resolvePeer).toHaveBeenCalledWith(-10020002)
-    expect(runtime.tgUserClient.call).toHaveBeenCalledWith(expect.objectContaining({
-      _: 'messages.hidePeerSettingsBar',
-    }))
+    expect(runtime.tgUserClient.call).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _: 'messages.hidePeerSettingsBar',
+      }),
+    )
     expect(runtime.tgUserClient.call).toHaveBeenCalledWith({
       _: 'messages.getDialogFilters',
     })
@@ -164,7 +198,9 @@ describe('personalPairProvisioner', () => {
         id: 3,
         title: 'QQ',
         emoticon: '💬',
-        includePeers: [{ _: 'inputPeerChannel', channelId: 10020002, accessHash: 0 }],
+        includePeers: [
+          { _: 'inputPeerChannel', channelId: 10020002, accessHash: 0 },
+        ],
         excludePeers: [],
         pinnedPeers: [],
       },
@@ -187,9 +223,17 @@ describe('personalPairProvisioner', () => {
 
   it('creates a pair from an explicit QQ target without requiring a message object', async () => {
     const runtime = createRuntime()
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
-    await provisioner.ensurePairForQQTarget('10001', 'private', 'Fallback Alice')
+    await provisioner.ensurePairForQQTarget(
+      '10001',
+      'private',
+      'Fallback Alice',
+    )
 
     expect(runtime.qqClient.getFriendInfo).toHaveBeenCalledWith('10001')
     expect(addForwardPairWithChatType).toHaveBeenCalledWith(
@@ -211,7 +255,11 @@ describe('personalPairProvisioner', () => {
     const runtime = createRuntime()
     const deferred = createDeferred<{ id: number }>()
     runtime.tgUserClient.createSupergroup.mockReturnValueOnce(deferred.promise)
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
     const msg = createQQMessage()
 
     const first = provisioner.ensurePairForQQMessage(msg, 'group')
@@ -236,9 +284,17 @@ describe('personalPairProvisioner', () => {
     }
     pairHelperMocks.findPairByQQWithChatType.mockResolvedValueOnce(existingPair)
     const runtime = createRuntime()
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
-    const pair = await provisioner.ensurePairForQQTarget('20002', 'group', 'Fallback Group')
+    const pair = await provisioner.ensurePairForQQTarget(
+      '20002',
+      'group',
+      'Fallback Group',
+    )
 
     expect(pair).toBe(existingPair)
     expect(runtime.tgUserClient.createSupergroup).not.toHaveBeenCalled()
@@ -247,10 +303,20 @@ describe('personalPairProvisioner', () => {
 
   it('falls back to clean display names when QQ lookups fail', async () => {
     const runtime = createRuntime()
-    runtime.qqClient.getFriendInfo.mockRejectedValueOnce(new Error('friend lookup failed'))
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    runtime.qqClient.getFriendInfo.mockRejectedValueOnce(
+      new Error('friend lookup failed'),
+    )
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
-    await provisioner.ensurePairForQQTarget('10001', 'private', '  Fallback   Alice  ')
+    await provisioner.ensurePairForQQTarget(
+      '10001',
+      'private',
+      '  Fallback   Alice  ',
+    )
 
     expect(runtime.tgUserClient.createSupergroup).toHaveBeenCalledWith({
       title: 'QQ 好友 Fallback Alice',
@@ -265,8 +331,15 @@ describe('personalPairProvisioner', () => {
 
   it('uses raw id when QQ name lookup and fallback name are unavailable', async () => {
     const runtime = createRuntime()
-    runtime.qqClient.getGroupInfo.mockResolvedValueOnce({ id: '20002', name: '   ' })
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    runtime.qqClient.getGroupInfo.mockResolvedValueOnce({
+      id: '20002',
+      name: '   ',
+    })
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     await provisioner.ensurePairForQQTarget('20002', 'group')
 
@@ -279,24 +352,34 @@ describe('personalPairProvisioner', () => {
 
   it('adds auto-created chats to an existing QQ folder only when absent', async () => {
     const runtime = createRuntime()
-    const inputPeer = { _: 'inputPeerChannel', channelId: 10020002, accessHash: 0 }
+    const inputPeer = {
+      _: 'inputPeerChannel',
+      channelId: 10020002,
+      accessHash: 0,
+    }
     runtime.tgUserClient.resolvePeer.mockResolvedValueOnce(inputPeer)
     runtime.tgUserClient.call.mockImplementation(async (request: any) => {
       if (request._ === 'messages.getDialogFilters') {
         return {
-          filters: [{
-            _: 'dialogFilter',
-            id: 5,
-            title: 'QQ',
-            includePeers: [{ userId: 123 }],
-            excludePeers: [],
-            pinnedPeers: [],
-          }],
+          filters: [
+            {
+              _: 'dialogFilter',
+              id: 5,
+              title: 'QQ',
+              includePeers: [{ userId: 123 }],
+              excludePeers: [],
+              pinnedPeers: [],
+            },
+          ],
         }
       }
       return {}
     })
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     await provisioner.ensurePairForQQTarget('20002', 'group')
 
@@ -316,26 +399,34 @@ describe('personalPairProvisioner', () => {
     runtime.tgUserClient.call.mockImplementation(async (request: any) => {
       if (request._ === 'messages.getDialogFilters') {
         return {
-          filters: [{
-            _: 'dialogFilter',
-            id: 5,
-            title: 'QQ',
-            includePeers: [{ userId: 90001 }],
-            excludePeers: [],
-            pinnedPeers: [],
-          }],
+          filters: [
+            {
+              _: 'dialogFilter',
+              id: 5,
+              title: 'QQ',
+              includePeers: [{ userId: 90001 }],
+              excludePeers: [],
+              pinnedPeers: [],
+            },
+          ],
         }
       }
       return {}
     })
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     await provisioner.ensurePairForQQTarget('20002', 'group')
 
-    expect(runtime.tgUserClient.call).not.toHaveBeenCalledWith(expect.objectContaining({
-      _: 'messages.updateDialogFilter',
-      id: 5,
-    }))
+    expect(runtime.tgUserClient.call).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        _: 'messages.updateDialogFilter',
+        id: 5,
+      }),
+    )
   })
 
   it('continues when hiding settings bar or folder update fails', async () => {
@@ -347,7 +438,11 @@ describe('personalPairProvisioner', () => {
         throw new Error('folder failed')
       return {}
     })
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     const pair = await provisioner.ensurePairForQQTarget('20002', 'group')
 
@@ -365,7 +460,11 @@ describe('personalPairProvisioner', () => {
   it('skips settings and folder RPCs when UserBot client lacks RPC methods', async () => {
     const runtime = createRuntime()
     ;(runtime.instance.tgUserBot.client as any).resolvePeer = undefined
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     await provisioner.ensurePairForQQTarget('20002', 'group')
 
@@ -374,9 +473,15 @@ describe('personalPairProvisioner', () => {
 
   it('swallows already-participant invite errors and continues without promotion support', async () => {
     const runtime = createRuntime()
-    runtime.tgUserClient.addChatMembers.mockRejectedValueOnce(new Error('USER_ALREADY_PARTICIPANT'))
+    runtime.tgUserClient.addChatMembers.mockRejectedValueOnce(
+      new Error('USER_ALREADY_PARTICIPANT'),
+    )
     ;(runtime.tgUserClient as any).editAdminRights = undefined
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     const pair = await provisioner.ensurePairForQQTarget('20002', 'group')
 
@@ -387,13 +492,21 @@ describe('personalPairProvisioner', () => {
   it('logs and returns undefined when provisioning cannot create a group', async () => {
     const runtime = createRuntime()
     ;(runtime.instance.tgUserBot.client as any).createSupergroup = undefined
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     const pair = await provisioner.ensurePairForQQTarget('20002', 'group')
 
     expect(pair).toBeUndefined()
     expect(loggerMocks.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ instanceId: 7, qqChatType: 'group', qqRoomId: '20002' }),
+      expect.objectContaining({
+        instanceId: 7,
+        qqChatType: 'group',
+        qqRoomId: '20002',
+      }),
       'Personal pair auto provisioning failed',
     )
   })
@@ -401,13 +514,21 @@ describe('personalPairProvisioner', () => {
   it('logs and returns undefined when bot identity is unavailable', async () => {
     const runtime = createRuntime()
     runtime.instance.tgBot.me = {}
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     const pair = await provisioner.ensurePairForQQTarget('20002', 'group')
 
     expect(pair).toBeUndefined()
     expect(loggerMocks.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ instanceId: 7, qqChatType: 'group', qqRoomId: '20002' }),
+      expect.objectContaining({
+        instanceId: 7,
+        qqChatType: 'group',
+        qqRoomId: '20002',
+      }),
       'Personal pair auto provisioning failed',
     )
   })
@@ -415,14 +536,22 @@ describe('personalPairProvisioner', () => {
   it('logs and returns undefined when the bot cannot observe the auto-created chat', async () => {
     const runtime = createRuntime()
     runtime.tgBot.getChat.mockRejectedValueOnce(new Error('not visible'))
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     const pair = await provisioner.ensurePairForQQTarget('20002', 'group')
 
     expect(pair).toBeUndefined()
     expect(addForwardPairWithChatType).not.toHaveBeenCalled()
     expect(loggerMocks.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ instanceId: 7, qqChatType: 'group', qqRoomId: '20002' }),
+      expect.objectContaining({
+        instanceId: 7,
+        qqChatType: 'group',
+        qqRoomId: '20002',
+      }),
       'Personal pair auto provisioning failed',
     )
   })
@@ -430,13 +559,21 @@ describe('personalPairProvisioner', () => {
   it('logs and returns undefined when addForwardPairWithChatType returns no pair', async () => {
     pairHelperMocks.addForwardPairWithChatType.mockResolvedValueOnce(undefined)
     const runtime = createRuntime()
-    const provisioner = new PersonalPairProvisioner(runtime.instance, runtime.forwardMap, runtime.qqClient)
+    const provisioner = new PersonalPairProvisioner(
+      runtime.instance,
+      runtime.forwardMap,
+      runtime.qqClient,
+    )
 
     const pair = await provisioner.ensurePairForQQTarget('20002', 'group')
 
     expect(pair).toBeUndefined()
     expect(loggerMocks.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ instanceId: 7, qqChatType: 'group', qqRoomId: '20002' }),
+      expect.objectContaining({
+        instanceId: 7,
+        qqChatType: 'group',
+        qqRoomId: '20002',
+      }),
       'Personal pair auto provisioning failed',
     )
   })

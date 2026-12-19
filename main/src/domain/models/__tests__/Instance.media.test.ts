@@ -111,7 +111,7 @@ mock.module('@napgram/plugin-kit', () => ({
 // Helpers
 // ---------------------------------------------------------------------------
 async function createInstance() {
-  return await Instance.createNew('token') as any
+  return (await Instance.createNew('token')) as any
 }
 
 // ---------------------------------------------------------------------------
@@ -131,13 +131,18 @@ describe('instance.enableQQMediaDownloadDiagnostics', () => {
   // -------------------------------------------------------------------------
   describe('downloadFileStreamToFile wrapping', () => {
     it('wraps downloadFileStreamToFile and returns result with path', async () => {
-      const rawImpl = mock().mockResolvedValue({ path: '/local/file.mp4', info: { size: 100 } })
+      const rawImpl = mock().mockResolvedValue({
+        path: '/local/file.mp4',
+        info: { size: 100 },
+      })
       mockQQClient.downloadFileStreamToFile = rawImpl
 
       const instance = await createInstance()
       const qq = instance.qqClient as any
 
-      const result = await qq.downloadFileStreamToFile('/file-id', { chunkSize: 1024 })
+      const result = await qq.downloadFileStreamToFile('/file-id', {
+        chunkSize: 1024,
+      })
       expect(rawImpl).toHaveBeenCalledWith('file-id', { chunkSize: 1024 })
       expect(result).toEqual({ path: '/local/file.mp4', info: { size: 100 } })
     })
@@ -148,7 +153,10 @@ describe('instance.enableQQMediaDownloadDiagnostics', () => {
 
       const instance = await createInstance()
       const qq = instance.qqClient as any
-      const warnSpy = spyOn(instance.log ?? (instance as any).log ?? {}, 'warn').mockImplementation(() => { })
+      const warnSpy = spyOn(
+        instance.log ?? (instance as any).log ?? {},
+        'warn',
+      ).mockImplementation(() => {})
 
       await qq.downloadFileStreamToFile('file-id')
       // No throw — just logs warn internally (covered by line 405)
@@ -164,7 +172,9 @@ describe('instance.enableQQMediaDownloadDiagnostics', () => {
       const instance = await createInstance()
       const qq = instance.qqClient as any
 
-      await expect(qq.downloadFileStreamToFile('bad-id')).rejects.toThrow('stream failed')
+      await expect(qq.downloadFileStreamToFile('bad-id')).rejects.toThrow(
+        'stream failed',
+      )
     })
 
     it('strips leading slash from fileId', async () => {
@@ -184,7 +194,10 @@ describe('instance.enableQQMediaDownloadDiagnostics', () => {
   // -------------------------------------------------------------------------
   describe('getFile wrapping (stream-first)', () => {
     it('returns streamed result when downloadFileStreamToFile succeeds with local path', async () => {
-      const streamImpl = mock().mockResolvedValue({ path: '/local/video.mp4', info: { size: 200 } })
+      const streamImpl = mock().mockResolvedValue({
+        path: '/local/video.mp4',
+        info: { size: 200 },
+      })
       const getFileImpl = mock()
       mockQQClient.downloadFileStreamToFile = streamImpl
       mockQQClient.getFile = getFileImpl
@@ -195,7 +208,11 @@ describe('instance.enableQQMediaDownloadDiagnostics', () => {
       const result = await qq.getFile('/video-id')
       expect(streamImpl).toHaveBeenCalledWith('video-id', { chunkSize: 65536 })
       expect(getFileImpl).not.toHaveBeenCalled()
-      expect(result).toEqual({ info: { size: 200 }, file: '/local/video.mp4', path: '/local/video.mp4' })
+      expect(result).toEqual({
+        info: { size: 200 },
+        file: '/local/video.mp4',
+        path: '/local/video.mp4',
+      })
     })
 
     it('falls back to rawGetFile when stream returns no local path (line 433)', async () => {
@@ -265,7 +282,7 @@ describe('instance.enableQQMediaDownloadDiagnostics', () => {
     it('does not re-wrap when __napgramMediaWrapped is already set', async () => {
       const streamImpl = mock().mockResolvedValue({ path: '/file.mp4' })
       mockQQClient.downloadFileStreamToFile = streamImpl
-      ; (mockQQClient as any).__napgramMediaWrapped = true
+      ;(mockQQClient as any).__napgramMediaWrapped = true
 
       const instance = await createInstance()
       const qq = instance.qqClient as any

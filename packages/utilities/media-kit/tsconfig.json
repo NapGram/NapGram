@@ -1,27 +1,22 @@
 {
-    "extends": "../../tsconfig.base.json",
-    "compilerOptions": {
-        "outDir": "./dist",
-        "rootDir": "./src",
-        "composite": true,
-        "tsBuildInfoFile": "./dist/.tsbuildinfo"
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "composite": true,
+    "tsBuildInfoFile": "./dist/.tsbuildinfo"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"],
+  "references": [
+    {
+      "path": "../../core/env-kit"
     },
-    "include": [
-        "src/**/*"
-    ],
-    "exclude": [
-        "node_modules",
-        "dist"
-    ],
-    "references": [
-        {
-            "path": "../../core/env-kit"
-        },
-        {
-            "path": "../../core/logger-kit"
-        },
-        {
-            "path": "../../core/runtime-kit"
-        }
-    ]
+    {
+      "path": "../../core/logger-kit"
+    },
+    {
+      "path": "../../core/runtime-kit"
+    }
+  ]
 }

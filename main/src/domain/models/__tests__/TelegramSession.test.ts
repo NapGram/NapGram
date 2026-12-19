@@ -210,10 +210,12 @@ describe('telegramSession', () => {
     const session = new TelegramSession(11)
     await session.save('s')
 
-    expect(valuesMock).toHaveBeenCalledWith(expect.objectContaining({
-      dcId: 2,
-      serverAddress: '149.154.167.50',
-    }))
+    expect(valuesMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dcId: 2,
+        serverAddress: '149.154.167.50',
+      }),
+    )
 
     // Restore
     envMock.TG_INITIAL_DCID = originalDcid

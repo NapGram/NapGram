@@ -266,53 +266,97 @@ describe('instance', () => {
     expect(instanceRegistryMocks.add).toHaveBeenCalledWith(instance)
 
     const friendHandler = qqMocks.handlers.get('request.friend')
-    await friendHandler({ flag: 'req1', userId: '42', userName: 'Alice', comment: 'hi', timestamp: 100 })
+    await friendHandler({
+      flag: 'req1',
+      userId: '42',
+      userName: 'Alice',
+      comment: 'hi',
+      timestamp: 100,
+    })
     const friendArgs = eventPublisherMocks.publishFriendRequest.mock.calls[0][0]
     await friendArgs.approve()
     await friendArgs.reject('nope')
     expect(friendArgs.userId).toBe('42')
-    expect(qqMocks.client.handleFriendRequest).toHaveBeenCalledWith('req1', true)
-    expect(qqMocks.client.handleFriendRequest).toHaveBeenCalledWith('req1', false, 'nope')
+    expect(qqMocks.client.handleFriendRequest).toHaveBeenCalledWith(
+      'req1',
+      true,
+    )
+    expect(qqMocks.client.handleFriendRequest).toHaveBeenCalledWith(
+      'req1',
+      false,
+      'nope',
+    )
 
     const groupHandler = qqMocks.handlers.get('request.group')
-    await groupHandler({ flag: 'g1', groupId: '100', userId: '200', userName: 'Bob', subType: 'invite' })
+    await groupHandler({
+      flag: 'g1',
+      groupId: '100',
+      userId: '200',
+      userName: 'Bob',
+      subType: 'invite',
+    })
     const groupArgs = eventPublisherMocks.publishGroupRequest.mock.calls[0][0]
     await groupArgs.approve()
     await groupArgs.reject('deny')
     expect(groupArgs.groupId).toBe('100')
-    expect(qqMocks.client.handleGroupRequest).toHaveBeenCalledWith('g1', 'invite', true)
-    expect(qqMocks.client.handleGroupRequest).toHaveBeenCalledWith('g1', 'invite', false, 'deny')
+    expect(qqMocks.client.handleGroupRequest).toHaveBeenCalledWith(
+      'g1',
+      'invite',
+      true,
+    )
+    expect(qqMocks.client.handleGroupRequest).toHaveBeenCalledWith(
+      'g1',
+      'invite',
+      false,
+      'deny',
+    )
 
     const recallHandler = qqMocks.handlers.get('recall')
     await recallHandler({ chatId: '11', operatorId: '22', timestamp: 1 })
     await recallHandler({ chatId: '33', operatorId: '33' })
-    const noticeCalls = eventPublisherMocks.publishNotice.mock.calls.map(call => call[0])
-    expect(noticeCalls.find(call => call.noticeType === 'group-recall'))
-      .toEqual(expect.objectContaining({ groupId: '11', operatorId: '22' }))
-    expect(noticeCalls.find(call => call.noticeType === 'friend-recall'))
-      .toEqual(expect.objectContaining({ userId: '33' }))
+    const noticeCalls = eventPublisherMocks.publishNotice.mock.calls.map(
+      (call) => call[0],
+    )
+    expect(
+      noticeCalls.find((call) => call.noticeType === 'group-recall'),
+    ).toEqual(expect.objectContaining({ groupId: '11', operatorId: '22' }))
+    expect(
+      noticeCalls.find((call) => call.noticeType === 'friend-recall'),
+    ).toEqual(expect.objectContaining({ userId: '33' }))
 
     const pokeHandler = qqMocks.handlers.get('poke')
     await pokeHandler('100', '200', '300')
-    const noticeCallsAfterPoke = eventPublisherMocks.publishNotice.mock.calls.map(call => call[0])
-    expect(noticeCallsAfterPoke.find(call => call.noticeType === 'other'))
-      .toEqual(expect.objectContaining({ groupId: '100', userId: '300', operatorId: '200' }))
+    const noticeCallsAfterPoke =
+      eventPublisherMocks.publishNotice.mock.calls.map((call) => call[0])
+    expect(
+      noticeCallsAfterPoke.find((call) => call.noticeType === 'other'),
+    ).toEqual(
+      expect.objectContaining({
+        groupId: '100',
+        userId: '300',
+        operatorId: '200',
+      }),
+    )
 
     const lostHandler = qqMocks.handlers.get('connection:lost')
     await lostHandler({ reason: 'offline' })
     expect(instance.isSetup).toBe(false)
     const lostNotice = eventPublisherMocks.publishNotice.mock.calls
-      .map(call => call[0])
-      .find(call => call.noticeType === 'connection-lost')
-    expect(lostNotice).toEqual(expect.objectContaining({ noticeType: 'connection-lost' }))
+      .map((call) => call[0])
+      .find((call) => call.noticeType === 'connection-lost')
+    expect(lostNotice).toEqual(
+      expect.objectContaining({ noticeType: 'connection-lost' }),
+    )
 
     const restoreHandler = qqMocks.handlers.get('connection:restored')
     await restoreHandler({ reason: 'back' })
     expect(instance.isSetup).toBe(true)
     const restoreNotice = eventPublisherMocks.publishNotice.mock.calls
-      .map(call => call[0])
-      .find(call => call.noticeType === 'connection-restored')
-    expect(restoreNotice).toEqual(expect.objectContaining({ noticeType: 'connection-restored' }))
+      .map((call) => call[0])
+      .find((call) => call.noticeType === 'connection-restored')
+    expect(restoreNotice).toEqual(
+      expect.objectContaining({ noticeType: 'connection-restored' }),
+    )
   })
 
   it('keeps personal mode running without a configured user session', async () => {
@@ -337,16 +381,20 @@ describe('instance', () => {
       appName: 'NapGram',
     })
     expect(instance.tgUserBot).toBeUndefined()
-    expect(instance.getPersonalModeDiagnostics()).toEqual(expect.objectContaining({
-      workMode: 'personal',
-      userBotRequired: true,
-      userSessionId: null,
-      userBotStatus: 'not-configured',
-      hasTgUserBot: false,
-      canAutoProvisionPairs: false,
-      manualPairingAvailable: true,
-    }))
-    expect(instance.getPersonalModeDiagnostics().reason).toContain('未配置 TG User session')
+    expect(instance.getPersonalModeDiagnostics()).toEqual(
+      expect.objectContaining({
+        workMode: 'personal',
+        userBotRequired: true,
+        userSessionId: null,
+        userBotStatus: 'not-configured',
+        hasTgUserBot: false,
+        canAutoProvisionPairs: false,
+        manualPairingAvailable: true,
+      }),
+    )
+    expect(instance.getPersonalModeDiagnostics().reason).toContain(
+      '未配置 TG User session',
+    )
   })
 
   it('connects a TG UserBot for personal mode when user session is configured', async () => {
@@ -385,15 +433,17 @@ describe('instance', () => {
       appName: 'NapGram User',
     })
     expect(instance.tgUserBot as any).toBe(userBot)
-    expect(instance.getPersonalModeDiagnostics()).toEqual(expect.objectContaining({
-      workMode: 'personal',
-      userBotRequired: true,
-      userSessionId: 66,
-      userBotStatus: 'running',
-      hasTgUserBot: true,
-      canAutoProvisionPairs: true,
-      manualPairingAvailable: true,
-    }))
+    expect(instance.getPersonalModeDiagnostics()).toEqual(
+      expect.objectContaining({
+        workMode: 'personal',
+        userBotRequired: true,
+        userSessionId: 66,
+        userBotStatus: 'running',
+        hasTgUserBot: true,
+        canAutoProvisionPairs: true,
+        manualPairingAvailable: true,
+      }),
+    )
   })
 
   it('records UserBot login failure as personal diagnostics without stopping manual pairing', async () => {
@@ -414,16 +464,18 @@ describe('instance', () => {
     const instance = await Instance.start(28, 'token')
 
     expect(instance.isInit).toBe(true)
-    expect(instance.getPersonalModeDiagnostics()).toEqual(expect.objectContaining({
-      workMode: 'personal',
-      userBotRequired: true,
-      userSessionId: 66,
-      userBotStatus: 'error',
-      hasTgUserBot: false,
-      canAutoProvisionPairs: false,
-      manualPairingAvailable: true,
-      error: 'user login failed',
-    }))
+    expect(instance.getPersonalModeDiagnostics()).toEqual(
+      expect.objectContaining({
+        workMode: 'personal',
+        userBotRequired: true,
+        userSessionId: 66,
+        userBotStatus: 'error',
+        hasTgUserBot: false,
+        canAutoProvisionPairs: false,
+        manualPairingAvailable: true,
+        error: 'user login failed',
+      }),
+    )
     expect(telemetryMocks.captureException).toHaveBeenCalledWith(error, {
       stage: 'personal-userbot-init',
       instanceId: 28,
@@ -437,14 +489,17 @@ describe('instance', () => {
     await expect((instance as any).init()).rejects.toThrow('botToken 未指定')
     await Promise.resolve()
 
-    expect(telemetryMocks.captureException).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({
-      stage: 'instance-init',
-    }))
+    expect(telemetryMocks.captureException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({
+        stage: 'instance-init',
+      }),
+    )
   })
 
   it('updates instance fields via setters', () => {
     const instance = new (Instance as any)(3)
-      ; (instance as any)._qq = {}
+    ;(instance as any)._qq = {}
     const whereMock = mock().mockResolvedValue(undefined)
     const setMock = mock().mockReturnValue({ where: whereMock })
     dbMocks.update.mockReturnValue({ set: setMock })
@@ -504,13 +559,23 @@ describe('instance', () => {
     await groupDecrease('100', '200')
     await friendIncrease({ id: '300' })
 
-    const calls = eventPublisherMocks.publishNotice.mock.calls.map(c => c[0])
+    const calls = eventPublisherMocks.publishNotice.mock.calls.map((c) => c[0])
 
-    expect(calls).toEqual(expect.arrayContaining([
-      expect.objectContaining({ noticeType: 'group-member-increase', groupId: '100', userId: '200' }),
-      expect.objectContaining({ noticeType: 'group-member-decrease', groupId: '100', userId: '200' }),
-      expect.objectContaining({ noticeType: 'friend-add', userId: '300' }),
-    ]))
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          noticeType: 'group-member-increase',
+          groupId: '100',
+          userId: '200',
+        }),
+        expect.objectContaining({
+          noticeType: 'group-member-decrease',
+          groupId: '100',
+          userId: '200',
+        }),
+        expect.objectContaining({ noticeType: 'friend-add', userId: '300' }),
+      ]),
+    )
   })
 
   it('creates new instance via createNew', async () => {
@@ -559,7 +624,11 @@ describe('instance', () => {
     expect(args.requestId).toBe('g2')
     // Verification of approve calls
     await args.approve()
-    expect(qqMocks.client.handleGroupRequest).toHaveBeenCalledWith('g2', 'add', true)
+    expect(qqMocks.client.handleGroupRequest).toHaveBeenCalledWith(
+      'g2',
+      'add',
+      true,
+    )
   })
 
   it('handles missing handleFriendRequest/handleGroupRequest methods', async () => {
@@ -569,9 +638,9 @@ describe('instance', () => {
     const originalFriend = qqMocks.client.handleFriendRequest
     const originalGroup = qqMocks.client.handleGroupRequest
 
-      // Set to undefined
-      ; (qqMocks.client as any).handleFriendRequest = undefined
-    ; (qqMocks.client as any).handleGroupRequest = undefined
+    // Set to undefined
+    ;(qqMocks.client as any).handleFriendRequest = undefined
+    ;(qqMocks.client as any).handleGroupRequest = undefined
 
     dbMocks.query.instance.findFirst.mockResolvedValue(configuredInstance())
     await Instance.start(8, 'token')
@@ -596,9 +665,9 @@ describe('instance', () => {
   })
 
   it('handles plugin bridge init failure', async () => {
-    const error = new Error('Bus Init Failed');
+    const error = new Error('Bus Init Failed')
     // Mock getEventPublisher to throw ONCE
-    (getEventPublisher as any).mockImplementationOnce(() => {
+    ;(getEventPublisher as any).mockImplementationOnce(() => {
       throw error
     })
 
@@ -606,7 +675,10 @@ describe('instance', () => {
     await Instance.start(9, 'token')
 
     // Should warn but not fail instance start
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Plugin event bridge init failed:', error)
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Plugin event bridge init failed:',
+      error,
+    )
     expect(instanceRegistryMocks.add).toHaveBeenCalled()
   })
 
@@ -629,7 +701,9 @@ describe('instance', () => {
     const instance = new (Instance as any)(12)
     await (instance as any).load()
 
-    await expect((instance as any).init('token')).rejects.toThrow('NapCat WebSocket 地址未配置')
+    await expect((instance as any).init('token')).rejects.toThrow(
+      'NapCat WebSocket 地址未配置',
+    )
     // Reset env
     envMock.NAPCAT_WS_URL = 'ws://napcat'
   })
@@ -638,12 +712,17 @@ describe('instance', () => {
     const error = new Error('Status Pub Failed')
     eventPublisherMocks.publishInstanceStatus
       .mockReturnValueOnce(Promise.resolve()) // starting
-      .mockImplementationOnce(() => { throw error }) // running
+      .mockImplementationOnce(() => {
+        throw error
+      }) // running
 
     dbMocks.query.instance.findFirst.mockResolvedValue(configuredInstance())
     await Instance.start(13, 'token')
 
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to publish instance running status:', error)
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to publish instance running status:',
+      error,
+    )
   })
 
   it('handles connection lost/restored events and errors', async () => {
@@ -665,7 +744,10 @@ describe('instance', () => {
       throw new Error('Notice Failed')
     })
     await lostHandler({})
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to publish connection-lost notice:', expect.any(Error))
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to publish connection-lost notice:',
+      expect.any(Error),
+    )
 
     // Test connection restored success
     await restoreHandler({})
@@ -676,7 +758,10 @@ describe('instance', () => {
       throw new Error('Notice Failed 2')
     })
     await restoreHandler({})
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to publish connection-restored notice:', expect.any(Error))
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to publish connection-restored notice:',
+      expect.any(Error),
+    )
   })
 
   it('handles events with missing fields', async () => {
@@ -739,24 +824,34 @@ describe('instance', () => {
     expect(lostHandler).toBeDefined()
     await lostHandler({ timestamp: 123456 })
 
-    expect(loggerMocks.warn).toHaveBeenCalledWith('NapCat connection lost:', expect.anything())
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'NapCat connection lost:',
+      expect.anything(),
+    )
     expect(instance.isSetup).toBe(false)
-    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(expect.objectContaining({
-      noticeType: 'connection-lost',
-      timestamp: 123456,
-    }))
+    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        noticeType: 'connection-lost',
+        timestamp: 123456,
+      }),
+    )
 
     // Test connection:restored
     const restoreHandler = qqMocks.handlers.get('connection:restored')
     expect(restoreHandler).toBeDefined()
     await restoreHandler({ timestamp: 654321 })
 
-    expect(loggerMocks.info).toHaveBeenCalledWith('NapCat connection restored:', expect.anything())
+    expect(loggerMocks.info).toHaveBeenCalledWith(
+      'NapCat connection restored:',
+      expect.anything(),
+    )
     expect(instance.isSetup).toBe(true)
-    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(expect.objectContaining({
-      noticeType: 'connection-restored',
-      timestamp: 654321,
-    }))
+    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        noticeType: 'connection-restored',
+        timestamp: 654321,
+      }),
+    )
   })
 
   it('updates setters and logs trace (floating promises)', async () => {
@@ -769,7 +864,7 @@ describe('instance', () => {
     setMock.mockClear()
 
     // Helper to wait for floating promises
-    const flushPromises = () => new Promise(resolve => setImmediate(resolve))
+    const flushPromises = () => new Promise((resolve) => setImmediate(resolve))
 
     // owner
     instance.owner = 999
@@ -905,7 +1000,7 @@ describe('instance', () => {
     const instance = await Instance.start(22, 'token')
     setMock.mockClear()
 
-    const flushPromises = () => new Promise(resolve => setImmediate(resolve))
+    const flushPromises = () => new Promise((resolve) => setImmediate(resolve))
 
     // Set qqBotId - should skip internal _qq update but still do DB update
     loggerMocks.trace.mockClear()
@@ -932,26 +1027,34 @@ describe('instance', () => {
     expect(offlineHandler).toBeDefined()
     await offlineHandler()
 
-    expect(loggerMocks.warn).toHaveBeenCalledWith('QQ connection offline (disconnect)')
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'QQ connection offline (disconnect)',
+    )
     expect(instance.isSetup).toBe(false)
-    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(expect.objectContaining({
-      noticeType: 'connection-lost',
-      platform: 'qq',
-      instanceId: 23,
-    }))
+    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        noticeType: 'connection-lost',
+        platform: 'qq',
+        instanceId: 23,
+      }),
+    )
 
     // Test online event
     const onlineHandler = qqMocks.handlers.get('online')
     expect(onlineHandler).toBeDefined()
     await onlineHandler()
 
-    expect(loggerMocks.info).toHaveBeenCalledWith('QQ connection online (connect)')
+    expect(loggerMocks.info).toHaveBeenCalledWith(
+      'QQ connection online (connect)',
+    )
     expect(instance.isSetup).toBe(true)
-    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(expect.objectContaining({
-      noticeType: 'connection-restored',
-      platform: 'qq',
-      instanceId: 23,
-    }))
+    expect(eventPublisherMocks.publishNotice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        noticeType: 'connection-restored',
+        platform: 'qq',
+        instanceId: 23,
+      }),
+    )
   })
 
   it('handles offline/online notice publish failures', async () => {
@@ -966,7 +1069,10 @@ describe('instance', () => {
     })
     const offlineHandler = qqMocks.handlers.get('offline')
     await offlineHandler()
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to publish connection-lost notice:', expect.any(Error))
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to publish connection-lost notice:',
+      expect.any(Error),
+    )
 
     // Test online with publish failure
     eventPublisherMocks.publishNotice.mockImplementationOnce(() => {
@@ -974,7 +1080,10 @@ describe('instance', () => {
     })
     const onlineHandler = qqMocks.handlers.get('online')
     await onlineHandler()
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to publish connection-restored notice:', expect.any(Error))
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to publish connection-restored notice:',
+      expect.any(Error),
+    )
   })
 
   it('stops instances with ordered lifecycle transitions', async () => {
@@ -989,8 +1098,14 @@ describe('instance', () => {
     expect(qqMocks.client.logout).toHaveBeenCalled()
     expect(instance.status).toBe('stopped')
     expect(instanceRegistryMocks.remove).toHaveBeenCalledWith(25)
-    expect(eventPublisherMocks.publishInstanceStatus).toHaveBeenCalledWith({ instanceId: 25, status: 'stopping' })
-    expect(eventPublisherMocks.publishInstanceStatus).toHaveBeenCalledWith({ instanceId: 25, status: 'stopped' })
+    expect(eventPublisherMocks.publishInstanceStatus).toHaveBeenCalledWith({
+      instanceId: 25,
+      status: 'stopping',
+    })
+    expect(eventPublisherMocks.publishInstanceStatus).toHaveBeenCalledWith({
+      instanceId: 25,
+      status: 'stopped',
+    })
   })
 
   it('handles updateDb rejection gracefully', async () => {
@@ -1008,7 +1123,7 @@ describe('instance', () => {
     instance.isSetup = true
 
     // Wait for floating promise
-    await new Promise(resolve => setImmediate(resolve))
+    await new Promise((resolve) => setImmediate(resolve))
 
     expect(loggerMocks.error).toHaveBeenCalledWith(
       expect.objectContaining({ err: expect.any(Error) }),
@@ -1017,7 +1132,9 @@ describe('instance', () => {
   })
 
   it('handles setWorkMode transitions', async () => {
-    dbMocks.query.instance.findFirst.mockResolvedValue(configuredInstance({ workMode: 'group' }))
+    dbMocks.query.instance.findFirst.mockResolvedValue(
+      configuredInstance({ workMode: 'group' }),
+    )
     const instance = await Instance.start(101, 'token')
 
     spyOn(instance, 'startUserBot').mockResolvedValue(undefined)
@@ -1043,7 +1160,9 @@ describe('instance', () => {
   })
 
   it('updates userSessionId and recalculates userBotStatus', async () => {
-    dbMocks.query.instance.findFirst.mockResolvedValue(configuredInstance({ workMode: 'personal' }))
+    dbMocks.query.instance.findFirst.mockResolvedValue(
+      configuredInstance({ workMode: 'personal' }),
+    )
     const instance = await Instance.start(102, 'token')
 
     dbMocks.update.mockReturnValue({
@@ -1065,15 +1184,16 @@ describe('instance', () => {
   })
 
   it('disconnects existing UserBot during start and stop with error handling', async () => {
-    dbMocks.query.instance.findFirst.mockResolvedValue(configuredInstance({ workMode: 'personal', userSessionId: 123 }))
+    dbMocks.query.instance.findFirst.mockResolvedValue(
+      configuredInstance({ workMode: 'personal', userSessionId: 123 }),
+    )
     const userBotMock = {
       disconnect: mock().mockRejectedValue(new Error('disconnect error')),
       isOnline: true,
     }
 
     telegramMocks.connect.mockImplementation(async (opts) => {
-      if (opts.authMode === 'user')
-        return userBotMock
+      if (opts.authMode === 'user') return userBotMock
       return telegramBotMocks.connected
     })
 
@@ -1088,8 +1208,7 @@ describe('instance', () => {
       isOnline: true,
     }
     telegramMocks.connect.mockImplementation(async (opts) => {
-      if (opts.authMode === 'user')
-        return userBotMock2
+      if (opts.authMode === 'user') return userBotMock2
       return telegramBotMocks.connected
     })
 
@@ -1098,7 +1217,10 @@ describe('instance', () => {
     // Start again, which should trigger the old tgUserBot to disconnect and throw
     await instance.startUserBot()
     expect(userBotMock.disconnect).toHaveBeenCalled()
-    expect(loggerMocks.debug).toHaveBeenCalledWith(expect.objectContaining({ error: expect.any(Error) }), 'Error disconnecting existing UserBot')
+    expect(loggerMocks.debug).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.any(Error) }),
+      'Error disconnecting existing UserBot',
+    )
     expect(instance.tgUserBot as any).toBe(userBotMock2)
 
     // Stop, which should disconnect userBotMock2
@@ -1108,11 +1230,12 @@ describe('instance', () => {
   })
 
   it('clears userBotError during initIfNeeded', async () => {
-    dbMocks.query.instance.findFirst.mockResolvedValue(configuredInstance({ workMode: 'personal', userSessionId: 123 }))
+    dbMocks.query.instance.findFirst.mockResolvedValue(
+      configuredInstance({ workMode: 'personal', userSessionId: 123 }),
+    )
 
     telegramMocks.connect.mockImplementation(async (opts) => {
-      if (opts.authMode === 'user')
-        throw new Error('auth err')
+      if (opts.authMode === 'user') throw new Error('auth err')
       return telegramBotMocks.connected
     })
 
@@ -1122,8 +1245,7 @@ describe('instance', () => {
     expect(instance.userBotError).toBe('auth err')
 
     telegramMocks.connect.mockImplementation(async (opts) => {
-      if (opts.authMode === 'user')
-        return { isOnline: true }
+      if (opts.authMode === 'user') return { isOnline: true }
       return telegramBotMocks.connected
     })
     await instance.startUserBot()
@@ -1151,8 +1273,14 @@ describe('instance', () => {
 
     await instance.stop()
 
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to disconnect QQ client during cleanup:', expect.any(Error))
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to disconnect Telegram client during cleanup:', expect.any(Error))
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to disconnect QQ client during cleanup:',
+      expect.any(Error),
+    )
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to disconnect Telegram client during cleanup:',
+      expect.any(Error),
+    )
     expect(instance.status).toBe('stopped')
   })
 
@@ -1178,48 +1306,59 @@ describe('instance', () => {
     qqMocks.client.login.mockRejectedValue(new Error('init fail'))
 
     // Make publishInstanceStatus throw to cover catch block
-    eventPublisherMocks.publishInstanceStatus.mockRejectedValueOnce(new Error('publish err'))
+    eventPublisherMocks.publishInstanceStatus.mockRejectedValueOnce(
+      new Error('publish err'),
+    )
 
     loggerMocks.warn.mockClear()
 
     await expect(Instance.start(107, 'token')).rejects.toThrow('init fail')
 
     // Floating promise catch takes a tick
-    await new Promise(resolve => setImmediate(resolve))
+    await new Promise((resolve) => setImmediate(resolve))
 
-    expect(loggerMocks.warn).toHaveBeenCalledWith('Failed to publish instance error status:', expect.any(Error))
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      'Failed to publish instance error status:',
+      expect.any(Error),
+    )
     expect(qqMocks.client.login).toHaveBeenCalledTimes(1)
   })
 
-describe('instance remaining paths', () => {
-  it('delegates command reload', async () => {
-    const inst: any = Object.create(Instance.prototype)
-    inst.commandsFeature = { reloadCommands: mock().mockResolvedValue(undefined) }
+  describe('instance remaining paths', () => {
+    it('delegates command reload', async () => {
+      const inst: any = Object.create(Instance.prototype)
+      inst.commandsFeature = {
+        reloadCommands: mock().mockResolvedValue(undefined),
+      }
 
-    await inst.reloadCommands()
+      await inst.reloadCommands()
 
-    expect(inst.commandsFeature.reloadCommands).toHaveBeenCalled()
+      expect(inst.commandsFeature.reloadCommands).toHaveBeenCalled()
+    })
+
+    it('tolerates event publisher failures during stop', async () => {
+      const registryAny = instanceRegistryMocks as any
+      if (typeof registryAny.remove !== 'function') registryAny.remove = mock()
+      const { getEventPublisher } = await import('@napgram/plugin-kit')
+      const publisher =
+        (getEventPublisher as any).mock.results[0]?.value ?? getEventPublisher()
+      publisher.publishInstanceStatus.mockRejectedValue(
+        new Error('publish boom'),
+      )
+
+      const inst: any = Object.create(Instance.prototype)
+      inst.id = 9
+      let logCalls = 0
+      inst.log = { warn: mock(() => logCalls++), info: mock(), error: mock() }
+      inst.status = ''
+      inst.connectionSupervisor = {
+        disposeRuntimeResources: mock().mockResolvedValue(undefined),
+      }
+
+      await inst.stop()
+
+      expect(logCalls).toBeGreaterThanOrEqual(2)
+      expect(inst.status).toBe('stopped')
+    })
   })
-
-  it('tolerates event publisher failures during stop', async () => {
-    const registryAny = instanceRegistryMocks as any
-    if (typeof registryAny.remove !== 'function')
-      registryAny.remove = mock()
-    const { getEventPublisher } = await import('@napgram/plugin-kit')
-    const publisher = (getEventPublisher as any).mock.results[0]?.value ?? getEventPublisher()
-    publisher.publishInstanceStatus.mockRejectedValue(new Error('publish boom'))
-
-    const inst: any = Object.create(Instance.prototype)
-    inst.id = 9
-    let logCalls = 0
-    inst.log = { warn: mock(() => logCalls++), info: mock(), error: mock() }
-    inst.status = ''
-    inst.connectionSupervisor = { disposeRuntimeResources: mock().mockResolvedValue(undefined) }
-
-    await inst.stop()
-
-    expect(logCalls).toBeGreaterThanOrEqual(2)
-    expect(inst.status).toBe('stopped')
-  })
-})
 })

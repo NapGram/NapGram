@@ -30,8 +30,7 @@ export class QQClientRouter {
   }
 
   private route(chatType?: string): IQQClient | undefined {
-    if (chatType === 'channel' && this.official)
-      return this.official
+    if (chatType === 'channel' && this.official) return this.official
     return this.primary
   }
 
@@ -51,40 +50,45 @@ export class QQClientRouter {
     if (!this.napcat)
       return this.official ? await this.official.isOnline() : false
     const napcatOnline = await this.napcat.isOnline()
-    if (!this.official)
-      return napcatOnline
-    return napcatOnline || await this.official.isOnline()
+    if (!this.official) return napcatOnline
+    return napcatOnline || (await this.official.isOnline())
   }
 
-  async sendMessage(chatId: string, message: UnifiedMessage): Promise<MessageReceipt> {
+  async sendMessage(
+    chatId: string,
+    message: UnifiedMessage,
+  ): Promise<MessageReceipt> {
     const target = this.route(message?.chat?.type)
-    if (!target)
-      throw new Error('QQ 客户端未初始化')
+    if (!target) throw new Error('QQ 客户端未初始化')
     return await target.sendMessage(chatId, message)
   }
 
-  async sendGroupForwardMsg(groupId: string, messages: any[]): Promise<MessageReceipt> {
+  async sendGroupForwardMsg(
+    groupId: string,
+    messages: any[],
+  ): Promise<MessageReceipt> {
     // 合并转发是 NapCat 专有能力，官方机器人 API 不支持
     const target = this.napcat ?? this.official
-    if (!target)
-      throw new Error('QQ 客户端未初始化')
+    if (!target) throw new Error('QQ 客户端未初始化')
     return await target.sendGroupForwardMsg(groupId, messages)
   }
 
   async recallMessage(messageId: string): Promise<void> {
-    const official = this.official as (IQQClient & { hasRecallContext?: (id: string) => boolean }) | undefined
+    const official = this.official as
+      (IQQClient & { hasRecallContext?: (id: string) => boolean }) | undefined
     // 频道撤回需要 channel 上下文，只有官方客户端持有该上下文时才走它
     if (official?.hasRecallContext?.(messageId)) {
       await official.recallMessage(messageId)
       return
     }
-    if (!this.primary)
-      throw new Error('QQ 客户端未初始化')
+    if (!this.primary) throw new Error('QQ 客户端未初始化')
     await this.primary.recallMessage(messageId)
   }
 
   async getMessage(messageId: string): Promise<UnifiedMessage | null> {
-    const fromPrimary = this.primary ? await this.primary.getMessage(messageId) : null
+    const fromPrimary = this.primary
+      ? await this.primary.getMessage(messageId)
+      : null
     if (fromPrimary || !this.official || this.official === this.primary)
       return fromPrimary
     return await this.official.getMessage(messageId)
@@ -95,12 +99,20 @@ export class QQClientRouter {
     // 箭头捕获而非 `const router = this`，避免 no-this-alias
     const self = (): QQClientRouter => this
     const base: Record<string, unknown> = {
-      get uin() { return self().uin },
-      get nickname() { return self().nickname },
-      get clientType() { return self().clientType },
+      get uin() {
+        return self().uin
+      },
+      get nickname() {
+        return self().nickname
+      },
+      get clientType() {
+        return self().clientType
+      },
       isOnline: () => self().isOnline(),
-      sendMessage: (chatId: string, message: UnifiedMessage) => self().sendMessage(chatId, message),
-      sendGroupForwardMsg: (groupId: string, messages: any[]) => self().sendGroupForwardMsg(groupId, messages),
+      sendMessage: (chatId: string, message: UnifiedMessage) =>
+        self().sendMessage(chatId, message),
+      sendGroupForwardMsg: (groupId: string, messages: any[]) =>
+        self().sendGroupForwardMsg(groupId, messages),
       recallMessage: (messageId: string) => self().recallMessage(messageId),
       getMessage: (messageId: string) => self().getMessage(messageId),
       getUnderlyingClients: () => self().clients,
@@ -108,11 +120,9 @@ export class QQClientRouter {
 
     return new Proxy(base, {
       get(target, prop, receiver) {
-        if (typeof prop !== 'string')
-          return Reflect.get(target, prop, receiver)
+        if (typeof prop !== 'string') return Reflect.get(target, prop, receiver)
 
-        if (prop in target)
-          return Reflect.get(target, prop, receiver)
+        if (prop in target) return Reflect.get(target, prop, receiver)
 
         // 事件方法：广播到所有底层客户端
         if (EVENT_METHODS.has(prop)) {
@@ -127,8 +137,7 @@ export class QQClientRouter {
         const router = self()
         const source = (router.primary ?? router.official) as any
         const value = source?.[prop]
-        if (typeof value !== 'function')
-          return value
+        if (typeof value !== 'function') return value
         return (...args: any[]) => value.apply(source, args)
       },
     }) as unknown as IQQClient
@@ -139,12 +148,12 @@ export class QQClientRouter {
  * 仅在两个客户端同时存在时才需要路由。单客户端场景直接返回原对象，
  * 避免代理包装破坏对象身份（上层存在 `client.fn === fn` 之类的相等性判断）。
  */
-export function createQQClientRouter(napcat?: IQQClient, official?: IQQClient): IQQClient {
-  if (!napcat && !official)
-    throw new Error('QQ 客户端未初始化')
-  if (!official)
-    return napcat as IQQClient
-  if (!napcat)
-    return official
+export function createQQClientRouter(
+  napcat?: IQQClient,
+  official?: IQQClient,
+): IQQClient {
+  if (!napcat && !official) throw new Error('QQ 客户端未初始化')
+  if (!official) return napcat as IQQClient
+  if (!napcat) return official
   return new QQClientRouter(napcat, official).asClient()
 }

@@ -21,7 +21,9 @@ const defaultLoggerFactory: LoggerFactory = (name) => {
 
 let loggerFactory: LoggerFactory = defaultLoggerFactory
 
-export function configureInfraKit(options: { loggerFactory?: LoggerFactory } = {}) {
+export function configureInfraKit(
+  options: { loggerFactory?: LoggerFactory } = {},
+) {
   if (options.loggerFactory) {
     loggerFactory = options.loggerFactory
   }

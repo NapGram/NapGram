@@ -1,7 +1,11 @@
 import { runtimeFileIO } from '@napgram/runtime-kit'
 import type { FastifyInstance } from 'fastify'
 import { basename, joinPath, resolvePath } from './path-utils.js'
-const bunRuntime = (globalThis as typeof globalThis & { Bun: { file(path: string): { stream(): ReadableStream<Uint8Array> } } }).Bun
+const bunRuntime = (
+  globalThis as typeof globalThis & {
+    Bun: { file(path: string): { stream(): ReadableStream<Uint8Array> } }
+  }
+).Bun
 import { ErrorResponses, getMimeType, TEMP_PATH } from './web-http.js'
 
 export default async function (fastify: FastifyInstance) {

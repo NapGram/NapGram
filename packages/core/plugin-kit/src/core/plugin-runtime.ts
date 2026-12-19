@@ -12,7 +12,12 @@ import type {
   PluginWebRouteRegistrar,
 } from './interfaces.js'
 import type { PluginInstance } from './lifecycle.js'
-import type { IPluginRuntime, PluginRuntimeInstance, ReloadPluginResult, RuntimeReport } from '@napgram/runtime-kit'
+import type {
+  IPluginRuntime,
+  PluginRuntimeInstance,
+  ReloadPluginResult,
+  RuntimeReport,
+} from '@napgram/runtime-kit'
 import { drizzleDb } from '@napgram/db-kit'
 import { getLogger } from '@napgram/logger-kit'
 import {
@@ -107,7 +112,8 @@ export class PluginRuntimeEngine implements IPluginRuntime {
   constructor(config?: RuntimeConfig) {
     this.eventBus = config?.eventBus || globalEventBus
     this.loader = config?.loader || new PluginLoader()
-    this.lifecycleManager = config?.lifecycleManager || new PluginLifecycleManager()
+    this.lifecycleManager =
+      config?.lifecycleManager || new PluginLifecycleManager()
     this.apis = config?.apis
     this.hasExplicitApis = Boolean(config?.apis)
 
@@ -153,7 +159,8 @@ export class PluginRuntimeEngine implements IPluginRuntime {
    * 获取单个真实实例对象
    */
   getInstance(instanceId: number): PluginRuntimeInstance | undefined {
-    return this.instanceResolver?.(instanceId) as PluginRuntimeInstance | undefined
+    return this.instanceResolver?.(instanceId) as
+      PluginRuntimeInstance | undefined
   }
 
   /**
@@ -173,11 +180,16 @@ export class PluginRuntimeEngine implements IPluginRuntime {
       try {
         if (typeof instance.reloadCommands === 'function') {
           await instance.reloadCommands()
-          logger.info({ instanceId: instance.id ?? 0 }, 'CommandsFeature commands reloaded')
+          logger.info(
+            { instanceId: instance.id ?? 0 },
+            'CommandsFeature commands reloaded',
+          )
         }
-      }
-      catch (error) {
-        logger.warn({ instanceId: instance.id ?? 0, error }, 'Failed to reload CommandsFeature commands')
+      } catch (error) {
+        logger.warn(
+          { instanceId: instance.id ?? 0, error },
+          'Failed to reload CommandsFeature commands',
+        )
       }
     }
   }
@@ -187,7 +199,8 @@ export class PluginRuntimeEngine implements IPluginRuntime {
       return
     }
 
-    const instanceResolver = this.instanceResolver ?? ((_id: number) => undefined)
+    const instanceResolver =
+      this.instanceResolver ?? ((_id: number) => undefined)
     const instancesResolver = this.instancesResolver ?? (() => [])
 
     this.apis = {
@@ -206,7 +219,11 @@ export class PluginRuntimeEngine implements IPluginRuntime {
    *
    * @param specs 插件规范列表
    */
-  async start(options?: { webRoutes?: PluginWebRouteRegistrar, builtins?: PluginSpec[], specs?: PluginSpec[] }): Promise<RuntimeReport> {
+  async start(options?: {
+    webRoutes?: PluginWebRouteRegistrar
+    builtins?: PluginSpec[]
+    specs?: PluginSpec[]
+  }): Promise<RuntimeReport> {
     if (this.isRunning) {
       logger.warn('PluginRuntime is already running')
       return this.lastReport
@@ -219,14 +236,20 @@ export class PluginRuntimeEngine implements IPluginRuntime {
       this.setWebRoutes(options.webRoutes)
     }
 
-    let specs = options?.specs;
+    let specs = options?.specs
     if (!specs) {
       specs = await loadPluginSpecs(this.getBuiltins())
       logger.debug({ count: specs.length }, 'Plugin specs loaded')
     }
 
     this.configureApis()
-    logger.info({ pluginCount: specs.length, eventBus: this.eventBus === globalEventBus ? 'global' : 'private' }, 'Starting PluginRuntime')
+    logger.info(
+      {
+        pluginCount: specs.length,
+        eventBus: this.eventBus === globalEventBus ? 'global' : 'private',
+      },
+      'Starting PluginRuntime',
+    )
 
     const report: RuntimeReport = {
       enabled: true,
@@ -247,8 +270,7 @@ export class PluginRuntimeEngine implements IPluginRuntime {
         try {
           const pluginId = await this.loadPlugin(spec)
           report.loaded.push(pluginId)
-        }
-        catch (error) {
+        } catch (error) {
           const pluginId = spec.id || spec.module
           const errorMessage = (error as Error).message || String(error)
           report.failed.push({ id: pluginId, error: errorMessage })
@@ -262,7 +284,7 @@ export class PluginRuntimeEngine implements IPluginRuntime {
 
       // 更新报告
       report.stats = this.getStats()
-      report.loadedPlugins = instances.map(inst => ({
+      report.loadedPlugins = instances.map((inst) => ({
         id: inst.id,
         context: inst.context,
         plugin: {
@@ -279,15 +301,17 @@ export class PluginRuntimeEngine implements IPluginRuntime {
       this.isRunning = true
       this.lastReport = report
 
-      logger.info({
-        loaded: report.loaded.length,
-        failed: report.failed.length,
-        installed: installResult.succeeded.length,
-      }, 'PluginRuntime started')
+      logger.info(
+        {
+          loaded: report.loaded.length,
+          failed: report.failed.length,
+          installed: installResult.succeeded.length,
+        },
+        'PluginRuntime started',
+      )
 
       return report
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error }, 'Failed to start PluginRuntime')
       throw error
     }
@@ -317,8 +341,7 @@ export class PluginRuntimeEngine implements IPluginRuntime {
       this.isRunning = false
 
       logger.info('PluginRuntime stopped')
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error }, 'Failed to stop PluginRuntime')
       throw error
     }
@@ -332,7 +355,7 @@ export class PluginRuntimeEngine implements IPluginRuntime {
   async reload(options?: { specs?: PluginSpec[] }): Promise<RuntimeReport> {
     logger.info('Reloading PluginRuntime')
 
-    let specs = options?.specs;
+    let specs = options?.specs
     if (!specs) {
       specs = await loadPluginSpecs(this.getBuiltins())
     }
@@ -353,20 +376,30 @@ export class PluginRuntimeEngine implements IPluginRuntime {
    * 不适用：
    * - 模块文件变更且依赖 ESM import cache 刷新（此类场景建议全量 reload）
    */
-  async reloadPlugin(pluginId: string, newConfig?: unknown): Promise<ReloadPluginResult> {
+  async reloadPlugin(
+    pluginId: string,
+    newConfig?: unknown,
+  ): Promise<ReloadPluginResult> {
     if (!this.isRunning) {
-      return { id: pluginId, success: false, error: 'PluginRuntime is not running' }
+      return {
+        id: pluginId,
+        success: false,
+        error: 'PluginRuntime is not running',
+      }
     }
-    
+
     const id = String(pluginId || '').trim()
-    if (!id)
-      return { id: pluginId, success: false, error: 'Missing pluginId' }
+    if (!id) return { id: pluginId, success: false, error: 'Missing pluginId' }
 
     if (!newConfig) {
       const specs = await loadPluginSpecs(this.getBuiltins())
-      const spec = specs.find(s => s.id === id)
+      const spec = specs.find((s) => s.id === id)
       if (!spec) {
-        return { id: pluginId, success: false, error: `Plugin spec not found: ${id}` }
+        return {
+          id: pluginId,
+          success: false,
+          error: `Plugin spec not found: ${id}`,
+        }
       }
       newConfig = spec.config ?? {}
     }
@@ -378,10 +411,17 @@ export class PluginRuntimeEngine implements IPluginRuntime {
 
     const result = await this.lifecycleManager.reload(instance, newConfig)
     if (!result.success) {
-      return { id, success: false, error: result.error?.message || 'Unknown error' }
+      return {
+        id,
+        success: false,
+        error: result.error?.message || 'Unknown error',
+      }
     }
 
-    this.eventBus.publishSync('plugin-reload', { pluginId: id, timestamp: Date.now() })
+    this.eventBus.publishSync('plugin-reload', {
+      pluginId: id,
+      timestamp: Date.now(),
+    })
     await this.reloadCommandsForInstances()
     return { id, success: true }
   }
@@ -404,7 +444,10 @@ export class PluginRuntimeEngine implements IPluginRuntime {
 
     // 保障 plugin.id 与运行时 ID 一致（插件内部若依赖 ctx.pluginId / storage 目录）
     if (loadResult.plugin.id !== pluginId) {
-      logger.warn({ expected: pluginId, actual: loadResult.plugin.id }, 'Plugin ID mismatch; overriding plugin.id with spec.id');
+      logger.warn(
+        { expected: pluginId, actual: loadResult.plugin.id },
+        'Plugin ID mismatch; overriding plugin.id with spec.id',
+      )
       loadResult.plugin.id = pluginId
     }
 
@@ -497,9 +540,12 @@ export class PluginRuntimeEngine implements IPluginRuntime {
 
     return {
       total: instances.length,
-      native: Array.from(this.pluginTypes.values()).filter(t => t === PluginType.Native).length,
-      installed: instances.filter(i => i.state === PluginState.Installed).length,
-      error: instances.filter(i => i.state === PluginState.Error).length,
+      native: Array.from(this.pluginTypes.values()).filter(
+        (t) => t === PluginType.Native,
+      ).length,
+      installed: instances.filter((i) => i.state === PluginState.Installed)
+        .length,
+      error: instances.filter((i) => i.state === PluginState.Error).length,
     }
   }
 
@@ -546,4 +592,4 @@ export function resetGlobalRuntime(): void {
   resetKitRuntime()
 }
 
-export const PluginRuntime = getGlobalRuntime();
+export const PluginRuntime = getGlobalRuntime()

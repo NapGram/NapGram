@@ -34,17 +34,21 @@ export function getQQClientDependencies(): QQClientDependencies {
 }
 
 export function resolveLoggerFactory(factory?: LoggerFactory): LoggerFactory {
-  if (factory)
-    return factory
+  if (factory) return factory
 
   return (name: string) => {
     const prefix = `[${name}]`
     return {
-      debug: (message: string, ...args: any[]) => console.debug(prefix, message, ...args),
-      info: (message: string, ...args: any[]) => console.info(prefix, message, ...args),
-      warn: (message: string, ...args: any[]) => console.warn(prefix, message, ...args),
-      error: (message: string, ...args: any[]) => console.error(prefix, message, ...args),
-      trace: (message: string, ...args: any[]) => console.trace(prefix, message, ...args),
+      debug: (message: string, ...args: any[]) =>
+        console.debug(prefix, message, ...args),
+      info: (message: string, ...args: any[]) =>
+        console.info(prefix, message, ...args),
+      warn: (message: string, ...args: any[]) =>
+        console.warn(prefix, message, ...args),
+      error: (message: string, ...args: any[]) =>
+        console.error(prefix, message, ...args),
+      trace: (message: string, ...args: any[]) =>
+        console.trace(prefix, message, ...args),
     }
   }
 }

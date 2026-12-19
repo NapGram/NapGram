@@ -12,7 +12,22 @@ describe('db', () => {
   })
 
   it('should export drizzle-orm functions', async () => {
-    const { eq, and, or, lt, lte, gt, gte, like, inArray, isNull, isNotNull, desc, sql, count } = await import('../db.js')
+    const {
+      eq,
+      and,
+      or,
+      lt,
+      lte,
+      gt,
+      gte,
+      like,
+      inArray,
+      isNull,
+      isNotNull,
+      desc,
+      sql,
+      count,
+    } = await import('../db.js')
 
     expect(typeof eq).toBe('function')
     expect(typeof and).toBe('function')

@@ -25,7 +25,11 @@ function getDataDir(): string {
  * @returns 插件存储实例
  */
 export function createPluginStorage(pluginId: string): PluginStorage {
-  const storageDir = joinPath(getDataDir(), 'plugins-data', sanitizePluginId(pluginId))
+  const storageDir = joinPath(
+    getDataDir(),
+    'plugins-data',
+    sanitizePluginId(pluginId),
+  )
 
   return new FileSystemPluginStorage(pluginId, storageDir)
 }
@@ -44,7 +48,7 @@ class FileSystemPluginStorage implements PluginStorage {
   constructor(
     private readonly pluginId: string,
     private readonly storageDir: string,
-  ) { }
+  ) {}
 
   /**
    * 确保存储目录存在
@@ -52,9 +56,11 @@ class FileSystemPluginStorage implements PluginStorage {
   private async ensureDir(): Promise<void> {
     try {
       await runtimeFileIO.mkdir(this.storageDir, { recursive: true })
-    }
-    catch (error) {
-      logger.error({ error, pluginId: this.pluginId }, 'Failed to create storage directory')
+    } catch (error) {
+      logger.error(
+        { error, pluginId: this.pluginId },
+        'Failed to create storage directory',
+      )
       throw error
     }
   }
@@ -72,14 +78,15 @@ class FileSystemPluginStorage implements PluginStorage {
    */
   async get<T = any>(key: string): Promise<T | null> {
     const filePath = this.getFilePath(key)
-    if (!await runtimeFileIO.exists(filePath))
-      return null
+    if (!(await runtimeFileIO.exists(filePath))) return null
     try {
       const data = await runtimeFileIO.readText(filePath)
       return JSON.parse(data) as T
-    }
-    catch (error) {
-      logger.error({ error, pluginId: this.pluginId, key }, 'Failed to get data')
+    } catch (error) {
+      logger.error(
+        { error, pluginId: this.pluginId, key },
+        'Failed to get data',
+      )
       throw error
     }
   }
@@ -93,9 +100,11 @@ class FileSystemPluginStorage implements PluginStorage {
       const filePath = this.getFilePath(key)
       const data = JSON.stringify(value, null, 2)
       await runtimeFileIO.write(filePath, data)
-    }
-    catch (error) {
-      logger.error({ error, pluginId: this.pluginId, key }, 'Failed to set data')
+    } catch (error) {
+      logger.error(
+        { error, pluginId: this.pluginId, key },
+        'Failed to set data',
+      )
       throw error
     }
   }
@@ -105,13 +114,14 @@ class FileSystemPluginStorage implements PluginStorage {
    */
   async delete(key: string): Promise<void> {
     const filePath = this.getFilePath(key)
-    if (!await runtimeFileIO.exists(filePath))
-      return
+    if (!(await runtimeFileIO.exists(filePath))) return
     try {
       await runtimeFileIO.unlink(filePath)
-    }
-    catch (error) {
-      logger.error({ error, pluginId: this.pluginId, key }, 'Failed to delete data')
+    } catch (error) {
+      logger.error(
+        { error, pluginId: this.pluginId, key },
+        'Failed to delete data',
+      )
       throw error
     }
   }
@@ -124,10 +134,9 @@ class FileSystemPluginStorage implements PluginStorage {
       await this.ensureDir()
       const files = await runtimeFileIO.readdir(this.storageDir)
       return files
-        .filter(file => file.endsWith('.json'))
-        .map(file => file.slice(0, -5)) // 移除 .json 扩展名
-    }
-    catch (error) {
+        .filter((file) => file.endsWith('.json'))
+        .map((file) => file.slice(0, -5)) // 移除 .json 扩展名
+    } catch (error) {
       logger.error({ error, pluginId: this.pluginId }, 'Failed to list keys')
       throw error
     }
@@ -139,9 +148,8 @@ class FileSystemPluginStorage implements PluginStorage {
   async clear(): Promise<void> {
     try {
       const files = await this.keys()
-      await Promise.all(files.map(key => this.delete(key)))
-    }
-    catch (error) {
+      await Promise.all(files.map((key) => this.delete(key)))
+    } catch (error) {
       logger.error({ error, pluginId: this.pluginId }, 'Failed to clear data')
       throw error
     }

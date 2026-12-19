@@ -13,7 +13,7 @@ const TRANSIENT_DB_FRAGMENTS = [
 
 export function isTransientDbError(error: unknown): boolean {
   const message = String((error as Error)?.message || error)
-  return TRANSIENT_DB_FRAGMENTS.some(fragment => message.includes(fragment))
+  return TRANSIENT_DB_FRAGMENTS.some((fragment) => message.includes(fragment))
 }
 
 export async function withDbRetry<T>(
@@ -25,14 +25,16 @@ export async function withDbRetry<T>(
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await action()
-    }
-    catch (error) {
+    } catch (error) {
       if (!isTransientDbError(error) || attempt === maxAttempts) {
         throw error
       }
       const delay = 250 * attempt
-      log.warn({ error, attempt, delay }, `Transient DB error during ${context}, retrying...`)
-      await new Promise(resolve => setTimeout(resolve, delay))
+      log.warn(
+        { error, attempt, delay },
+        `Transient DB error during ${context}, retrying...`,
+      )
+      await new Promise((resolve) => setTimeout(resolve, delay))
     }
   }
   throw new Error(`Failed to execute ${context}`)

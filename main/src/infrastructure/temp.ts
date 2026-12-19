@@ -9,7 +9,7 @@ let tempDirInitialization: Promise<void> | undefined
 async function ensureTempDir() {
   if (!tempDirInitialization) {
     const initialization = (async () => {
-      if (!await runtimeFileIO.exists(TEMP_PATH)) {
+      if (!(await runtimeFileIO.exists(TEMP_PATH))) {
         await runtimeFileIO.mkdir(TEMP_PATH, { recursive: true })
       }
     })()
@@ -22,7 +22,10 @@ async function ensureTempDir() {
   await tempDirInitialization
 }
 
-export async function createTempFile(options?: { postfix?: string, prefix?: string }) {
+export async function createTempFile(options?: {
+  postfix?: string
+  prefix?: string
+}) {
   await ensureTempDir()
   const filename = `${options?.prefix || 'temp-'}${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}${options?.postfix || '.tmp'}`
   const filePath = joinPath(TEMP_PATH, filename)
@@ -32,8 +35,7 @@ export async function createTempFile(options?: { postfix?: string, prefix?: stri
     cleanup: async () => {
       try {
         await runtimeFileIO.remove(filePath, { force: true })
-      }
-      catch {}
+      } catch {}
     },
   }
 }

@@ -36,7 +36,6 @@ jobs:
           submodules: recursive
           token: ${{ secrets.SUBMODULE_TOKEN || secrets.UI_SRC_TOKEN || github.token }}
 
-
       - name: Derive build info
         run: echo "BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
@@ -93,7 +92,6 @@ jobs:
           workflow: build.yml
           name: napgram-ui-dist
           path: web/dist
-
 
       - name: OCI meta (Alpine)
         id: meta

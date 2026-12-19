@@ -35,7 +35,9 @@ export class MessageQueue<T = unknown> {
     this.maxQueueSize = config.maxQueueSize || 1000
     this.enablePriority = config.priority || false
 
-    logger.info(`MessageQueue ✓ 初始化完成（批量大小: ${this.batchSize}, 间隔: ${this.processInterval}ms）`)
+    logger.info(
+      `MessageQueue ✓ 初始化完成（批量大小: ${this.batchSize}, 间隔: ${this.processInterval}ms）`,
+    )
   }
 
   async enqueue(msg: T, priority = 0): Promise<void> {
@@ -59,8 +61,7 @@ export class MessageQueue<T = unknown> {
   }
 
   private startProcessing(): void {
-    if (this.processing)
-      return
+    if (this.processing) return
 
     this.processing = true
     logger.debug('Started processing queue')
@@ -71,8 +72,7 @@ export class MessageQueue<T = unknown> {
   }
 
   private stopProcessing(): void {
-    if (!this.processing)
-      return
+    if (!this.processing) return
 
     this.processing = false
     if (this.processTimer) {
@@ -106,8 +106,7 @@ export class MessageQueue<T = unknown> {
 
           const latency = Date.now() - item.timestamp
           performanceMonitor.recordMessage(latency)
-        }
-        catch (error) {
+        } catch (error) {
           logger.error(error, 'Failed to process message:')
           performanceMonitor.recordError()
         }

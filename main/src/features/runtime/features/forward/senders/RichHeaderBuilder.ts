@@ -12,7 +12,11 @@ export class RichHeaderBuilder {
   /**
    * Generate Rich Header URL with hash
    */
-  generateRichHeaderUrl(apiKey: string, userId: string, messageHeader: string): string {
+  generateRichHeaderUrl(
+    apiKey: string,
+    userId: string,
+    messageHeader: string,
+  ): string {
     const url = new URL(`${env.WEB_ENDPOINT}/richHeader/${apiKey}/${userId}`)
     if (messageHeader) {
       url.searchParams.set('hash', md5Hex(messageHeader).substring(0, 10))
@@ -25,7 +29,10 @@ export class RichHeaderBuilder {
    * Apply Rich Header formatting to text
    * Returns formatted text with link preview or plain text
    */
-  applyRichHeader(text: string, richHeaderUrl?: string): { text: string | InputText, params: any } {
+  applyRichHeader(
+    text: string,
+    richHeaderUrl?: string,
+  ): { text: string | InputText; params: any } {
     const params: any = {}
 
     if (richHeaderUrl) {
@@ -37,14 +44,14 @@ export class RichHeaderBuilder {
       // NOTE: html tag automatic escaping handles & in url and text content
 
       // We use the `html` tag from @mtcute/core
-      const messageText = html`<a href="${richHeaderUrl}">\u200B</a>${text.replace(/\\n/g, '\n')}`
+      const messageText = html`<a href="${richHeaderUrl}">​</a
+        >${text.replace(/\\n/g, '\n')}`
 
       params.invertMedia = true
       params.linkPreview = { disable: false }
 
       return { text: messageText, params }
-    }
-    else {
+    } else {
       // Plain text mode
       const messageText = text.replace(/\\n/g, '\n')
       params.linkPreview = { disable: true }
@@ -56,9 +63,9 @@ export class RichHeaderBuilder {
    * Build reply parameters for message
    */
   buildReplyTo(pair?: any, replyToMsgId?: number | bigint): number | undefined {
-    const normalizedReplyToMsgId = telegramSend.normalizeTelegramMessageId(replyToMsgId)
-    if (normalizedReplyToMsgId)
-      return normalizedReplyToMsgId
+    const normalizedReplyToMsgId =
+      telegramSend.normalizeTelegramMessageId(replyToMsgId)
+    if (normalizedReplyToMsgId) return normalizedReplyToMsgId
 
     // mtcute routes forum topic sends through replyTo using the topic's top message ID.
     return telegramSend.normalizeTelegramMessageId(pair?.tgThreadId)

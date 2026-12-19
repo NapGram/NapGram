@@ -1,9 +1,21 @@
 import type { RuntimeReport } from '../../core/plugin-runtime.js'
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { EventBus } from '../../core/event-bus.js'
 import { PluginLifecycleManager } from '../../core/lifecycle.js'
 import { PluginLoader } from '../../core/plugin-loader.js'
-import { getGlobalRuntime, PluginRuntimeEngine, resetGlobalRuntime } from '../../core/plugin-runtime.js'
+import {
+  getGlobalRuntime,
+  PluginRuntimeEngine,
+  resetGlobalRuntime,
+} from '../../core/plugin-runtime.js'
 
 // Mock plugin for testing
 const mockPlugin = {
@@ -38,7 +50,13 @@ describe('pluginRuntime Core', () => {
       message: { send: mock(), recall: mock(), get: mock() },
       instance: { list: mock(), get: mock(), getStatus: mock() },
       user: { getInfo: mock(), isFriend: mock() },
-      group: { getInfo: mock(), getMembers: mock(), setAdmin: mock(), muteUser: mock(), kickUser: mock() },
+      group: {
+        getInfo: mock(),
+        getMembers: mock(),
+        setAdmin: mock(),
+        muteUser: mock(),
+        kickUser: mock(),
+      },
       web: { registerRoutes: mock() },
       database: null,
       native: { getInstance: mock(), getInstances: mock() },
@@ -56,12 +74,14 @@ describe('pluginRuntime Core', () => {
 
   it('should start and stop runtime correctly', async () => {
     // Mock plugin specs
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     // Mock loader to return test plugin
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
@@ -70,12 +90,18 @@ describe('pluginRuntime Core', () => {
     })
 
     // Mock lifecycle manager
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'uninstallAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'uninstallAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -95,7 +121,7 @@ describe('pluginRuntime Core', () => {
     const instance = { id: 42, status: 'running' } as any
 
     pluginRuntime.setInstanceResolvers(
-      id => (id === 42 ? instance : undefined),
+      (id) => (id === 42 ? instance : undefined),
       () => [instance],
     )
 
@@ -104,19 +130,27 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should return last report when already running', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
-    const loadSpy = spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
+    const loadSpy = spyOn(
+      (pluginRuntime as any).loader,
+      'load',
+    ).mockResolvedValue({
       plugin: mockPlugin,
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -129,15 +163,20 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should skip disabled plugins', async () => {
-    const specs = [{
-      id: 'disabled-plugin',
-      module: './disabled-plugin',
-      enabled: false,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'disabled-plugin',
+        module: './disabled-plugin',
+        enabled: false,
+        config: {},
+      },
+    ]
 
     const loadSpy = spyOn((pluginRuntime as any).loader, 'load')
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -149,14 +188,19 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should skip disabled plugin without id', async () => {
-    const specs = [{
-      module: './disabled-plugin',
-      enabled: false,
-      config: {},
-    }] as any
+    const specs = [
+      {
+        module: './disabled-plugin',
+        enabled: false,
+        config: {},
+      },
+    ] as any
 
     const loadSpy = spyOn((pluginRuntime as any).loader, 'load')
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -168,21 +212,28 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should surface start failures from installAll', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
       plugin: mockPlugin,
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockRejectedValue(new Error('install failed'))
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockRejectedValue(new Error('install failed'))
 
-    await expect(pluginRuntime.start({ specs })).rejects.toThrow('install failed')
+    await expect(pluginRuntime.start({ specs })).rejects.toThrow(
+      'install failed',
+    )
   })
 
   it('should handle plugin loading failure gracefully', async () => {
@@ -206,14 +257,16 @@ describe('pluginRuntime Core', () => {
     loadSpy.mockImplementation(async (spec: any) => {
       if (spec.id === 'working-plugin') {
         return { plugin: mockPlugin, type: 'native' as any }
-      }
-      else {
+      } else {
         throw new Error('Failed to load plugin')
       }
     })
 
     // Mock lifecycle manager
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -225,12 +278,14 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should reload runtime correctly', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     // Mock loader and lifecycle
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
@@ -238,12 +293,18 @@ describe('pluginRuntime Core', () => {
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'uninstallAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'uninstallAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -258,12 +319,14 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should handle reload plugin correctly', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     // Mock loader and lifecycle
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
@@ -271,7 +334,10 @@ describe('pluginRuntime Core', () => {
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -284,24 +350,31 @@ describe('pluginRuntime Core', () => {
     await pluginRuntime.start({ specs })
 
     // Test reloadPlugin
-    const result = await pluginRuntime.reloadPlugin('test-plugin', { newConfig: true })
+    const result = await pluginRuntime.reloadPlugin('test-plugin', {
+      newConfig: true,
+    })
     expect(result).toEqual({ id: 'test-plugin', success: true })
   })
 
   it('should return error when reload fails', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
       plugin: mockPlugin,
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -314,23 +387,32 @@ describe('pluginRuntime Core', () => {
     await pluginRuntime.start({ specs })
 
     const result = await pluginRuntime.reloadPlugin('test-plugin', {})
-    expect(result).toEqual({ id: 'test-plugin', success: false, error: 'Reload failed' })
+    expect(result).toEqual({
+      id: 'test-plugin',
+      success: false,
+      error: 'Reload failed',
+    })
   })
 
   it('should return unknown error when reload fails without details', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
       plugin: mockPlugin,
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -342,11 +424,17 @@ describe('pluginRuntime Core', () => {
     await pluginRuntime.start({ specs })
 
     const result = await pluginRuntime.reloadPlugin('test-plugin', {})
-    expect(result).toEqual({ id: 'test-plugin', success: false, error: 'Unknown error' })
+    expect(result).toEqual({
+      id: 'test-plugin',
+      success: false,
+      error: 'Unknown error',
+    })
   })
 
   it('should handle reload plugin failure when runtime is not active', async () => {
-    const result = await pluginRuntime.reloadPlugin('test-plugin', { newConfig: true })
+    const result = await pluginRuntime.reloadPlugin('test-plugin', {
+      newConfig: true,
+    })
     expect(result).toEqual({
       id: 'test-plugin',
       success: false,
@@ -355,12 +443,14 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should handle reload plugin failure when plugin not found', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     // Mock loader and lifecycle
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
@@ -368,7 +458,10 @@ describe('pluginRuntime Core', () => {
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -386,12 +479,14 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should manage plugins correctly', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     // Mock loader and lifecycle
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
@@ -399,7 +494,10 @@ describe('pluginRuntime Core', () => {
       type: 'native' as const,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -427,31 +525,42 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should warn when stopping a non-running runtime', async () => {
-    const uninstallSpy = spyOn((pluginRuntime as any).lifecycleManager, 'uninstallAll')
+    const uninstallSpy = spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'uninstallAll',
+    )
 
     await expect(pluginRuntime.stop()).resolves.toBeUndefined()
     expect(uninstallSpy).not.toHaveBeenCalled()
   })
 
   it('should throw when stop fails', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
       plugin: mockPlugin,
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'uninstallAll').mockRejectedValue(new Error('stop failed'))
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'uninstallAll',
+    ).mockRejectedValue(new Error('stop failed'))
 
     await pluginRuntime.start({ specs })
 
@@ -459,12 +568,14 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should unload plugin correctly', async () => {
-    const specs = [{
-      id: 'test-plugin',
-      module: './test-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'test-plugin',
+        module: './test-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     // Mock loader, lifecycle, and uninstall
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
@@ -472,12 +583,18 @@ describe('pluginRuntime Core', () => {
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'uninstall').mockResolvedValue(undefined)
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'uninstall',
+    ).mockResolvedValue(undefined)
 
     // Start runtime
     await pluginRuntime.start({ specs })
@@ -493,22 +610,29 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should handle unload failure for non-existent plugin', async () => {
-    await expect(pluginRuntime.unloadPlugin('non-existent')).rejects.toThrow('Plugin non-existent not found')
+    await expect(pluginRuntime.unloadPlugin('non-existent')).rejects.toThrow(
+      'Plugin non-existent not found',
+    )
   })
 
   it('should report missing plugin id', async () => {
-    const specs = [{
-      module: './no-id-plugin',
-      enabled: true,
-      config: {},
-    }] as any
+    const specs = [
+      {
+        module: './no-id-plugin',
+        enabled: true,
+        config: {},
+      },
+    ] as any
 
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
       plugin: { name: 'NoIdPlugin' },
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -538,7 +662,10 @@ describe('pluginRuntime Core', () => {
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({
       succeeded: [],
       failed: [],
     })
@@ -566,7 +693,13 @@ describe('pluginRuntime Core', () => {
       message: { send: mock(), recall: mock(), get: mock() },
       instance: { list: mock(), get: mock(), getStatus: mock() },
       user: { getInfo: mock(), isFriend: mock() },
-      group: { getInfo: mock(), getMembers: mock(), setAdmin: mock(), muteUser: mock(), kickUser: mock() },
+      group: {
+        getInfo: mock(),
+        getMembers: mock(),
+        setAdmin: mock(),
+        muteUser: mock(),
+        kickUser: mock(),
+      },
       web: { registerRoutes: mock() },
       database: null,
     }
@@ -578,19 +711,24 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should handle plugin ID mismatch (line 290)', async () => {
-    const specs = [{
-      id: 'spec-id',
-      module: './mismatch-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'spec-id',
+        module: './mismatch-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
       plugin: { id: 'plugin-id', install: mock() } as any,
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({ succeeded: [], failed: [] })
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({ succeeded: [], failed: [] })
 
     await pluginRuntime.start({ specs })
     const instance = pluginRuntime.getPlugin('spec-id')
@@ -598,34 +736,46 @@ describe('pluginRuntime Core', () => {
   })
 
   it('should handle non-Error object in start failure (line 166)', async () => {
-    const specs = [{
-      id: 'fail-plugin',
-      module: './fail-plugin',
-      enabled: true,
-      config: {},
-    }]
+    const specs = [
+      {
+        id: 'fail-plugin',
+        module: './fail-plugin',
+        enabled: true,
+        config: {},
+      },
+    ]
 
-    spyOn((pluginRuntime as any).loader, 'load').mockRejectedValue('string error')
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({ succeeded: [], failed: [] })
+    spyOn((pluginRuntime as any).loader, 'load').mockRejectedValue(
+      'string error',
+    )
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({ succeeded: [], failed: [] })
 
     const report = await pluginRuntime.start({ specs })
     expect(report.failed[0].error).toBe('string error')
   })
 
   it('should handle missing config in spec (line 302, 312)', async () => {
-    const specs = [{
-      id: 'no-config-plugin',
-      module: './no-config-plugin',
-      enabled: true,
-      // config is missing
-    }] as any
+    const specs = [
+      {
+        id: 'no-config-plugin',
+        module: './no-config-plugin',
+        enabled: true,
+        // config is missing
+      },
+    ] as any
 
     spyOn((pluginRuntime as any).loader, 'load').mockResolvedValue({
       plugin: { id: 'no-config-plugin', install: mock() } as any,
       type: 'native' as any,
     })
 
-    spyOn((pluginRuntime as any).lifecycleManager, 'installAll').mockResolvedValue({ succeeded: [], failed: [] })
+    spyOn(
+      (pluginRuntime as any).lifecycleManager,
+      'installAll',
+    ).mockResolvedValue({ succeeded: [], failed: [] })
 
     await pluginRuntime.start({ specs })
     const instance = pluginRuntime.getPlugin('no-config-plugin')
@@ -654,7 +804,13 @@ describe('global Runtime', () => {
       message: { send: mock(), recall: mock(), get: mock() },
       instance: { list: mock(), get: mock(), getStatus: mock() },
       user: { getInfo: mock(), isFriend: mock() },
-      group: { getInfo: mock(), getMembers: mock(), setAdmin: mock(), muteUser: mock(), kickUser: mock() },
+      group: {
+        getInfo: mock(),
+        getMembers: mock(),
+        setAdmin: mock(),
+        muteUser: mock(),
+        kickUser: mock(),
+      },
       web: { registerRoutes: mock() },
       database: null,
     }
@@ -664,7 +820,13 @@ describe('global Runtime', () => {
         message: { send: mock(), recall: mock(), get: mock() },
         instance: { list: mock(), get: mock(), getStatus: mock() },
         user: { getInfo: mock(), isFriend: mock() },
-        group: { getInfo: mock(), getMembers: mock(), setAdmin: mock(), muteUser: mock(), kickUser: mock() },
+        group: {
+          getInfo: mock(),
+          getMembers: mock(),
+          setAdmin: mock(),
+          muteUser: mock(),
+          kickUser: mock(),
+        },
         web: { registerRoutes: mock() },
         database: null,
       },

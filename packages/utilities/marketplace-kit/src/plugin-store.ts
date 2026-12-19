@@ -2,7 +2,16 @@ import YAML from 'yaml'
 import { env } from '@napgram/env-kit'
 import { getLogger } from '@napgram/logger-kit'
 import { runtimeFileIO, spawnFileWithBun } from '@napgram/runtime-kit'
-import { basename, bunRuntime, dirname, extname, fileURLToPath, joinPath, relative, resolvePath } from './path-utils.js'
+import {
+  basename,
+  bunRuntime,
+  dirname,
+  extname,
+  fileURLToPath,
+  joinPath,
+  relative,
+  resolvePath,
+} from './path-utils.js'
 
 const logger = getLogger('PluginStore')
 
@@ -26,8 +35,7 @@ function resolveDataDir(): string {
 function readStringEnv(keys: string[]): string {
   for (const key of keys) {
     const raw = String((bunRuntime.env as any)[key] || '').trim()
-    if (raw)
-      return raw
+    if (raw) return raw
   }
   return ''
 }
@@ -42,8 +50,7 @@ async function ensureUnderDataDir(absolutePath: string): Promise<string> {
   const abs = resolvePath(absolutePath)
   const real = await resolveRealPath(abs)
   const dataReal = await resolveRealPath(dataDir)
-  if (real === dataReal)
-    return real
+  if (real === dataReal) return real
   if (!real.startsWith(dataReal + '/')) {
     throw new Error(`Path is outside DATA_DIR: ${absolutePath}`)
   }
@@ -54,8 +61,7 @@ async function exists(p: string): Promise<boolean> {
   try {
     await runtimeFileIO.access(p)
     return true
-  }
-  catch {
+  } catch {
     return false
   }
 }
@@ -68,25 +74,29 @@ async function writeAtomic(filePath: string, content: string): Promise<void> {
 }
 
 async function backupConfig(filePath: string): Promise<void> {
-  if (!await exists(filePath))
-    return
+  if (!(await exists(filePath))) return
   try {
     const backupPath = `${filePath}.bak`
     await runtimeFileIO.copyFile(filePath, backupPath)
-  }
-  catch (error) {
+  } catch (error) {
     logger.warn({ error, filePath }, 'Failed to backup config file')
   }
 }
 
-async function writePluginsConfigFile(configPath: string, config: PluginsConfigFile): Promise<void> {
+async function writePluginsConfigFile(
+  configPath: string,
+  config: PluginsConfigFile,
+): Promise<void> {
   await backupConfig(configPath)
   await writeAtomic(configPath, YAML.stringify({ plugins: config.plugins }))
 }
 
 function parseConfig(raw: string, ext: string): PluginsConfigFile {
-  const data = (ext === '.yaml' || ext === '.yml') ? YAML.parse(raw) : JSON.parse(raw)
-  const plugins = Array.isArray((data as any)?.plugins) ? (data as any).plugins : []
+  const data =
+    ext === '.yaml' || ext === '.yml' ? YAML.parse(raw) : JSON.parse(raw)
+  const plugins = Array.isArray((data as any)?.plugins)
+    ? (data as any).plugins
+    : []
   const normalized = plugins
     .map((p: any) => {
       const rawId = typeof p?.id === 'string' ? p.id : ''
@@ -95,8 +105,12 @@ function parseConfig(raw: string, ext: string): PluginsConfigFile {
         id: rawId,
         ...(rawModule ? { module: rawModule } : {}),
         enabled: p?.enabled !== false,
-        ...(typeof p === 'object' && p !== null && 'config' in p ? { config: p.config } : {}),
-        ...(typeof p === 'object' && p !== null && 'source' in p ? { source: p.source } : {}),
+        ...(typeof p === 'object' && p !== null && 'config' in p
+          ? { config: p.config }
+          : {}),
+        ...(typeof p === 'object' && p !== null && 'source' in p
+          ? { source: p.source }
+          : {}),
       }
     })
     .filter((p: any) => p.id)
@@ -104,7 +118,9 @@ function parseConfig(raw: string, ext: string): PluginsConfigFile {
 }
 
 function inferIdFromModule(modulePath: string): string {
-  const clean = modulePath.startsWith('file://') ? fileURLToPath(modulePath) : modulePath
+  const clean = modulePath.startsWith('file://')
+    ? fileURLToPath(modulePath)
+    : modulePath
   const ext = extname(clean)
   const base = basename(clean, ext)
   if (base.toLowerCase() === 'index') {
@@ -114,38 +130,46 @@ function inferIdFromModule(modulePath: string): string {
 }
 
 function sanitizeId(id: string): string {
-  return String(id || '')
-    .trim()
-    .replace(/[^\w-]/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^[-_]+|[-_]+$/g, '')
-    .slice(0, 64) || 'plugin'
+  return (
+    String(id || '')
+      .trim()
+      .replace(/[^\w-]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[-_]+|[-_]+$/g, '')
+      .slice(0, 64) || 'plugin'
+  )
 }
 
 function getLegacyConfigCandidates(configPath: string): string[] {
   const ext = extname(configPath).toLowerCase()
   const base = joinPath(dirname(configPath), basename(configPath, ext))
   return legacyConfigExtensions
-    .filter(candidate => candidate !== ext)
-    .map(candidate => `${base}${candidate}`)
+    .filter((candidate) => candidate !== ext)
+    .map((candidate) => `${base}${candidate}`)
 }
 
-async function migrateLegacyPluginsConfig(configPath: string): Promise<PluginsConfigFile | null> {
+async function migrateLegacyPluginsConfig(
+  configPath: string,
+): Promise<PluginsConfigFile | null> {
   const candidates = getLegacyConfigCandidates(configPath)
   for (const candidate of candidates) {
-    if (!await exists(candidate))
-      continue
+    if (!(await exists(candidate))) continue
     try {
       await ensureUnderDataDir(candidate)
       const raw = await runtimeFileIO.readText(candidate)
       const ext = extname(candidate).toLowerCase()
       const config = parseConfig(raw, ext)
       await writePluginsConfigFile(configPath, config)
-      logger.info({ from: candidate, to: configPath }, 'Migrated legacy plugins config')
+      logger.info(
+        { from: candidate, to: configPath },
+        'Migrated legacy plugins config',
+      )
       return config
-    }
-    catch (error) {
-      logger.warn({ from: candidate, error }, 'Failed to migrate legacy plugins config')
+    } catch (error) {
+      logger.warn(
+        { from: candidate, error },
+        'Failed to migrate legacy plugins config',
+      )
     }
   }
   return null
@@ -153,47 +177,53 @@ async function migrateLegacyPluginsConfig(configPath: string): Promise<PluginsCo
 
 export async function getManagedPluginsConfigPath(): Promise<string> {
   const override = readStringEnv(['PLUGINS_CONFIG_PATH'])
-  if (override)
-    return resolvePath(override)
+  if (override) return resolvePath(override)
 
   const baseDir = joinPath(resolveDataDir(), 'plugins')
   return joinPath(baseDir, 'plugins.yaml')
 }
 
-export async function normalizeModuleSpecifierForPluginsConfig(moduleRaw: string): Promise<{ stored: string, absolute: string }> {
+export async function normalizeModuleSpecifierForPluginsConfig(
+  moduleRaw: string,
+): Promise<{ stored: string; absolute: string }> {
   const configPath = await getManagedPluginsConfigPath()
   await ensureUnderDataDir(configPath)
   const baseDir = dirname(configPath)
 
   const raw = String(moduleRaw || '').trim()
-  if (!raw)
-    throw new Error('Missing module')
+  if (!raw) throw new Error('Missing module')
 
-  const absolute
-    = raw.startsWith('file://')
-      ? await ensureUnderDataDir(fileURLToPath(raw))
-      : await ensureUnderDataDir(resolvePath(baseDir, raw))
+  const absolute = raw.startsWith('file://')
+    ? await ensureUnderDataDir(fileURLToPath(raw))
+    : await ensureUnderDataDir(resolvePath(baseDir, raw))
 
   const rel = relative(baseDir, absolute)
-  const stored = !rel.startsWith('../') && rel !== '..'
-    ? `./${rel.split('/').join('/')}`
-    : absolute
+  const stored =
+    !rel.startsWith('../') && rel !== '..'
+      ? `./${rel.split('/').join('/')}`
+      : absolute
 
   return { stored, absolute }
 }
 
-export async function readPluginsConfig(): Promise<{ path: string, config: PluginsConfigFile, exists: boolean }> {
+export async function readPluginsConfig(): Promise<{
+  path: string
+  config: PluginsConfigFile
+  exists: boolean
+}> {
   const configPath = await getManagedPluginsConfigPath()
   await ensureUnderDataDir(configPath)
 
-  if (!await exists(configPath)) {
+  if (!(await exists(configPath))) {
     const backupPath = `${configPath}.bak`
     if (await exists(backupPath)) {
       try {
         await runtimeFileIO.copyFile(backupPath, configPath)
-        logger.warn({ backupPath, configPath }, 'Restored config from backup (main file missing)')
-      }
-      catch (error) {
+        logger.warn(
+          { backupPath, configPath },
+          'Restored config from backup (main file missing)',
+        )
+      } catch (error) {
         logger.error({ error }, 'Failed to restore from backup')
       }
     }
@@ -202,13 +232,11 @@ export async function readPluginsConfig(): Promise<{ path: string, config: Plugi
   let ok = await exists(configPath)
   if (!ok) {
     const migrated = await migrateLegacyPluginsConfig(configPath)
-    if (migrated)
-      return { path: configPath, config: migrated, exists: true }
+    if (migrated) return { path: configPath, config: migrated, exists: true }
     ok = await exists(configPath)
   }
 
-  if (!ok)
-    return { path: configPath, config: { plugins: [] }, exists: false }
+  if (!ok) return { path: configPath, config: { plugins: [] }, exists: false }
 
   try {
     const raw = await runtimeFileIO.readText(configPath)
@@ -217,9 +245,11 @@ export async function readPluginsConfig(): Promise<{ path: string, config: Plugi
     }
     const ext = extname(configPath).toLowerCase()
     return { path: configPath, config: parseConfig(raw, ext), exists: true }
-  }
-  catch (error) {
-    logger.error({ error, configPath }, 'Failed to read/parse config file, trying backup...')
+  } catch (error) {
+    logger.error(
+      { error, configPath },
+      'Failed to read/parse config file, trying backup...',
+    )
     const backupPath = `${configPath}.bak`
     if (await exists(backupPath)) {
       try {
@@ -227,9 +257,12 @@ export async function readPluginsConfig(): Promise<{ path: string, config: Plugi
         await runtimeFileIO.copyFile(backupPath, configPath)
         logger.warn('Restored config from backup (main file corrupted)')
         const ext = extname(configPath).toLowerCase()
-        return { path: configPath, config: parseConfig(rawBak, ext), exists: true }
-      }
-      catch (bakError) {
+        return {
+          path: configPath,
+          config: parseConfig(rawBak, ext),
+          exists: true,
+        }
+      } catch (bakError) {
         logger.error({ error: bakError }, 'Failed to restore from backup')
       }
     }
@@ -237,14 +270,22 @@ export async function readPluginsConfig(): Promise<{ path: string, config: Plugi
   }
 }
 
-export async function upsertPluginConfig(entry: { id?: string, module: string, enabled?: boolean, config?: any, source?: any }) {
+export async function upsertPluginConfig(entry: {
+  id?: string
+  module: string
+  enabled?: boolean
+  config?: any
+  source?: any
+}) {
   const { path: configPath, config } = await readPluginsConfig()
-  const { stored, absolute } = await normalizeModuleSpecifierForPluginsConfig(entry.module)
+  const { stored, absolute } = await normalizeModuleSpecifierForPluginsConfig(
+    entry.module,
+  )
 
   const inferredId = sanitizeId(entry.id || inferIdFromModule(absolute))
   const enabled = entry.enabled !== false
 
-  const idx = config.plugins.findIndex(p => p.id === inferredId)
+  const idx = config.plugins.findIndex((p) => p.id === inferredId)
   const record = {
     id: inferredId,
     module: stored,
@@ -252,10 +293,8 @@ export async function upsertPluginConfig(entry: { id?: string, module: string, e
     config: entry.config,
     source: entry.source,
   }
-  if (idx >= 0)
-    config.plugins[idx] = record
-  else
-    config.plugins.push(record)
+  if (idx >= 0) config.plugins[idx] = record
+  else config.plugins.push(record)
 
   config.plugins.sort((a, b) => a.id.localeCompare(b.id))
   await writePluginsConfigFile(configPath, config)
@@ -263,10 +302,13 @@ export async function upsertPluginConfig(entry: { id?: string, module: string, e
   return { id: inferredId, path: configPath, record }
 }
 
-export async function patchPluginConfig(id: string, patch: { module?: string, enabled?: boolean, config?: any, source?: any }) {
+export async function patchPluginConfig(
+  id: string,
+  patch: { module?: string; enabled?: boolean; config?: any; source?: any },
+) {
   const pluginId = sanitizeId(id)
   const { path: configPath, config } = await readPluginsConfig()
-  const idx = config.plugins.findIndex(p => p.id === pluginId)
+  const idx = config.plugins.findIndex((p) => p.id === pluginId)
 
   if (idx < 0) {
     if (!patch.module || !patch.module.trim()) {
@@ -292,14 +334,13 @@ export async function patchPluginConfig(id: string, patch: { module?: string, en
   }
 
   const next = { ...config.plugins[idx] } as any
-  if (typeof patch.enabled === 'boolean')
-    next.enabled = patch.enabled
-  if ('config' in patch)
-    next.config = patch.config
-  if ('source' in patch)
-    next.source = patch.source
+  if (typeof patch.enabled === 'boolean') next.enabled = patch.enabled
+  if ('config' in patch) next.config = patch.config
+  if ('source' in patch) next.source = patch.source
   if (typeof patch.module === 'string' && patch.module.trim()) {
-    const { stored } = await normalizeModuleSpecifierForPluginsConfig(patch.module)
+    const { stored } = await normalizeModuleSpecifierForPluginsConfig(
+      patch.module,
+    )
     next.module = stored
   }
 
@@ -312,9 +353,8 @@ export async function patchPluginConfig(id: string, patch: { module?: string, en
 export async function removePluginConfig(id: string) {
   const pluginId = sanitizeId(id)
   const { path: configPath, config } = await readPluginsConfig()
-  const idx = config.plugins.findIndex(p => p.id === pluginId)
-  if (idx < 0)
-    return { removed: false, id: pluginId, path: configPath }
+  const idx = config.plugins.findIndex((p) => p.id === pluginId)
+  if (idx < 0) return { removed: false, id: pluginId, path: configPath }
   config.plugins.splice(idx, 1)
   await writePluginsConfigFile(configPath, config)
   return { removed: true, id: pluginId, path: configPath }

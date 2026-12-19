@@ -2,7 +2,7 @@ name: Renovate
 
 on:
   schedule:
-    - cron: "0 0 * * 1"  # Weekly on Monday at midnight
+    - cron: '0 0 * * 1' # Weekly on Monday at midnight
   push:
     branches:
       - dev

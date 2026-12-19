@@ -17,8 +17,12 @@ const loggerMocks = (() => ({
 }))()
 
 mock.module('@napgram/env-kit', async () => ({
-  get env() { return envMock },
-  get flags() { return envMock.flags },
+  get env() {
+    return envMock
+  },
+  get flags() {
+    return envMock.flags
+  },
 }))
 
 mock.module('@napgram/logger-kit', async () => ({
@@ -30,8 +34,10 @@ describe('telegram media TTL', () => {
     envMock.TG_MEDIA_TTL_SECONDS = 10
 
     const { MediaSender } = await import('../forward/senders/MediaSender.js')
-    const { FileNormalizer } = await import('../forward/senders/FileNormalizer.js')
-    const { RichHeaderBuilder } = await import('../forward/senders/RichHeaderBuilder.js')
+    const { FileNormalizer } =
+      await import('../forward/senders/FileNormalizer.js')
+    const { RichHeaderBuilder } =
+      await import('../forward/senders/RichHeaderBuilder.js')
 
     const chat: any = {
       id: 1001,
@@ -41,12 +47,21 @@ describe('telegram media TTL', () => {
       },
     }
 
-    const sender = new MediaSender(new FileNormalizer(undefined), new RichHeaderBuilder())
+    const sender = new MediaSender(
+      new FileNormalizer(undefined),
+      new RichHeaderBuilder(),
+    )
     await sender.sendMediaGroup(
       chat,
       [
-        { type: 'image', data: { file: bytesFromUtf8('a'), fileName: 'a.jpg' } } as any,
-        { type: 'video', data: { file: bytesFromUtf8('b'), fileName: 'b.mp4' } } as any,
+        {
+          type: 'image',
+          data: { file: bytesFromUtf8('a'), fileName: 'a.jpg' },
+        } as any,
+        {
+          type: 'video',
+          data: { file: bytesFromUtf8('b'), fileName: 'b.mp4' },
+        } as any,
       ],
       '',
     )

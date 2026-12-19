@@ -18,7 +18,7 @@ export class ActionExecutor {
   constructor(
     private readonly qqClient: IQQClient,
     private readonly tgBot: Telegram,
-  ) { }
+  ) {}
 
   /**
    * 执行动作
@@ -30,11 +30,11 @@ export class ActionExecutor {
       case 'message.send':
         return await this.sendMessage(params)
 
-        // Phase 2: 更多动作
-        // case 'channel.list':
-        //     return await this.listChannels(params);
-        // case 'user.info':
-        //     return await this.getUserInfo(params);
+      // Phase 2: 更多动作
+      // case 'channel.list':
+      //     return await this.listChannels(params);
+      // case 'user.info':
+      //     return await this.getUserInfo(params);
 
       default:
         throw new Error(`Unknown action: ${action}`)
@@ -59,7 +59,11 @@ export class ActionExecutor {
     throw new Error(`Unknown platform: ${parsed.platform}`)
   }
 
-  private parseChannelId(channelId: string): { platform: 'qq' | 'tg', id: string, threadId?: number } {
+  private parseChannelId(channelId: string): {
+    platform: 'qq' | 'tg'
+    id: string
+    threadId?: number
+  } {
     // Supported:
     // - qq:g:<id>, qq:p:<id>, qq:c:<id> (legacy)
     // - tg:c:<chatId>, tg:c:<chatId>:t:<threadId>
@@ -72,20 +76,17 @@ export class ActionExecutor {
 
     if (platform === 'qq') {
       const id = parts[2] ?? parts[1]
-      if (!id)
-        throw new Error(`Invalid qq channelId: ${channelId}`)
+      if (!id) throw new Error(`Invalid qq channelId: ${channelId}`)
       return { platform, id }
     }
 
     // tg
     const chatId = parts[2]
-    if (!chatId)
-      throw new Error(`Invalid tg channelId: ${channelId}`)
+    if (!chatId) throw new Error(`Invalid tg channelId: ${channelId}`)
     let threadId: number | undefined
     if (parts.length >= 5 && parts[3] === 't') {
       const num = Number(parts[4])
-      if (Number.isFinite(num))
-        threadId = num
+      if (Number.isFinite(num)) threadId = num
     }
     return { platform, id: chatId, threadId }
   }
@@ -93,7 +94,10 @@ export class ActionExecutor {
   /**
    * 发送到 QQ
    */
-  private async sendToQQ(roomId: string, segments: Segment[]): Promise<MessageSendResult> {
+  private async sendToQQ(
+    roomId: string,
+    segments: Segment[],
+  ): Promise<MessageSendResult> {
     try {
       // 转换 Segments → MessageContent[]
       const content = this.segmentsToMessageContent(segments)
@@ -108,7 +112,10 @@ export class ActionExecutor {
       }
 
       // 发送消息
-      const result = await this.qqClient.sendMessage(roomId, msg as UnifiedMessage)
+      const result = await this.qqClient.sendMessage(
+        roomId,
+        msg as UnifiedMessage,
+      )
 
       logger.info(`Message sent to QQ: ${roomId}`)
 
@@ -117,8 +124,7 @@ export class ActionExecutor {
         platform: 'qq',
         timestamp: Date.now(),
       }
-    }
-    catch (error: any) {
+    } catch (error: any) {
       logger.error('Failed to send QQ message:', error)
       throw new Error(`Failed to send QQ message: ${error.message}`)
     }
@@ -127,7 +133,11 @@ export class ActionExecutor {
   /**
    * 发送到 Telegram
    */
-  private async sendToTG(chatId: string, threadId: number | undefined, segments: Segment[]): Promise<MessageSendResult> {
+  private async sendToTG(
+    chatId: string,
+    threadId: number | undefined,
+    segments: Segment[],
+  ): Promise<MessageSendResult> {
     try {
       const chatIdNum = Number(chatId)
 
@@ -136,13 +146,14 @@ export class ActionExecutor {
       const params: any = {}
 
       // reply：优先使用 segments 中的 reply
-      const replySeg = segments.find(s => s?.type === 'reply')
+      const replySeg = segments.find((s) => s?.type === 'reply')
       if (replySeg?.data?.messageId) {
-        const replyTo = this.extractTgMsgId(String(replySeg.data.messageId), chatId)
-        if (replyTo)
-          params.replyTo = replyTo
-      }
-      else if (threadId) {
+        const replyTo = this.extractTgMsgId(
+          String(replySeg.data.messageId),
+          chatId,
+        )
+        if (replyTo) params.replyTo = replyTo
+      } else if (threadId) {
         // forums/topics: using top message id (threadId) as reply target helps Telegram route message into the topic
         // while still allowing explicit reply to override it above.
         params.replyTo = threadId
@@ -162,37 +173,34 @@ export class ActionExecutor {
         platform: 'tg',
         timestamp: Date.now(),
       }
-    }
-    catch (error: any) {
+    } catch (error: any) {
       logger.error('Failed to send TG message:', error)
       throw new Error(`Failed to send TG message: ${error.message}`)
     }
   }
 
-  private extractTgMsgId(messageId: string, fallbackChatId: string): number | undefined {
+  private extractTgMsgId(
+    messageId: string,
+    fallbackChatId: string,
+  ): number | undefined {
     const raw = String(messageId || '').trim()
-    if (!raw)
-      return undefined
+    if (!raw) return undefined
 
     // tg:m:<chatId>:<msgId>
     const m = raw.match(/^tg:m:([^:]+):(\d+)$/)
-    if (m)
-      return Number(m[2])
+    if (m) return Number(m[2])
 
     // numeric string
-    if (/^\d+$/.test(raw))
-      return Number(raw)
+    if (/^\d+$/.test(raw)) return Number(raw)
 
     // maybe tg messageId with different shape -> take last numeric
     const tail = raw.split(':').pop()
-    if (tail && /^\d+$/.test(tail))
-      return Number(tail)
+    if (tail && /^\d+$/.test(tail)) return Number(tail)
 
     // allow "tg:m::<msgId>" etc (fallback)
     const fallback = `${fallbackChatId}:${raw}`
     const m2 = fallback.match(/^([^:]+):(\d+)$/)
-    if (m2)
-      return Number(m2[2])
+    if (m2) return Number(m2[2])
 
     return undefined
   }
@@ -202,30 +210,33 @@ export class ActionExecutor {
     const entities: tl.TypeMessageEntity[] = []
 
     for (const seg of segments) {
-      if (!seg)
-        continue
+      if (!seg) continue
 
       if (seg.type === 'text') {
         const part = seg.data?.text != null ? String(seg.data.text) : ''
-        if (part)
-          text += part
+        if (part) text += part
         continue
       }
 
       if (seg.type === 'at') {
         const rawUserId = String(seg.data?.userId ?? '').trim()
-        const display = String(seg.data?.name ?? seg.data?.username ?? '').trim()
+        const display = String(
+          seg.data?.name ?? seg.data?.username ?? '',
+        ).trim()
 
         // tg:username:xxx -> plain @xxx (Telegram will parse it)
-        const username = rawUserId.match(/^tg:username:(.+)$/)?.[1]
-          || (rawUserId.startsWith('@') ? rawUserId.slice(1) : '')
+        const username =
+          rawUserId.match(/^tg:username:(.+)$/)?.[1] ||
+          (rawUserId.startsWith('@') ? rawUserId.slice(1) : '')
         if (username) {
           text += `@${username}`
           continue
         }
 
         // tg:u:123 / 123 -> mention link entity (equivalent to <a href="tg://user?id=123">name</a>)
-        const id = rawUserId.match(/^tg:u:(\d+)$/)?.[1] || (/^\d+$/.test(rawUserId) ? rawUserId : '')
+        const id =
+          rawUserId.match(/^tg:u:(\d+)$/)?.[1] ||
+          (/^\d+$/.test(rawUserId) ? rawUserId : '')
         if (id) {
           const label = display || `user${id}`
           const offset = text.length
@@ -240,18 +251,15 @@ export class ActionExecutor {
         }
 
         // fallback: render as-is
-        if (display)
-          text += `@${display}`
-        else if (rawUserId)
-          text += rawUserId
+        if (display) text += `@${display}`
+        else if (rawUserId) text += rawUserId
         continue
       }
 
       // reply 仅用于 params.replyTo，不拼进文本
     }
 
-    if (!text)
-      return ''
+    if (!text) return ''
     return entities.length ? { text, entities } : text
   }
 
@@ -283,8 +291,7 @@ export class ActionExecutor {
             },
           }
 
-        case 'at':
-        {
+        case 'at': {
           const id = String(seg.data?.userId ?? '')
           const rawId = id.startsWith('qq:u:') ? id.slice('qq:u:'.length) : id
           return {

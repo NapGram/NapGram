@@ -56,7 +56,8 @@ describe('random utility', () => {
 
   describe('fakeUuid()', () => {
     it('matches UUID v4 format (8-4-4-4-12 hex pattern)', () => {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+      const uuidRegex =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
       for (let i = 0; i < 20; i++) {
         const result = random.fakeUuid()
         expect(result).toMatch(uuidRegex)
@@ -64,13 +65,14 @@ describe('random utility', () => {
     })
 
     it('produces different values on successive calls', () => {
-      const results = new Set(Array.from({ length: 10 }, () => random.fakeUuid()))
+      const results = new Set(
+        Array.from({ length: 10 }, () => random.fakeUuid()),
+      )
       expect(results.size).toBeGreaterThan(1)
     })
 
     it('uses Bun native UUIDv7 when available', () => {
-      if (typeof Bun.randomUUIDv7 !== 'function')
-        return
+      if (typeof Bun.randomUUIDv7 !== 'function') return
 
       expect(random.fakeUuid()[14]).toBe('7')
     })
@@ -101,8 +103,7 @@ describe('random utility', () => {
           let digit = Number.parseInt(imei[i])
           if (i % 2 === 1) {
             digit *= 2
-            if (digit > 9)
-              digit -= 9
+            if (digit > 9) digit -= 9
           }
           sum += digit
         }
@@ -125,9 +126,13 @@ describe('random property-based tests', () => {
   it('property 1: Random Range Containment - random.int(min, max) always produces min <= v <= max', () => {
     fc.assert(
       fc.property(
-        fc.integer({ min: -1000000, max: 1000000 }).chain(min =>
-          fc.integer({ min, max: min + 2000000 }).map(max => ({ min, max })),
-        ),
+        fc
+          .integer({ min: -1000000, max: 1000000 })
+          .chain((min) =>
+            fc
+              .integer({ min, max: min + 2000000 })
+              .map((max) => ({ min, max })),
+          ),
         ({ min, max }) => {
           const result = random.int(min, max)
           expect(result).toBeGreaterThanOrEqual(min)
@@ -147,22 +152,23 @@ describe('random fallback coverage', () => {
     }
   })
 
-describe('random fallback coverage (spied runtime)', () => {
-  it('falls back to a self-built uuid when randomUUIDv7 yields nothing', () => {
-    const spy = spyOn(Bun as any, 'randomUUIDv7').mockImplementation(() => undefined)
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-    try {
-      for (let i = 0; i < 20; i++)
-        expect(random.fakeUuid()).toMatch(uuidRegex)
-    }
-    finally {
-      spy.mockRestore()
-    }
-  })
+  describe('random fallback coverage (spied runtime)', () => {
+    it('falls back to a self-built uuid when randomUUIDv7 yields nothing', () => {
+      const spy = spyOn(Bun as any, 'randomUUIDv7').mockImplementation(
+        () => undefined,
+      )
+      const uuidRegex =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+      try {
+        for (let i = 0; i < 20; i++)
+          expect(random.fakeUuid()).toMatch(uuidRegex)
+      } finally {
+        spy.mockRestore()
+      }
+    })
 
-  it('produces valid imeis across many draws (covers short-prefix branch)', () => {
-    for (let i = 0; i < 2000; i++)
-      expect(random.imei()).toMatch(/^\d{15}$/)
+    it('produces valid imeis across many draws (covers short-prefix branch)', () => {
+      for (let i = 0; i < 2000; i++) expect(random.imei()).toMatch(/^\d{15}$/)
+    })
   })
-})
 })

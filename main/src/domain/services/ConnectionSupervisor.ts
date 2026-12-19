@@ -1,9 +1,16 @@
 import type { ForwardMap } from '@napgram/db-kit'
 import type { AppLogger } from '@napgram/logger-kit'
 import type Telegram from '@napgram/telegram-client'
-import type { CommandsFeature, ForwardFeature, MediaFeature } from '../../features/runtime/index.js'
+import type {
+  CommandsFeature,
+  ForwardFeature,
+  MediaFeature,
+} from '../../features/runtime/index.js'
 import type { IQQClient } from '../../infrastructure/clients/qq'
-import type { InstanceLifecycleStatus, WorkMode } from '../models/instance-types.js'
+import type {
+  InstanceLifecycleStatus,
+  WorkMode,
+} from '../models/instance-types.js'
 import type { PersonalUserBotService } from './PersonalUserBotService.js'
 import { ForwardMap as ForwardMapModel } from '@napgram/db-kit'
 import { env } from '@napgram/env-kit'
@@ -68,8 +75,7 @@ export class ConnectionSupervisor {
           appName: 'NapGram',
         })
         this.host.tgBot = tgBot
-      }
-      else {
+      } else {
         if (!token) {
           throw new Error('botToken 未指定')
         }
@@ -88,8 +94,10 @@ export class ConnectionSupervisor {
 
       // 并存模式：群聊 / 私聊走 NapCat（个人号协议），频道走 QQ 官方机器人 API。
       // 两者可同时存在，由 QQClientRouter 按聊天类型路由。
-      const officialAppId = this.host.qq?.officialAppId || (env as any).QQ_OFFICIAL_APP_ID
-      const officialSecret = this.host.qq?.officialAppSecret || (env as any).QQ_OFFICIAL_APP_SECRET
+      const officialAppId =
+        this.host.qq?.officialAppId || (env as any).QQ_OFFICIAL_APP_ID
+      const officialSecret =
+        this.host.qq?.officialAppSecret || (env as any).QQ_OFFICIAL_APP_SECRET
 
       let napcatClient: IQQClient | undefined
       const wsUrl = this.host.qq?.wsUrl || env.NAPCAT_WS_URL
@@ -114,7 +122,8 @@ export class ConnectionSupervisor {
           type: 'qqofficial',
           appId: officialAppId,
           appSecret: officialSecret,
-          enableGuildDirectMessage: (env as any).QQ_OFFICIAL_ENABLE_GUILD_DM !== false,
+          enableGuildDirectMessage:
+            (env as any).QQ_OFFICIAL_ENABLE_GUILD_DM !== false,
           enableC2C: (env as any).QQ_OFFICIAL_ENABLE_C2C !== false,
           sandbox: Boolean((env as any).QQ_OFFICIAL_SANDBOX),
           reconnect: { maxAttempts: 10, interval: 5000 },
@@ -124,7 +133,9 @@ export class ConnectionSupervisor {
       }
 
       if (!napcatClient && !officialClient) {
-        throw new Error('NapCat WebSocket 地址未配置 (qqBot.wsUrl 或 NAPCAT_WS_URL)，且未配置 QQ 官方机器人凭据 (QQ_OFFICIAL_APP_ID / QQ_OFFICIAL_APP_SECRET)')
+        throw new Error(
+          'NapCat WebSocket 地址未配置 (qqBot.wsUrl 或 NAPCAT_WS_URL)，且未配置 QQ 官方机器人凭据 (QQ_OFFICIAL_APP_ID / QQ_OFFICIAL_APP_SECRET)',
+        )
       }
 
       const qqClient = createQQClientRouter(napcatClient, officialClient)
@@ -135,22 +146,38 @@ export class ConnectionSupervisor {
 
       try {
         const eventPublisher = getEventPublisher()
-        await eventPublisher.publishInstanceStatus({ instanceId: this.host.id, status: 'starting' })
-        bridgeQQEvents(this.host.id, qqClient, eventPublisher, this.host.log, this.host as any)
+        await eventPublisher.publishInstanceStatus({
+          instanceId: this.host.id,
+          status: 'starting',
+        })
+        bridgeQQEvents(
+          this.host.id,
+          qqClient,
+          eventPublisher,
+          this.host.log,
+          this.host as any,
+        )
         // 官方客户端是独立事件源，需单独桥接，否则频道消息不会上报给插件
         if (officialClient) {
-          bridgeQQEvents(this.host.id, officialClient, eventPublisher, this.host.log, this.host as any)
+          bridgeQQEvents(
+            this.host.id,
+            officialClient,
+            eventPublisher,
+            this.host.log,
+            this.host as any,
+          )
         }
-      }
-      catch (error) {
+      } catch (error) {
         this.host.log.warn('Plugin event bridge init failed:', error)
       }
 
       this.host.status = 'running'
       try {
-        await getEventPublisher().publishInstanceStatus({ instanceId: this.host.id, status: 'running' })
-      }
-      catch (error) {
+        await getEventPublisher().publishInstanceStatus({
+          instanceId: this.host.id,
+          status: 'running',
+        })
+      } catch (error) {
         this.host.log.warn('Failed to publish instance running status:', error)
       }
 
@@ -167,8 +194,7 @@ export class ConnectionSupervisor {
             noticeType: 'connection-lost',
             timestamp: Date.now(),
           })
-        }
-        catch (error) {
+        } catch (error) {
           this.host.log.warn('Failed to publish connection-lost notice:', error)
         }
       })
@@ -186,9 +212,11 @@ export class ConnectionSupervisor {
             noticeType: 'connection-restored',
             timestamp: Date.now(),
           })
-        }
-        catch (error) {
-          this.host.log.warn('Failed to publish connection-restored notice:', error)
+        } catch (error) {
+          this.host.log.warn(
+            'Failed to publish connection-restored notice:',
+            error,
+          )
         }
       })
 
@@ -203,11 +231,13 @@ export class ConnectionSupervisor {
             instanceId: this.host.id,
             platform: 'qq',
             noticeType: 'connection-lost',
-            timestamp: typeof event?.timestamp === 'number' ? event.timestamp : Date.now(),
+            timestamp:
+              typeof event?.timestamp === 'number'
+                ? event.timestamp
+                : Date.now(),
             raw: event,
           })
-        }
-        catch (error) {
+        } catch (error) {
           this.host.log.warn('Failed to publish connection-lost notice:', error)
         }
       })
@@ -223,12 +253,17 @@ export class ConnectionSupervisor {
             instanceId: this.host.id,
             platform: 'qq',
             noticeType: 'connection-restored',
-            timestamp: typeof event?.timestamp === 'number' ? event.timestamp : Date.now(),
+            timestamp:
+              typeof event?.timestamp === 'number'
+                ? event.timestamp
+                : Date.now(),
             raw: event,
           })
-        }
-        catch (error) {
-          this.host.log.warn('Failed to publish connection-restored notice:', error)
+        } catch (error) {
+          this.host.log.warn(
+            'Failed to publish connection-restored notice:',
+            error,
+          )
         }
       })
 
@@ -242,12 +277,21 @@ export class ConnectionSupervisor {
         this.host.status = 'error'
         this.host.log.error('初始化失败', err)
         void Promise.resolve(
-          getEventPublisher().publishInstanceStatus({ instanceId: this.host.id, status: 'error', error: err as Error }),
-        )
-          .catch((publishError) => {
-            this.host.log.warn('Failed to publish instance error status:', publishError)
-          })
-        telemetry.captureException(err, { stage: 'instance-init', instanceId: this.host.id })
+          getEventPublisher().publishInstanceStatus({
+            instanceId: this.host.id,
+            status: 'error',
+            error: err as Error,
+          }),
+        ).catch((publishError) => {
+          this.host.log.warn(
+            'Failed to publish instance error status:',
+            publishError,
+          )
+        })
+        telemetry.captureException(err, {
+          stage: 'instance-init',
+          instanceId: this.host.id,
+        })
       })
 
     return this.initPromise
@@ -260,11 +304,12 @@ export class ConnectionSupervisor {
 
     try {
       await (this.host.qqClient as any)?.logout?.()
-    }
-    catch (error) {
-      this.host.log.warn('Failed to disconnect QQ client during cleanup:', error)
-    }
-    finally {
+    } catch (error) {
+      this.host.log.warn(
+        'Failed to disconnect QQ client during cleanup:',
+        error,
+      )
+    } finally {
       this.host.qqClient = undefined
     }
 
@@ -272,11 +317,12 @@ export class ConnectionSupervisor {
 
     try {
       await (this.host.tgBot as any)?.disconnect?.()
-    }
-    catch (error) {
-      this.host.log.warn('Failed to disconnect Telegram client during cleanup:', error)
-    }
-    finally {
+    } catch (error) {
+      this.host.log.warn(
+        'Failed to disconnect Telegram client during cleanup:',
+        error,
+      )
+    } finally {
       this.host.tgBot = undefined
     }
 

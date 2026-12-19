@@ -1,8 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import YAML from 'yaml'
 import * as store from '../plugin-store.js'
 import { bunRuntime, joinPath, resolvePath } from '../path-utils.js'
-
 
 const fileIOMocks = {
   access: mock(),
@@ -80,22 +87,21 @@ describe('plugin-store.ts', () => {
     it('should migrate legacy config when default config is missing', async () => {
       const legacyPath = joinPath(mockPluginsDir, 'plugins.json')
       const jsonContent = JSON.stringify({
-        plugins: [{
-          id: 'legacy-plugin',
-          module: './legacy.js',
-        }],
+        plugins: [
+          {
+            id: 'legacy-plugin',
+            module: './legacy.js',
+          },
+        ],
       })
 
       mockedFs.access.mockImplementation(async (p: any) => {
-        if (p === mockConfigPath)
-          throw new Error('File not found')
-        if (p === legacyPath)
-          return undefined
+        if (p === mockConfigPath) throw new Error('File not found')
+        if (p === legacyPath) return undefined
         throw new Error('File not found')
       })
       mockedFs.readText.mockImplementation(async (p: any) => {
-        if (p === legacyPath)
-          return jsonContent
+        if (p === legacyPath) return jsonContent
         throw new Error('File not found')
       })
 
@@ -146,8 +152,13 @@ describe('plugin-store.ts', () => {
       const result = await store.readPluginsConfig()
 
       expect(result.config.plugins).toHaveLength(2)
-      expect(result.config.plugins.map(p => p.id)).toEqual(['valid-plugin', 'no-module'])
-      expect(result.config.plugins.find(p => p.id === 'no-module')?.module).toBeUndefined()
+      expect(result.config.plugins.map((p) => p.id)).toEqual([
+        'valid-plugin',
+        'no-module',
+      ])
+      expect(
+        result.config.plugins.find((p) => p.id === 'no-module')?.module,
+      ).toBeUndefined()
     })
 
     it('should keep id-only plugin records for builtin override', async () => {
@@ -167,16 +178,22 @@ describe('plugin-store.ts', () => {
 
     it('should handle JSON config files', async () => {
       const jsonContent = JSON.stringify({
-        plugins: [{
-          id: 'json-plugin',
-          module: './plugin.js',
-        }],
+        plugins: [
+          {
+            id: 'json-plugin',
+            module: './plugin.js',
+          },
+        ],
       })
 
       mockedFs.access.mockResolvedValue(undefined)
       mockedFs.readText.mockResolvedValue(jsonContent)
       // Mock JSON config path inside DATA_DIR
-      bunRuntime.env.PLUGINS_CONFIG_PATH = joinPath(mockDataDir, 'plugins', 'config.json')
+      bunRuntime.env.PLUGINS_CONFIG_PATH = joinPath(
+        mockDataDir,
+        'plugins',
+        'config.json',
+      )
 
       const result = await store.readPluginsConfig()
 
@@ -213,10 +230,8 @@ describe('plugin-store.ts', () => {
       const legacyPath = joinPath(mockPluginsDir, 'plugins.yml')
 
       mockedFs.access.mockImplementation(async (p: any) => {
-        if (p === mockConfigPath)
-          throw new Error('File not found')
-        if (p === legacyPath)
-          return undefined
+        if (p === mockConfigPath) throw new Error('File not found')
+        if (p === legacyPath) return undefined
         throw new Error('File not found')
       })
 
@@ -232,19 +247,24 @@ describe('plugin-store.ts', () => {
 
   describe('normalizeModuleSpecifierForPluginsConfig', () => {
     it('should handle module spec without prefix', async () => {
-      const result = await store.normalizeModuleSpecifierForPluginsConfig('plugin.js')
+      const result =
+        await store.normalizeModuleSpecifierForPluginsConfig('plugin.js')
 
       expect(result.stored).toBe('./plugin.js')
     })
 
     it('should normalize with Bun realpath', async () => {
-      const result = await store.normalizeModuleSpecifierForPluginsConfig('./my-plugin/index.js')
+      const result = await store.normalizeModuleSpecifierForPluginsConfig(
+        './my-plugin/index.js',
+      )
 
       expect(result.absolute).toContain('my-plugin')
     })
 
     it('should normalize relative path', async () => {
-      const result = await store.normalizeModuleSpecifierForPluginsConfig('./my-plugin/index.js')
+      const result = await store.normalizeModuleSpecifierForPluginsConfig(
+        './my-plugin/index.js',
+      )
 
       expect(result.stored).toMatch(/^\.\//)
       expect(result.absolute).toContain('my-plugin')
@@ -252,14 +272,17 @@ describe('plugin-store.ts', () => {
 
     it('should handle file:// URLs', async () => {
       const fileUrl = `file://${mockPluginsDir}/plugin.js`
-      const result = await store.normalizeModuleSpecifierForPluginsConfig(fileUrl)
+      const result =
+        await store.normalizeModuleSpecifierForPluginsConfig(fileUrl)
 
       expect(result.absolute).toContain('plugin.js')
     })
 
     it('should throw error for paths outside DATA_DIR', async () => {
       await expect(
-        store.normalizeModuleSpecifierForPluginsConfig('/outside/data/dir/plugin.js'),
+        store.normalizeModuleSpecifierForPluginsConfig(
+          '/outside/data/dir/plugin.js',
+        ),
       ).rejects.toThrow('outside DATA_DIR')
     })
 
@@ -271,14 +294,16 @@ describe('plugin-store.ts', () => {
 
     it('should handle absolute paths within DATA_DIR', async () => {
       const absolutePath = joinPath(mockPluginsDir, 'plugin.js')
-      const result = await store.normalizeModuleSpecifierForPluginsConfig(absolutePath)
+      const result =
+        await store.normalizeModuleSpecifierForPluginsConfig(absolutePath)
 
       expect(result.absolute).toContain('plugin.js')
     })
 
     it('should keep absolute path outside plugins dir but inside DATA_DIR', async () => {
       const absolutePath = joinPath(mockDataDir, 'other', 'plugin.js')
-      const result = await store.normalizeModuleSpecifierForPluginsConfig(absolutePath)
+      const result =
+        await store.normalizeModuleSpecifierForPluginsConfig(absolutePath)
 
       expect(result.stored).toBe(absolutePath)
     })
@@ -645,7 +670,8 @@ describe('plugin-store.ts', () => {
 
     it('should handle special characters in module paths', async () => {
       const specialPath = './plugin with spaces/index.js'
-      const result = await store.normalizeModuleSpecifierForPluginsConfig(specialPath)
+      const result =
+        await store.normalizeModuleSpecifierForPluginsConfig(specialPath)
 
       expect(result.absolute).toContain('plugin with spaces')
     })
@@ -677,21 +703,27 @@ describe('plugin-store.ts', () => {
     })
 
     it('parseConfig should ignore non-string fields', () => {
-      const parsed = store.__testing.parseConfig(JSON.stringify({
-        plugins: [
-          { id: 123, module: 456 },
-          { id: 'ok', module: './ok.js' },
-        ],
-      }), '.json')
+      const parsed = store.__testing.parseConfig(
+        JSON.stringify({
+          plugins: [
+            { id: 123, module: 456 },
+            { id: 'ok', module: './ok.js' },
+          ],
+        }),
+        '.json',
+      )
 
       expect(parsed.plugins).toHaveLength(1)
       expect(parsed.plugins[0].id).toBe('ok')
     })
 
     it('parseConfig should default to empty plugins when plugins is not an array', () => {
-      const parsed = store.__testing.parseConfig(JSON.stringify({
-        plugins: { id: 'bad', module: './bad.js' },
-      }), '.json')
+      const parsed = store.__testing.parseConfig(
+        JSON.stringify({
+          plugins: { id: 'bad', module: './bad.js' },
+        }),
+        '.json',
+      )
 
       expect(parsed.plugins).toHaveLength(0)
     })
@@ -710,7 +742,9 @@ describe('plugin-store.ts', () => {
     })
 
     it('inferIdFromModule should handle file URLs', () => {
-      const result = store.__testing.inferIdFromModule('file:///test/data/plugins/index.js')
+      const result = store.__testing.inferIdFromModule(
+        'file:///test/data/plugins/index.js',
+      )
 
       expect(result).toBe('plugins')
     })

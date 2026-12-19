@@ -1,18 +1,17 @@
-
-export type MessageContentType
-  = | 'text'
-    | 'image'
-    | 'video'
-    | 'audio'
-    | 'file'
-    | 'sticker'
-    | 'location'
-    | 'dice'
-    | 'forward'
-    | 'reply'
-    | 'at'
-    | 'face'
-    | 'markdown'
+export type MessageContentType =
+  | 'text'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'file'
+  | 'sticker'
+  | 'location'
+  | 'dice'
+  | 'forward'
+  | 'reply'
+  | 'at'
+  | 'face'
+  | 'markdown'
 
 export interface MessageContent {
   type: MessageContentType

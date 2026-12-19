@@ -1,10 +1,17 @@
 /* eslint-disable eslint-comments/no-unlimited-disable */
 /* eslint-disable */
 import type { UnifiedMessage } from '@napgram/message-kit'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { bunEnv } from '../../../../../shared/utils/runtime.js'
-
-
 
 const waitFor = async (assertion: () => void, timeout = 1000) => {
   const deadline = Date.now() + timeout
@@ -52,12 +59,21 @@ const telegramMessageHandlerMocks = (() => ({
 }))()
 
 mock.module('@napgram/db-kit', async () => ({
-    db: {
+  db: {
     execute: mock().mockResolvedValue({ rows: [], rowCount: 1 }),
-    update: mock().mockReturnValue({ set: mock().mockReturnValue({ where: mock().mockResolvedValue(undefined) }) }),
-    delete: mock().mockReturnValue({ where: mock().mockResolvedValue(undefined) }),
+    update: mock().mockReturnValue({
+      set: mock().mockReturnValue({
+        where: mock().mockResolvedValue(undefined),
+      }),
+    }),
+    delete: mock().mockReturnValue({
+      where: mock().mockResolvedValue(undefined),
+    }),
   },
-  sql: mock((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings: [...strings], values })),
+  sql: mock((strings: TemplateStringsArray, ...values: unknown[]) => ({
+    strings: [...strings],
+    values,
+  })),
   eq: mock((a: any, b: any) => ({ a, b })),
   and: mock((...conditions: any[]) => ({ and: conditions })),
   schema: {
@@ -72,19 +88,19 @@ mock.module('@napgram/db-kit', async () => ({
 }))
 
 mock.module('@napgram/logger-kit', async () => ({
-    getLogger: mock(() => loggerMocks),
+  getLogger: mock(() => loggerMocks),
 }))
 
 mock.module('@napgram/plugin-kit', async () => ({
-    getEventPublisher: mock(() => eventPublisherMocks),
+  getEventPublisher: mock(() => eventPublisherMocks),
 }))
 
 mock.module('@napgram/infra-kit', async () => ({
-    performanceMonitor: performanceMonitorMocks,
+  performanceMonitor: performanceMonitorMocks,
 }))
 
 mock.module('@napgram/env-kit', async () => ({
-    env: { FORWARD_MODE: '11', SHOW_NICKNAME_MODE: '11' },
+  env: { FORWARD_MODE: '11', SHOW_NICKNAME_MODE: '11' },
 }))
 
 mock.module('../../../work-mode-gate.js', () => ({
@@ -107,12 +123,18 @@ mock.module('@napgram/message-kit', () => ({
 mock.module('../../../../../shared/utils/index.js', () => ({
   telegramSend: {
     normalizeTelegramChatId: mock((id: any) => Number(id)),
-    normalizeTelegramMessageId: mock((id: any) => id ? Number(id) : undefined),
+    normalizeTelegramMessageId: mock((id: any) =>
+      id ? Number(id) : undefined,
+    ),
   },
 }))
 
 mock.module('../../commands/services/ThreadIdExtractor.js', () => ({
-  ThreadIdExtractor: class { extractFromRaw() { return undefined } },
+  ThreadIdExtractor: class {
+    extractFromRaw() {
+      return undefined
+    }
+  },
 }))
 
 mock.module('../../commands/utils/ForwardPairChatType.js', () => ({
@@ -229,20 +251,22 @@ function createQqClient(overrides: Record<string, unknown> = {}) {
     uin: '88888',
     nickname: 'BotNick',
     on: mock((event: string, handler: Function) => {
-      if (!handlers[event])
-        handlers[event] = []
+      if (!handlers[event]) handlers[event] = []
       handlers[event].push(handler)
     }),
     off: mock((event: string, handler: Function) => {
       if (handlers[event])
-        handlers[event] = handlers[event].filter(h => h !== handler)
+        handlers[event] = handlers[event].filter((h) => h !== handler)
     }),
     emit: (event: string, ...args: any[]) => {
-      (handlers[event] || []).forEach(h => h(...args))
+      ;(handlers[event] || []).forEach((h) => h(...args))
     },
     sendMessage: mock().mockResolvedValue({ messageId: 'qq-sent-1' }),
     recallMessage: mock().mockResolvedValue(undefined),
-    getGroupMemberInfo: mock().mockResolvedValue({ card: 'Card', nickname: 'Nick' }),
+    getGroupMemberInfo: mock().mockResolvedValue({
+      card: 'Card',
+      nickname: 'Nick',
+    }),
     getGroupInfo: mock().mockResolvedValue({ name: 'TestGroup' }),
     getFriendInfo: mock().mockResolvedValue({ name: 'FriendName' }),
     setInputStatus: mock().mockResolvedValue(undefined),
@@ -269,7 +293,9 @@ function createPair(overrides: Record<string, unknown> = {}) {
   } as any
 }
 
-function createQqMessage(overrides: Partial<UnifiedMessage> = {}): UnifiedMessage {
+function createQqMessage(
+  overrides: Partial<UnifiedMessage> = {},
+): UnifiedMessage {
   return {
     id: 'qq-msg-1',
     platform: 'qq',
@@ -298,11 +324,15 @@ function buildFeature(instance?: any, tgBot?: any, qqClient?: any) {
   const inst = instance ?? createInstance()
   const bot = tgBot ?? inst.tgBot ?? createTgBot()
   const qq = qqClient ?? createQqClient()
-  return { feature: new ForwardFeature(inst, bot, qq), instance: inst, tgBot: bot, qqClient: qq }
+  return {
+    feature: new ForwardFeature(inst, bot, qq),
+    instance: inst,
+    tgBot: bot,
+    qqClient: qq,
+  }
 }
 
 /* ---------- tests ---------- */
-
 
 let db: any
 let eq: any
@@ -314,11 +344,12 @@ let ForwardFeature: any
 let MessageUtils: any
 
 beforeAll(async () => {
-  ({ db, eq, schema } = await import('@napgram/db-kit'));
-  ({ hasConfiguredWorkMode } = await import('../../../work-mode-gate.js'));
-  ({ findPairByQQWithChatType, findPairByTGWithChatType } = await import('../../commands/utils/ForwardPairChatType.js'));
-  ({ ForwardFeature } = await import('../ForwardFeature.js'));
-  ({ MessageUtils } = await import('../utils/MessageUtils.js'));
+  ;({ db, eq, schema } = await import('@napgram/db-kit'))
+  ;({ hasConfiguredWorkMode } = await import('../../../work-mode-gate.js'))
+  ;({ findPairByQQWithChatType, findPairByTGWithChatType } =
+    await import('../../commands/utils/ForwardPairChatType.js'))
+  ;({ ForwardFeature } = await import('../ForwardFeature.js'))
+  ;({ MessageUtils } = await import('../utils/MessageUtils.js'))
 })
 
 describe('forwardFeature', () => {
@@ -335,25 +366,42 @@ describe('forwardFeature', () => {
     telegramMessageHandlerMocks.instances.length = 0
   })
 
-
   /* ---- constructor ---- */
   describe('constructor', () => {
     it('initializes with a valid ForwardMap and registers listeners', () => {
       const { qqClient, tgBot } = buildFeature()
       expect(qqClient.on).toHaveBeenCalledWith('message', expect.any(Function))
       expect(qqClient.on).toHaveBeenCalledWith('poke', expect.any(Function))
-      expect(qqClient.on).toHaveBeenCalledWith('friend.increase', expect.any(Function))
-      expect(qqClient.on).toHaveBeenCalledWith('friend.decrease', expect.any(Function))
-      expect(qqClient.on).toHaveBeenCalledWith('group.increase', expect.any(Function))
-      expect(qqClient.on).toHaveBeenCalledWith('group.decrease', expect.any(Function))
-      expect(qqClient.on).toHaveBeenCalledWith('input.status', expect.any(Function))
-      expect(tgBot.addEditedMessageEventHandler).toHaveBeenCalledWith(expect.any(Function))
+      expect(qqClient.on).toHaveBeenCalledWith(
+        'friend.increase',
+        expect.any(Function),
+      )
+      expect(qqClient.on).toHaveBeenCalledWith(
+        'friend.decrease',
+        expect.any(Function),
+      )
+      expect(qqClient.on).toHaveBeenCalledWith(
+        'group.increase',
+        expect.any(Function),
+      )
+      expect(qqClient.on).toHaveBeenCalledWith(
+        'group.decrease',
+        expect.any(Function),
+      )
+      expect(qqClient.on).toHaveBeenCalledWith(
+        'input.status',
+        expect.any(Function),
+      )
+      expect(tgBot.addEditedMessageEventHandler).toHaveBeenCalledWith(
+        expect.any(Function),
+      )
     })
 
     it('throws when forwardPairs is not a ForwardMap', () => {
       const inst = createInstance({ forwardPairs: [] })
-      expect(() => new ForwardFeature(inst, createTgBot(), createQqClient()))
-        .toThrow('Forward map is not initialized')
+      expect(
+        () => new ForwardFeature(inst, createTgBot(), createQqClient()),
+      ).toThrow('Forward map is not initialized')
     })
 
     it('registers mode command when commands feature is provided', () => {
@@ -376,7 +424,10 @@ describe('forwardFeature', () => {
 
     it('skips self QQ messages', async () => {
       const { qqClient } = buildFeature()
-      qqClient.emit('message', createQqMessage({ sender: { id: '88888', name: 'Self' } }))
+      qqClient.emit(
+        'message',
+        createQqMessage({ sender: { id: '88888', name: 'Self' } }),
+      )
       await waitFor(() => {
         expect(findPairByQQWithChatType).not.toHaveBeenCalled()
       })
@@ -384,16 +435,19 @@ describe('forwardFeature', () => {
 
     it('skips QQ messages carrying q2tgSkip loopback marker', async () => {
       const { qqClient } = buildFeature()
-      qqClient.emit('message', createQqMessage({
-        id: 'skip-loopback-1',
-        metadata: {
-          raw: {
-            message: [
-              { type: 'mirai', data: JSON.stringify({ q2tgSkip: true }) },
-            ],
+      qqClient.emit(
+        'message',
+        createQqMessage({
+          id: 'skip-loopback-1',
+          metadata: {
+            raw: {
+              message: [
+                { type: 'mirai', data: JSON.stringify({ q2tgSkip: true }) },
+              ],
+            },
           },
-        },
-      }))
+        }),
+      )
 
       await waitFor(() => {
         expect(findPairByQQWithChatType).not.toHaveBeenCalled()
@@ -404,33 +458,49 @@ describe('forwardFeature', () => {
       const pair = createPair()
       findPairByQQWithChatType.mockResolvedValue(pair)
       const { qqClient, tgBot } = buildFeature()
-      tgBot.getChat.mockResolvedValue({ sendMessage: mock().mockResolvedValue({ id: 501 }) })
+      tgBot.getChat.mockResolvedValue({
+        sendMessage: mock().mockResolvedValue({ id: 501 }),
+      })
 
       const msg = createQqMessage({ id: 'dup-1' })
       qqClient.emit('message', msg)
       qqClient.emit('message', { ...msg })
       await waitFor(() => {
         // findPairByQQWithChatType should be called only once (second is dedup)
-        expect(loggerMocks.info).toHaveBeenCalledWith(expect.stringContaining('Duplicate'))
+        expect(loggerMocks.info).toHaveBeenCalledWith(
+          expect.stringContaining('Duplicate'),
+        )
       })
     })
 
     it('does not deduplicate same QQ message id from different chats', async () => {
       findPairByQQWithChatType
-        .mockResolvedValueOnce(createPair({ qqRoomId: '20002', tgChatId: '-100400' }))
-        .mockResolvedValueOnce(createPair({ qqRoomId: '30003', tgChatId: '-100500' }))
+        .mockResolvedValueOnce(
+          createPair({ qqRoomId: '20002', tgChatId: '-100400' }),
+        )
+        .mockResolvedValueOnce(
+          createPair({ qqRoomId: '30003', tgChatId: '-100500' }),
+        )
 
       const { qqClient, tgBot } = buildFeature()
-      tgBot.getChat.mockResolvedValue({ sendMessage: mock().mockResolvedValue({ id: 501 }) })
+      tgBot.getChat.mockResolvedValue({
+        sendMessage: mock().mockResolvedValue({ id: 501 }),
+      })
 
-      qqClient.emit('message', createQqMessage({
-        id: 'shared-qq-id',
-        chat: { id: '20002', type: 'group', name: 'GroupA' },
-      }))
-      qqClient.emit('message', createQqMessage({
-        id: 'shared-qq-id',
-        chat: { id: '30003', type: 'group', name: 'GroupB' },
-      }))
+      qqClient.emit(
+        'message',
+        createQqMessage({
+          id: 'shared-qq-id',
+          chat: { id: '20002', type: 'group', name: 'GroupA' },
+        }),
+      )
+      qqClient.emit(
+        'message',
+        createQqMessage({
+          id: 'shared-qq-id',
+          chat: { id: '30003', type: 'group', name: 'GroupB' },
+        }),
+      )
 
       await waitFor(() => {
         expect(findPairByQQWithChatType).toHaveBeenCalledTimes(2)
@@ -448,9 +518,12 @@ describe('forwardFeature', () => {
       const pair = createPair()
       findPairByQQWithChatType.mockResolvedValue(pair)
       const { qqClient } = buildFeature()
-      qqClient.emit('message', createQqMessage({
-        content: [{ type: 'text', data: { text: '/help' } }],
-      }))
+      qqClient.emit(
+        'message',
+        createQqMessage({
+          content: [{ type: 'text', data: { text: '/help' } }],
+        }),
+      )
       await waitFor(() => {
         expect(loggerMocks.debug).toHaveBeenCalledWith(
           expect.objectContaining({ text: '/help' }),
@@ -464,14 +537,18 @@ describe('forwardFeature', () => {
       const { qqClient } = buildFeature()
       qqClient.emit('message', createQqMessage())
       await waitFor(() => {
-        expect(loggerMocks.debug).toHaveBeenCalledWith(expect.stringContaining('No TG mapping'))
+        expect(loggerMocks.debug).toHaveBeenCalledWith(
+          expect.stringContaining('No TG mapping'),
+        )
       })
     })
 
     it('auto provisions unbound QQ group messages in personal mode', async () => {
       const pair = createPair({ qqChatType: 'group' })
       findPairByQQWithChatType.mockResolvedValue(undefined)
-      const { qqClient } = buildFeature(createInstance({ workMode: 'personal' }))
+      const { qqClient } = buildFeature(
+        createInstance({ workMode: 'personal' }),
+      )
       const provisioner = personalPairProvisionerMocks.instances[0]
       provisioner.ensurePairForQQMessage.mockResolvedValueOnce(pair)
 
@@ -494,7 +571,9 @@ describe('forwardFeature', () => {
       const { qqClient } = buildFeature()
       qqClient.emit('message', createQqMessage())
       await waitFor(() => {
-        expect(loggerMocks.debug).toHaveBeenCalledWith(expect.stringContaining('disabled'))
+        expect(loggerMocks.debug).toHaveBeenCalledWith(
+          expect.stringContaining('disabled'),
+        )
       })
     })
 
@@ -502,9 +581,14 @@ describe('forwardFeature', () => {
       const pair = createPair({ ignoreSenders: '10001,10002' })
       findPairByQQWithChatType.mockResolvedValue(pair)
       const { qqClient } = buildFeature()
-      qqClient.emit('message', createQqMessage({ sender: { id: '10001', name: 'Blocked' } }))
+      qqClient.emit(
+        'message',
+        createQqMessage({ sender: { id: '10001', name: 'Blocked' } }),
+      )
       await waitFor(() => {
-        expect(loggerMocks.info).toHaveBeenCalledWith(expect.stringContaining('blocklist'))
+        expect(loggerMocks.info).toHaveBeenCalledWith(
+          expect.stringContaining('blocklist'),
+        )
       })
     })
 
@@ -512,11 +596,16 @@ describe('forwardFeature', () => {
       const pair = createPair({ ignoreRegex: '^hello' })
       findPairByQQWithChatType.mockResolvedValue(pair)
       const { qqClient } = buildFeature()
-      qqClient.emit('message', createQqMessage({
-        content: [{ type: 'text', data: { text: 'hello world' } }],
-      }))
+      qqClient.emit(
+        'message',
+        createQqMessage({
+          content: [{ type: 'text', data: { text: 'hello world' } }],
+        }),
+      )
       await waitFor(() => {
-        expect(loggerMocks.info).toHaveBeenCalledWith(expect.stringContaining('matched regex'))
+        expect(loggerMocks.info).toHaveBeenCalledWith(
+          expect.stringContaining('matched regex'),
+        )
       })
     })
 
@@ -562,7 +651,9 @@ describe('forwardFeature', () => {
       const pair = createPair()
       findPairByQQWithChatType.mockResolvedValue(pair)
       const { qqClient, tgBot } = buildFeature()
-      tgBot.getChat.mockResolvedValue({ sendMessage: mock().mockResolvedValue({ id: 502 }) })
+      tgBot.getChat.mockResolvedValue({
+        sendMessage: mock().mockResolvedValue({ id: 502 }),
+      })
 
       qqClient.emit('message', createQqMessage({ id: 'plugin-1' }))
       await waitFor(() => {
@@ -597,7 +688,9 @@ describe('forwardFeature', () => {
       const { tgBot } = buildFeature()
       const handler = getTgHandler(tgBot)
       await handler(createTgMessage())
-      expect(loggerMocks.debug).toHaveBeenCalledWith(expect.stringContaining('No QQ mapping'))
+      expect(loggerMocks.debug).toHaveBeenCalledWith(
+        expect.stringContaining('No QQ mapping'),
+      )
     })
 
     it('skips command messages starting with /', async () => {
@@ -618,7 +711,9 @@ describe('forwardFeature', () => {
       const { tgBot } = buildFeature()
       const handler = getTgHandler(tgBot)
       await handler(createTgMessage())
-      expect(loggerMocks.debug).toHaveBeenCalledWith(expect.stringContaining('TG->QQ disabled'))
+      expect(loggerMocks.debug).toHaveBeenCalledWith(
+        expect.stringContaining('TG->QQ disabled'),
+      )
     })
 
     it('publishes plugin and gateway events for TG messages', async () => {
@@ -659,7 +754,9 @@ describe('forwardFeature', () => {
 
       expect(qqClient.recallMessage).toHaveBeenCalledWith('4321')
       expect(deleteMessages).toHaveBeenCalledWith([1001])
-      expect(telegramMessageHandlerMocks.instances[0].handleTGMessage).not.toHaveBeenCalled()
+      expect(
+        telegramMessageHandlerMocks.instances[0].handleTGMessage,
+      ).not.toHaveBeenCalled()
     })
   })
 
@@ -794,7 +891,11 @@ describe('forwardFeature', () => {
 
   describe('personal lifecycle cleanup', () => {
     it('removes personal friend binding when the QQ friend is deleted', async () => {
-      const pair = createPair({ qqChatType: 'private', qqRoomId: BigInt(55555), tgChatId: BigInt(-100555) })
+      const pair = createPair({
+        qqChatType: 'private',
+        qqRoomId: BigInt(55555),
+        tgChatId: BigInt(-100555),
+      })
       findPairByQQWithChatType.mockResolvedValue(pair)
       const inst = createInstance({ workMode: 'personal' })
       const { qqClient, instance } = buildFeature(inst)
@@ -802,7 +903,10 @@ describe('forwardFeature', () => {
       qqClient.emit('friend.decrease', '55555')
 
       await waitFor(() => {
-        expect(instance.forwardPairs.remove).toHaveBeenCalledWith({ type: 'private', id: '55555' })
+        expect(instance.forwardPairs.remove).toHaveBeenCalledWith({
+          type: 'private',
+          id: '55555',
+        })
         expect(MessageUtils.replyTG).toHaveBeenCalledWith(
           expect.anything(),
           'owner-tg-123',
@@ -812,19 +916,26 @@ describe('forwardFeature', () => {
     })
 
     it('removes personal group binding only when the bot itself leaves', async () => {
-      const pair = createPair({ qqChatType: 'group', qqRoomId: BigInt(30003), tgChatId: BigInt(-10030003) })
+      const pair = createPair({
+        qqChatType: 'group',
+        qqRoomId: BigInt(30003),
+        tgChatId: BigInt(-10030003),
+      })
       const inst = createInstance({ workMode: 'personal' })
       const { qqClient, instance } = buildFeature(inst)
 
       qqClient.emit('group.decrease', '30003', '99999')
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await new Promise((resolve) => setTimeout(resolve, 0))
       expect(instance.forwardPairs.remove).not.toHaveBeenCalled()
 
       findPairByQQWithChatType.mockResolvedValueOnce(pair)
       qqClient.emit('group.decrease', '30003', '88888')
 
       await waitFor(() => {
-        expect(instance.forwardPairs.remove).toHaveBeenCalledWith({ type: 'group', id: '30003' })
+        expect(instance.forwardPairs.remove).toHaveBeenCalledWith({
+          type: 'group',
+          id: '30003',
+        })
         expect(MessageUtils.replyTG).toHaveBeenCalledWith(
           expect.anything(),
           'owner-tg-123',
@@ -840,22 +951,31 @@ describe('forwardFeature', () => {
       const { qqClient, instance } = buildFeature(inst)
 
       qqClient.emit('friend.decrease', '55555')
-      await new Promise(resolve => setTimeout(resolve, 50))
+      await new Promise((resolve) => setTimeout(resolve, 50))
       expect(instance.forwardPairs.remove).not.toHaveBeenCalled()
     })
 
     it('handles friend decrease error gracefully', async () => {
       findPairByQQWithChatType.mockReset()
-      const pair = createPair({ qqChatType: 'private', qqRoomId: BigInt(55555), tgChatId: BigInt(-100555) })
+      const pair = createPair({
+        qqChatType: 'private',
+        qqRoomId: BigInt(55555),
+        tgChatId: BigInt(-100555),
+      })
       findPairByQQWithChatType.mockResolvedValue(pair)
       const inst = createInstance({ workMode: 'personal' })
       const { qqClient, instance } = buildFeature(inst)
 
-      instance.forwardPairs.remove = mock().mockRejectedValue(new Error('DB error'))
+      instance.forwardPairs.remove = mock().mockRejectedValue(
+        new Error('DB error'),
+      )
 
       qqClient.emit('friend.decrease', '55555')
       await waitFor(() => {
-        expect(loggerMocks.error).toHaveBeenCalledWith('Failed to handle friend decrease:', expect.any(Error))
+        expect(loggerMocks.error).toHaveBeenCalledWith(
+          'Failed to handle friend decrease:',
+          expect.any(Error),
+        )
       })
     })
 
@@ -866,22 +986,31 @@ describe('forwardFeature', () => {
       const { qqClient, instance } = buildFeature(inst)
 
       qqClient.emit('group.decrease', '30003', '88888')
-      await new Promise(resolve => setTimeout(resolve, 50))
+      await new Promise((resolve) => setTimeout(resolve, 50))
       expect(instance.forwardPairs.remove).not.toHaveBeenCalled()
     })
 
     it('handles group decrease error gracefully', async () => {
       findPairByQQWithChatType.mockReset()
-      const pair = createPair({ qqChatType: 'group', qqRoomId: BigInt(30003), tgChatId: BigInt(-10030003) })
+      const pair = createPair({
+        qqChatType: 'group',
+        qqRoomId: BigInt(30003),
+        tgChatId: BigInt(-10030003),
+      })
       findPairByQQWithChatType.mockResolvedValue(pair)
       const inst = createInstance({ workMode: 'personal' })
       const { qqClient, instance } = buildFeature(inst)
 
-      instance.forwardPairs.remove = mock().mockRejectedValue(new Error('DB error'))
+      instance.forwardPairs.remove = mock().mockRejectedValue(
+        new Error('DB error'),
+      )
 
       qqClient.emit('group.decrease', '30003', '88888')
       await waitFor(() => {
-        expect(loggerMocks.error).toHaveBeenCalledWith('Failed to handle group decrease:', expect.any(Error))
+        expect(loggerMocks.error).toHaveBeenCalledWith(
+          'Failed to handle group decrease:',
+          expect.any(Error),
+        )
       })
     })
   })
@@ -894,13 +1023,21 @@ describe('forwardFeature', () => {
       const { qqClient, tgBot } = buildFeature()
       tgBot.getChat.mockResolvedValue(tgChat)
 
-      qqClient.emit('input.status', { chatId: '20002', chatType: 'group', typing: true })
+      qqClient.emit('input.status', {
+        chatId: '20002',
+        chatType: 'group',
+        typing: true,
+      })
 
       await waitFor(() => {
         expect(tgChat.setTyping).toHaveBeenCalledWith('typing')
       })
 
-      qqClient.emit('input.status', { chatId: '20002', chatType: 'group', typing: false })
+      qqClient.emit('input.status', {
+        chatId: '20002',
+        chatType: 'group',
+        typing: false,
+      })
 
       await waitFor(() => {
         expect(tgChat.setTyping).toHaveBeenCalledWith('cancel')
@@ -910,16 +1047,24 @@ describe('forwardFeature', () => {
     it('skips when work mode is not configured', async () => {
       hasConfiguredWorkMode.mockReturnValue(false)
       const { qqClient } = buildFeature()
-      qqClient.emit('input.status', { chatId: '20002', chatType: 'private', typing: true })
-      await new Promise(resolve => setTimeout(resolve, 50))
+      qqClient.emit('input.status', {
+        chatId: '20002',
+        chatType: 'private',
+        typing: true,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 50))
       expect(findPairByQQWithChatType).not.toHaveBeenCalled()
     })
 
     it('skips when pair is not found', async () => {
       findPairByQQWithChatType.mockResolvedValue(undefined)
       const { qqClient, tgBot } = buildFeature()
-      qqClient.emit('input.status', { chatId: '20002', chatType: 'private', typing: true })
-      await new Promise(resolve => setTimeout(resolve, 50))
+      qqClient.emit('input.status', {
+        chatId: '20002',
+        chatType: 'private',
+        typing: true,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 50))
       expect(tgBot.getChat).not.toHaveBeenCalled()
     })
 
@@ -927,8 +1072,12 @@ describe('forwardFeature', () => {
       const pair = createPair({ forwardMode: '01' })
       findPairByQQWithChatType.mockResolvedValue(pair)
       const { qqClient, tgBot } = buildFeature()
-      qqClient.emit('input.status', { chatId: '20002', chatType: 'private', typing: true })
-      await new Promise(resolve => setTimeout(resolve, 50))
+      qqClient.emit('input.status', {
+        chatId: '20002',
+        chatType: 'private',
+        typing: true,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 50))
       expect(tgBot.getChat).not.toHaveBeenCalled()
     })
 
@@ -938,12 +1087,16 @@ describe('forwardFeature', () => {
       const { qqClient, tgBot } = buildFeature()
       tgBot.getChat.mockRejectedValue(new Error('Network error'))
 
-      qqClient.emit('input.status', { chatId: '20002', chatType: 'group', typing: true })
+      qqClient.emit('input.status', {
+        chatId: '20002',
+        chatType: 'group',
+        typing: true,
+      })
 
       await waitFor(() => {
         expect(loggerMocks.debug).toHaveBeenCalledWith(
           expect.any(Error),
-          expect.stringContaining('Failed to forward QQ input status to TG')
+          expect.stringContaining('Failed to forward QQ input status to TG'),
         )
       })
     })
@@ -955,20 +1108,35 @@ describe('forwardFeature', () => {
       const { feature } = buildFeature()
       const render = (feature as any).renderContent.bind(feature)
 
-      expect(render({ type: 'text', data: { text: 'hello\\nworld' } })).toBe('hello\nworld')
+      expect(render({ type: 'text', data: { text: 'hello\\nworld' } })).toBe(
+        'hello\nworld',
+      )
       expect(render({ type: 'image', data: {} })).toBe('[图片]')
       expect(render({ type: 'video', data: {} })).toBe('[视频]')
       expect(render({ type: 'audio', data: {} })).toBe('[语音]')
-      expect(render({ type: 'file', data: { filename: 'test.pdf' } })).toBe('[文件:test.pdf]')
+      expect(render({ type: 'file', data: { filename: 'test.pdf' } })).toBe(
+        '[文件:test.pdf]',
+      )
       expect(render({ type: 'file', data: {} })).toBe('[文件:文件]')
       expect(render({ type: 'at', data: { userName: 'Alice' } })).toBe('@Alice')
       expect(render({ type: 'at', data: { userId: '123' } })).toBe('@123')
       expect(render({ type: 'face', data: { text: '😊' } })).toBe('😊')
       expect(render({ type: 'face', data: {} })).toBe('[表情]')
-      expect(render({ type: 'reply', data: { messageId: '42', text: 'ref' } })).toBe('(回复 42:ref)')
-      expect(render({ type: 'reply', data: { messageId: '42' } })).toBe('(回复 42)')
-      expect(render({ type: 'forward', data: { messages: [1, 2, 3] } })).toBe('[转发消息x3]')
-      expect(render({ type: 'location', data: { title: 'Home', latitude: 30.5, longitude: 120.1 } })).toBe('[位置:Home 30.5,120.1]')
+      expect(
+        render({ type: 'reply', data: { messageId: '42', text: 'ref' } }),
+      ).toBe('(回复 42:ref)')
+      expect(render({ type: 'reply', data: { messageId: '42' } })).toBe(
+        '(回复 42)',
+      )
+      expect(render({ type: 'forward', data: { messages: [1, 2, 3] } })).toBe(
+        '[转发消息x3]',
+      )
+      expect(
+        render({
+          type: 'location',
+          data: { title: 'Home', latitude: 30.5, longitude: 120.1 },
+        }),
+      ).toBe('[位置:Home 30.5,120.1]')
       expect(render({ type: 'unknown', data: {} })).toBe('[unknown]')
     })
   })
@@ -996,9 +1164,15 @@ describe('forwardFeature', () => {
     it('identifies self messages by uin match', () => {
       const { feature } = buildFeature()
       const isSelf = (feature as any).isSelfQQMessage.bind(feature)
-      expect(isSelf(createQqMessage({ sender: { id: '88888', name: 'Bot' } }))).toBe(true)
-      expect(isSelf(createQqMessage({ sender: { id: '99999', name: 'Other' } }))).toBe(false)
-      expect(isSelf(createQqMessage({ sender: { id: '', name: '' } }))).toBe(false)
+      expect(
+        isSelf(createQqMessage({ sender: { id: '88888', name: 'Bot' } })),
+      ).toBe(true)
+      expect(
+        isSelf(createQqMessage({ sender: { id: '99999', name: 'Other' } })),
+      ).toBe(false)
+      expect(isSelf(createQqMessage({ sender: { id: '', name: '' } }))).toBe(
+        false,
+      )
     })
   })
 
@@ -1020,18 +1194,34 @@ describe('forwardFeature', () => {
       const { feature } = buildFeature()
       const convert = (feature as any).toPluginSegments.bind(feature)
 
-      const result = convert([
-        { type: 'text', data: { text: 'hi' } },
-        { type: 'at', data: { userId: '123', userName: 'Alice' } },
-        { type: 'reply', data: { messageId: '42' } },
-        { type: 'image', data: { url: 'https://img.test/a.jpg' } },
-        { type: 'video', data: { file: '/tmp/v.mp4' } },
-        { type: 'audio', data: { url: 'https://audio.test/a.mp3' } },
-        { type: 'file', data: { url: 'https://f.test/f.zip', filename: 'f.zip' } },
-        { type: 'forward', data: { messages: [{ sender: { id: '1', name: 'A' }, content: [{ type: 'text', data: { text: 'nested' } }] }] } },
-        { type: 'custom', data: { foo: 'bar' } },
-        null,
-      ], 'qq')
+      const result = convert(
+        [
+          { type: 'text', data: { text: 'hi' } },
+          { type: 'at', data: { userId: '123', userName: 'Alice' } },
+          { type: 'reply', data: { messageId: '42' } },
+          { type: 'image', data: { url: 'https://img.test/a.jpg' } },
+          { type: 'video', data: { file: '/tmp/v.mp4' } },
+          { type: 'audio', data: { url: 'https://audio.test/a.mp3' } },
+          {
+            type: 'file',
+            data: { url: 'https://f.test/f.zip', filename: 'f.zip' },
+          },
+          {
+            type: 'forward',
+            data: {
+              messages: [
+                {
+                  sender: { id: '1', name: 'A' },
+                  content: [{ type: 'text', data: { text: 'nested' } }],
+                },
+              ],
+            },
+          },
+          { type: 'custom', data: { foo: 'bar' } },
+          null,
+        ],
+        'qq',
+      )
 
       expect(result).toHaveLength(9) // null is skipped
       expect(result[0]).toEqual({ type: 'text', data: { text: 'hi' } })
@@ -1045,7 +1235,13 @@ describe('forwardFeature', () => {
       expect(result[6].data.name).toBe('f.zip')
       expect(result[7].type).toBe('forward')
       expect(result[7].data.messages).toHaveLength(1)
-      expect(result[8]).toEqual({ type: 'raw', data: { platform: 'qq', content: { type: 'custom', data: { foo: 'bar' } } } })
+      expect(result[8]).toEqual({
+        type: 'raw',
+        data: {
+          platform: 'qq',
+          content: { type: 'custom', data: { foo: 'bar' } },
+        },
+      })
     })
   })
 
@@ -1060,12 +1256,14 @@ describe('forwardFeature', () => {
     it('converts array of segments to text', () => {
       const { feature } = buildFeature()
       const toText = (feature as any).contentToText.bind(feature)
-      expect(toText([
-        { type: 'text', data: { text: 'hello ' } },
-        { type: 'at', data: { userName: 'Bob' } },
-        'raw string',
-        null,
-      ])).toBe('hello @Bobraw string')
+      expect(
+        toText([
+          { type: 'text', data: { text: 'hello ' } },
+          { type: 'at', data: { userName: 'Bob' } },
+          'raw string',
+          null,
+        ]),
+      ).toBe('hello @Bobraw string')
     })
 
     it('handles non-array non-string content', () => {
@@ -1083,11 +1281,26 @@ describe('forwardFeature', () => {
       feature.destroy()
       expect(qqClient.off).toHaveBeenCalledWith('message', expect.any(Function))
       expect(qqClient.off).toHaveBeenCalledWith('poke', expect.any(Function))
-      expect(qqClient.off).toHaveBeenCalledWith('friend.increase', expect.any(Function))
-      expect(qqClient.off).toHaveBeenCalledWith('friend.decrease', expect.any(Function))
-      expect(qqClient.off).toHaveBeenCalledWith('group.increase', expect.any(Function))
-      expect(qqClient.off).toHaveBeenCalledWith('group.decrease', expect.any(Function))
-      expect(qqClient.off).toHaveBeenCalledWith('input.status', expect.any(Function))
+      expect(qqClient.off).toHaveBeenCalledWith(
+        'friend.increase',
+        expect.any(Function),
+      )
+      expect(qqClient.off).toHaveBeenCalledWith(
+        'friend.decrease',
+        expect.any(Function),
+      )
+      expect(qqClient.off).toHaveBeenCalledWith(
+        'group.increase',
+        expect.any(Function),
+      )
+      expect(qqClient.off).toHaveBeenCalledWith(
+        'group.decrease',
+        expect.any(Function),
+      )
+      expect(qqClient.off).toHaveBeenCalledWith(
+        'input.status',
+        expect.any(Function),
+      )
       expect(tgBot.removeNewMessageEventHandler).toHaveBeenCalled()
       expect(tgBot.removeEditedMessageEventHandler).toHaveBeenCalled()
     })
@@ -1250,13 +1463,14 @@ describe('forwardFeature', () => {
     it('retries on FLOOD_WAIT errors', async () => {
       const { feature } = buildFeature()
       // Mock sleep to avoid real delays
-      const sleepSpy = spyOn(feature as any, 'sleep').mockResolvedValue(undefined)
+      const sleepSpy = spyOn(feature as any, 'sleep').mockResolvedValue(
+        undefined,
+      )
       const exec = (feature as any).executeTelegramSendWithRetry.bind(feature)
       let callCount = 0
       const task = mock().mockImplementation(async () => {
         callCount++
-        if (callCount < 3)
-          throw new Error('FLOOD_WAIT_5')
+        if (callCount < 3) throw new Error('FLOOD_WAIT_5')
         return 'ok'
       })
       const result = await exec(task)
@@ -1337,7 +1551,9 @@ describe('forwardFeature', () => {
     it('uses getPersonalModeDiagnostics when workMode is not direct property', async () => {
       const inst = createInstance({
         workMode: undefined,
-        getPersonalModeDiagnostics: mock().mockReturnValue({ workMode: 'personal' }),
+        getPersonalModeDiagnostics: mock().mockReturnValue({
+          workMode: 'personal',
+        }),
       })
       const { qqClient } = buildFeature(inst)
       qqClient.emit('group.increase', '30003', { id: '88888' })
@@ -1360,8 +1576,11 @@ describe('forwardFeature', () => {
     it('handles messageConverter.fromTelegram throwing', async () => {
       const pair = createPair()
       findPairByTGWithChatType.mockResolvedValue(pair)
-      const messageConverter = (await import('@napgram/message-kit')).messageConverter as any
-      messageConverter.fromTelegram.mockImplementationOnce(() => { throw new Error('convert error') })
+      const messageConverter = (await import('@napgram/message-kit'))
+        .messageConverter as any
+      messageConverter.fromTelegram.mockImplementationOnce(() => {
+        throw new Error('convert error')
+      })
       const { tgBot } = buildFeature()
       const handler = getTgHandler(tgBot)
       // Should not throw, just logs debug
@@ -1375,7 +1594,9 @@ describe('forwardFeature', () => {
     it('handles publishMessageCreated throwing', async () => {
       const pair = createPair()
       findPairByTGWithChatType.mockResolvedValue(pair)
-      eventPublisherMocks.publishMessageCreated.mockRejectedValueOnce(new Error('publish error'))
+      eventPublisherMocks.publishMessageCreated.mockRejectedValueOnce(
+        new Error('publish error'),
+      )
       const { tgBot } = buildFeature()
       const handler = getTgHandler(tgBot)
       await handler(createTgMessage())
@@ -1397,20 +1618,32 @@ describe('forwardFeature', () => {
 
     it('registers the mode command when a commands feature is provided', () => {
       const commands = { registerCommand: mock() }
-      new ForwardFeature(createInstance(), createTgBot(), createQqClient(), undefined, commands)
-      expect(commands.registerCommand).toHaveBeenCalledWith(expect.objectContaining({
-        name: 'mode',
-        aliases: ['模式'],
-        adminOnly: true,
-      }))
+      new ForwardFeature(
+        createInstance(),
+        createTgBot(),
+        createQqClient(),
+        undefined,
+        commands,
+      )
+      expect(commands.registerCommand).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'mode',
+          aliases: ['模式'],
+          adminOnly: true,
+        }),
+      )
     })
 
     it('ignores bot-authored TG messages before any mapping work', async () => {
       const { tgBot } = buildFeature()
       const handler = getTgHandler(tgBot)
-      const msg = createTgMessage({ sender: { id: 55, isBot: true, displayName: 'Bot' } })
+      const msg = createTgMessage({
+        sender: { id: 55, isBot: true, displayName: 'Bot' },
+      })
       await handler(msg)
-      expect(loggerMocks.debug).toHaveBeenCalledWith(expect.stringContaining('Ignored self/bot TG message'))
+      expect(loggerMocks.debug).toHaveBeenCalledWith(
+        expect.stringContaining('Ignored self/bot TG message'),
+      )
     })
 
     it('edited /rm with no QQ mapping only deletes the command message', async () => {
@@ -1423,7 +1656,9 @@ describe('forwardFeature', () => {
 
       const chat = await tgBot.getChat(-100400)
       expect(chat.deleteMessages).toHaveBeenCalledWith([1001])
-      expect(loggerMocks.debug).toHaveBeenCalledWith(expect.stringContaining('has no QQ mapping to recall'))
+      expect(loggerMocks.debug).toHaveBeenCalledWith(
+        expect.stringContaining('has no QQ mapping to recall'),
+      )
     })
 
     it('edited /rm tolerates a failing QQ recall', async () => {
@@ -1436,7 +1671,10 @@ describe('forwardFeature', () => {
 
       await handler(createTgMessage({ text: '/rm' }))
 
-      expect(loggerMocks.warn).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('failed to recall old QQ message'))
+      expect(loggerMocks.warn).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('failed to recall old QQ message'),
+      )
     })
 
     it('edited /rm tolerates a failing command-message deletion', async () => {
@@ -1448,7 +1686,10 @@ describe('forwardFeature', () => {
 
       await handler(createTgMessage({ text: '/rm' }))
 
-      expect(loggerMocks.debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('failed to delete edited /rm command'))
+      expect(loggerMocks.debug).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('failed to delete edited /rm command'),
+      )
     })
 
     it('skips command-message deletion when the message id is not normalizable', async () => {
@@ -1468,7 +1709,11 @@ describe('forwardFeature', () => {
       const chat = { sendMessage: mock() }
       const msg = createQqMessage({ id: 'plugin-send-1' })
 
-      const result = await (feature as any).sendPluginMessageToTelegram(chat, msg, { threadId: 7, replyToMsgId: 9 })
+      const result = await (feature as any).sendPluginMessageToTelegram(
+        chat,
+        msg,
+        { threadId: 7, replyToMsgId: 9 },
+      )
 
       expect(result).toEqual({ id: 999 })
     })
@@ -1481,14 +1726,20 @@ describe('forwardFeature', () => {
 
       await handler(createTgMessage({ id: 1001, text: 'hello tg' }))
       await waitFor(() => {
-        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(expect.objectContaining({ platform: 'tg' }))
+        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ platform: 'tg' }),
+        )
       })
-      const event = eventPublisherMocks.publishMessage.mock.calls.find((c: any[]) => c[0].platform === 'tg')[0]
+      const event = eventPublisherMocks.publishMessage.mock.calls.find(
+        (c: any[]) => c[0].platform === 'tg',
+      )[0]
 
       const stringReply = await event.reply('plain text')
       expect(stringReply.messageId).toContain('tg:')
 
-      const arrayReply = await event.reply([{ type: 'text', data: { text: 'segment text' } }])
+      const arrayReply = await event.reply([
+        { type: 'text', data: { text: 'segment text' } },
+      ])
       expect(arrayReply.messageId).toContain('tg:')
 
       const sent = await event.send('broadcast')
@@ -1505,9 +1756,13 @@ describe('forwardFeature', () => {
       const { tgBot } = buildFeature()
       await getTgHandler(tgBot)(createTgMessage({ id: 0, text: 'no id' }))
       await waitFor(() => {
-        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'tg:0' }))
+        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ eventId: 'tg:0' }),
+        )
       })
-      const event = eventPublisherMocks.publishMessage.mock.calls.find((c: any[]) => c[0].eventId === 'tg:0')[0]
+      const event = eventPublisherMocks.publishMessage.mock.calls.find(
+        (c: any[]) => c[0].eventId === 'tg:0',
+      )[0]
 
       await event.recall()
       const chat = await tgBot.getChat(-100400)
@@ -1524,7 +1779,10 @@ describe('forwardFeature', () => {
 
       await getTgHandler(tgBot)(createTgMessage({ id: 2001, text: 'boom' }))
 
-      expect(loggerMocks.debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('publishMessage (TG) failed'))
+      expect(loggerMocks.debug).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('publishMessage (TG) failed'),
+      )
     })
 
     it('expires processed QQ message keys from the dedup cache', async () => {
@@ -1534,11 +1792,10 @@ describe('forwardFeature', () => {
       const { feature, qqClient } = buildFeature()
       try {
         qqClient.emit('message', createQqMessage({ id: 'dedup-exp-1' }))
-        await new Promise(resolve => originalSetTimeout(resolve, 40))
+        await new Promise((resolve) => originalSetTimeout(resolve, 40))
         const key = ['1', 'qq', 'group', '20002', 'dedup-exp-1'].join(':')
         expect((feature as any).processedMsgIds.has(key)).toBe(false)
-      }
-      finally {
+      } finally {
         ;(globalThis as any).setTimeout = originalSetTimeout
       }
     })
@@ -1547,14 +1804,36 @@ describe('forwardFeature', () => {
       findPairByQQWithChatType.mockResolvedValue(createPair())
       const { qqClient } = buildFeature()
 
-      qqClient.emit('message', createQqMessage({ id: 'chan-priv-1', chat: { id: '20002', type: 'private', name: 'p' } as any }))
+      qqClient.emit(
+        'message',
+        createQqMessage({
+          id: 'chan-priv-1',
+          chat: { id: '20002', type: 'private', name: 'p' } as any,
+        }),
+      )
       await waitFor(() => {
-        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'qq:chan-priv-1', channelType: 'private' }))
+        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(
+          expect.objectContaining({
+            eventId: 'qq:chan-priv-1',
+            channelType: 'private',
+          }),
+        )
       })
 
-      qqClient.emit('message', createQqMessage({ id: 'chan-other-1', chat: { id: '20002', type: 'discuss', name: 'd' } as any }))
+      qqClient.emit(
+        'message',
+        createQqMessage({
+          id: 'chan-other-1',
+          chat: { id: '20002', type: 'discuss', name: 'd' } as any,
+        }),
+      )
       await waitFor(() => {
-        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'qq:chan-other-1', channelType: 'channel' }))
+        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(
+          expect.objectContaining({
+            eventId: 'qq:chan-other-1',
+            channelType: 'channel',
+          }),
+        )
       })
     })
 
@@ -1564,9 +1843,13 @@ describe('forwardFeature', () => {
 
       qqClient.emit('message', createQqMessage({ id: 'cb-1' }))
       await waitFor(() => {
-        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'qq:cb-1' }))
+        expect(eventPublisherMocks.publishMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ eventId: 'qq:cb-1' }),
+        )
       })
-      const event = eventPublisherMocks.publishMessage.mock.calls.find((c: any[]) => c[0].eventId === 'qq:cb-1')[0]
+      const event = eventPublisherMocks.publishMessage.mock.calls.find(
+        (c: any[]) => c[0].eventId === 'qq:cb-1',
+      )[0]
 
       const stringReply = await event.reply('plain')
       expect(stringReply.messageId).toBe('qq:qq-sent-1')
@@ -1577,7 +1860,9 @@ describe('forwardFeature', () => {
       ])
       expect(arrayReply.messageId).toBe('qq:qq-sent-1')
 
-      const sent = await event.send([{ type: 'text', data: { text: 'broadcast' } }])
+      const sent = await event.send([
+        { type: 'text', data: { text: 'broadcast' } },
+      ])
       expect(sent.messageId).toBe('qq:qq-sent-1')
 
       await event.recall()
@@ -1594,19 +1879,27 @@ describe('forwardFeature', () => {
       qqClient.emit('message', createQqMessage({ id: 'cb-boom-1' }))
 
       await waitFor(() => {
-        expect(loggerMocks.debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('publishMessage (QQ) failed'))
+        expect(loggerMocks.debug).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.stringContaining('publishMessage (QQ) failed'),
+        )
       })
     })
 
     it('keeps forwarding working when the gateway event publish fails', async () => {
       findPairByQQWithChatType.mockResolvedValue(createPair())
       const { qqClient } = buildFeature()
-      eventPublisherMocks.publishMessageCreated.mockRejectedValueOnce(new Error('gateway boom'))
+      eventPublisherMocks.publishMessageCreated.mockRejectedValueOnce(
+        new Error('gateway boom'),
+      )
 
       qqClient.emit('message', createQqMessage({ id: 'gw-boom-1' }))
 
       await waitFor(() => {
-        expect(loggerMocks.debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('publishMessageCreated (QQ) failed'))
+        expect(loggerMocks.debug).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.stringContaining('publishMessageCreated (QQ) failed'),
+        )
       })
     })
 
@@ -1614,7 +1907,9 @@ describe('forwardFeature', () => {
       const pair = createPair()
       findPairByQQWithChatType.mockResolvedValue(pair)
       const { qqClient } = buildFeature()
-      qqClient.getGroupMemberInfo.mockRejectedValue(new Error('member lookup boom'))
+      qqClient.getGroupMemberInfo.mockRejectedValue(
+        new Error('member lookup boom'),
+      )
 
       qqClient.emit('poke', '20002', '10001', '10002')
       await waitFor(() => {
@@ -1629,7 +1924,10 @@ describe('forwardFeature', () => {
       MessageUtils.replyTG.mockRejectedValueOnce(new Error('tg boom'))
       qqClient.emit('poke', '20002', '10003', '10004')
       await waitFor(() => {
-        expect(loggerMocks.error).toHaveBeenCalledWith('Failed to handle poke event:', expect.anything())
+        expect(loggerMocks.error).toHaveBeenCalledWith(
+          'Failed to handle poke event:',
+          expect.anything(),
+        )
       })
     })
 
@@ -1683,11 +1981,14 @@ describe('forwardFeature', () => {
       try {
         qqClient.emit('message', createQqMessage({ id: 'paced-1' }))
         await waitFor(() => {
-          expect((feature as any).telegramSender.sendToTelegram).toHaveBeenCalled()
+          expect(
+            (feature as any).telegramSender.sendToTelegram,
+          ).toHaveBeenCalled()
         })
-        expect((feature as any).telegramSendQueue.nextAvailableAt).toBeGreaterThan(Date.now() + 100)
-      }
-      finally {
+        expect(
+          (feature as any).telegramSendQueue.nextAvailableAt,
+        ).toBeGreaterThan(Date.now() + 100)
+      } finally {
         bunEnv.NODE_ENV = originalNodeEnv
       }
     }, 5000)

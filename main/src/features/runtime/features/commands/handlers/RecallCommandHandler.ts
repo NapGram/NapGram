@@ -11,7 +11,7 @@ const logger = getLogger('RecallCommandHandler')
  * 撤回命令处理器
  */
 export class RecallCommandHandler {
-  constructor(private readonly context: CommandContext) { }
+  constructor(private readonly context: CommandContext) {}
 
   async execute(msg: UnifiedMessage, args: string[]): Promise<void> {
     const raw = (msg.metadata as any)?.raw as any
@@ -33,7 +33,11 @@ export class RecallCommandHandler {
   /**
    * 处理批量撤回
    */
-  private async handleBatchRecall(msg: UnifiedMessage, count: number, cmdMsgId: string | number) {
+  private async handleBatchRecall(
+    msg: UnifiedMessage,
+    count: number,
+    cmdMsgId: string | number,
+  ) {
     const chatId = msg.chat.id
     const senderId = msg.sender.id
 
@@ -58,7 +62,9 @@ export class RecallCommandHandler {
     }
 
     try {
-      logger.info(`批量撤回: cmdMsgId=${cmdMsgId}, chatId=${chatId}, count=${count}`)
+      logger.info(
+        `批量撤回: cmdMsgId=${cmdMsgId}, chatId=${chatId}, count=${count}`,
+      )
 
       // 获取命令消息之前的N条消息（不包括命令消息本身）
       const records = await db.query.message.findMany({
@@ -71,7 +77,9 @@ export class RecallCommandHandler {
         limit: count,
       })
 
-      logger.info(`查询到 ${records.length} 条记录, tgMsgIds: ${records.map(r => r.tgMsgId).join(', ')}`)
+      logger.info(
+        `查询到 ${records.length} 条记录, tgMsgIds: ${records.map((r) => r.tgMsgId).join(', ')}`,
+      )
 
       if (records.length === 0) {
         await this.context.replyTG(chatId, '没有找到可撤回的消息')
@@ -98,8 +106,7 @@ export class RecallCommandHandler {
           await this.context.qqClient.recallMessage(seq)
           qqSuccess++
           logger.info(`QQ message ${seq} recalled by /rm batch command`)
-        }
-        catch (e) {
+        } catch (e) {
           logger.warn(`撤回 QQ 消息 ${seq} 失败:`, e)
         }
       }
@@ -107,7 +114,9 @@ export class RecallCommandHandler {
       // 再批量删除 TG 端（循环单个删除，因为批量API返回undefined）
       let tgSuccess = 0
       if (tgMessageIds.length > 0) {
-        logger.info(`准备批量删除 TG 消息: chatId=${chatId}, messageIds=${tgMessageIds.join(', ')}`)
+        logger.info(
+          `准备批量删除 TG 消息: chatId=${chatId}, messageIds=${tgMessageIds.join(', ')}`,
+        )
         const chat = await this.context.tgBot.getChat(Number(chatId))
 
         // 循环删除每条消息（单条删除是可靠的）
@@ -116,8 +125,7 @@ export class RecallCommandHandler {
             await chat.deleteMessages([Number(msgId)])
             tgSuccess++
             logger.info(`TG message ${msgId} deleted successfully`)
-          }
-          catch (e) {
+          } catch (e) {
             logger.warn(`删除 TG 消息 ${msgId} 失败:`, e)
           }
         }
@@ -125,20 +133,20 @@ export class RecallCommandHandler {
         logger.info(`批量删除完成: 成功 ${tgSuccess}/${tgMessageIds.length}`)
       }
 
-      logger.info(`批量撤回完成: TG ${tgSuccess}/${records.length}, QQ ${qqSuccess}/${records.length}`)
+      logger.info(
+        `批量撤回完成: TG ${tgSuccess}/${records.length}, QQ ${qqSuccess}/${records.length}`,
+      )
 
       // 删除命令消息
       if (cmdMsgId) {
         try {
           const chat = await this.context.tgBot.getChat(Number(chatId))
           await chat.deleteMessages([Number(cmdMsgId)])
-        }
-        catch {
+        } catch {
           logger.debug('删除命令消息失败')
         }
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('批量撤回失败:', error)
       await this.context.replyTG(chatId, '❌ 批量撤回失败，请查看日志')
     }
@@ -147,7 +155,10 @@ export class RecallCommandHandler {
   /**
    * 处理单条撤回（原有逻辑，双向同步）
    */
-  private async handleSingleRecall(msg: UnifiedMessage, cmdMsgId: string | number) {
+  private async handleSingleRecall(
+    msg: UnifiedMessage,
+    cmdMsgId: string | number,
+  ) {
     const raw = (msg.metadata as any)?.raw as any
 
     // 提取 replyToId：
@@ -160,7 +171,7 @@ export class RecallCommandHandler {
 
     // 如果 TG 结构没找到，尝试 QQ 结构
     if (!replyToId) {
-      const replyContent = msg.content.find(c => c.type === 'reply')
+      const replyContent = msg.content.find((c) => c.type === 'reply')
       if (replyContent) {
         const replyData = replyContent.data as any
         replyToId = BigInt(replyData.messageId || replyData.id || replyData.seq)
@@ -171,7 +182,10 @@ export class RecallCommandHandler {
     const senderId = msg.sender.id
 
     if (!replyToId || !chatId) {
-      await this.context.replyTG(chatId, '请回复要撤回的消息再使用 /rm，或使用 /rm <数字> 批量撤回')
+      await this.context.replyTG(
+        chatId,
+        '请回复要撤回的消息再使用 /rm，或使用 /rm <数字> 批量撤回',
+      )
       return
     }
 
@@ -186,8 +200,7 @@ export class RecallCommandHandler {
           eq(schema.message.instanceId, this.context.instance.id),
         ),
       })
-    }
-    else {
+    } else {
       // TG 消息：replyToId 是 TG 的 msgId
       record = await db.query.message.findFirst({
         where: and(
@@ -199,7 +212,9 @@ export class RecallCommandHandler {
     }
 
     const isAdmin = this.context.permissionChecker.isAdmin(String(senderId))
-    const isSelf = record?.tgSenderId ? String(record.tgSenderId) === String(senderId) : false
+    const isSelf = record?.tgSenderId
+      ? String(record.tgSenderId) === String(senderId)
+      : false
 
     if (!isAdmin && !isSelf) {
       await this.context.replyTG(chatId, '无权限撤回他人消息')
@@ -211,13 +226,18 @@ export class RecallCommandHandler {
     if (msg.platform === 'telegram' && raw?.replyToMessage) {
       const replyToMsg = raw.replyToMessage
       // 检查被回复的消息是否来自 bot 自己
-      const self = await this.context.tgBot.client.call({ _: 'users.getUsers', id: [{ _: 'inputUserSelf' }] })
+      const self = await this.context.tgBot.client.call({
+        _: 'users.getUsers',
+        id: [{ _: 'inputUserSelf' }],
+      })
       const botId = self[0].id
       if (replyToMsg.senderId === botId) {
         // 这是 bot 的回复，查找它回复的那条消息（可能是触发命令）
         if (replyToMsg.replyTo?.replyToMsgId) {
           triggerCommandId = replyToMsg.replyTo.replyToMsgId
-          logger.info(`检测到级联删除: bot回复${replyToId} 的触发命令是 ${triggerCommandId}`)
+          logger.info(
+            `检测到级联删除: bot回复${replyToId} 的触发命令是 ${triggerCommandId}`,
+          )
         }
       }
     }
@@ -229,8 +249,7 @@ export class RecallCommandHandler {
       try {
         await this.context.qqClient.recallMessage(String(replyToId))
         logger.info(`QQ message ${replyToId} recalled by /rm command`)
-      }
-      catch (e) {
+      } catch (e) {
         logger.warn(e, `撤回 QQ 消息 ${replyToId} 失败`)
       }
 
@@ -240,20 +259,17 @@ export class RecallCommandHandler {
           const chat = await this.context.tgBot.getChat(Number(record.tgChatId))
           await chat.deleteMessages([Number(record.tgMsgId)])
           logger.info(`TG message ${record.tgMsgId} deleted by QQ /rm command`)
-        }
-        catch (e) {
+        } catch (e) {
           logger.warn(e, '删除 TG 消息失败')
         }
       }
-    }
-    else {
+    } else {
       // TG 端发起：删除 TG 原消息
       try {
         const chat = await this.context.tgBot.getChat(Number(chatId))
         await chat.deleteMessages([Number(replyToId)])
         logger.info(`TG message ${replyToId} deleted by /rm command`)
-      }
-      catch (e) {
+      } catch (e) {
         logger.warn(e, '撤回 TG 消息失败')
       }
 
@@ -262,8 +278,7 @@ export class RecallCommandHandler {
         try {
           await this.context.qqClient.recallMessage(String(record.seq))
           logger.info(`QQ message ${record.seq} recalled by /rm command`)
-        }
-        catch (e) {
+        } catch (e) {
           logger.warn(e, '撤回 QQ 消息失败')
         }
       }
@@ -273,7 +288,9 @@ export class RecallCommandHandler {
         try {
           const chat = await this.context.tgBot.getChat(Number(chatId))
           await chat.deleteMessages([Number(triggerCommandId)])
-          logger.info(`级联删除触发命令: TG message ${triggerCommandId} deleted`)
+          logger.info(
+            `级联删除触发命令: TG message ${triggerCommandId} deleted`,
+          )
 
           // 同时撤回触发命令对应的 QQ 消息
           const triggerRecord = await db.query.message.findFirst({
@@ -285,15 +302,15 @@ export class RecallCommandHandler {
           })
           if (triggerRecord?.seq && env.ENABLE_AUTO_RECALL) {
             try {
-              await this.context.qqClient.recallMessage(String(triggerRecord.seq))
+              await this.context.qqClient.recallMessage(
+                String(triggerRecord.seq),
+              )
               logger.info(`级联撤回触发命令的 QQ 消息: ${triggerRecord.seq}`)
-            }
-            catch (e) {
+            } catch (e) {
               logger.warn('级联撤回 QQ 消息失败:', e)
             }
           }
-        }
-        catch (e) {
+        } catch (e) {
           logger.warn('级联删除触发命令失败:', e)
         }
       }
@@ -304,8 +321,7 @@ export class RecallCommandHandler {
       try {
         const chat = await this.context.tgBot.getChat(Number(chatId))
         await chat.deleteMessages([Number(cmdMsgId)])
-      }
-      catch (e) {
+      } catch (e) {
         logger.warn(e, '删除命令消息失败')
       }
     }

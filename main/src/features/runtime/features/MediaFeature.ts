@@ -1,4 +1,8 @@
-import type { AudioContent, ImageContent, VideoContent } from '@napgram/message-kit'
+import type {
+  AudioContent,
+  ImageContent,
+  VideoContent,
+} from '@napgram/message-kit'
 import type { Instance, IQQClient, Telegram } from '../runtime-types.js'
 
 import { Transformer } from '@napi-rs/image'
@@ -41,14 +45,12 @@ export class MediaFeature {
               if (wavStat.size > 0) {
                 return new Uint8Array(await this.fileIO.readBytes(wavPath))
               }
-            }
-            catch {
+            } catch {
               // ignore
             }
           }
           return new Uint8Array(await this.fileIO.readBytes(url))
-        }
-        catch (error) {
+        } catch (error) {
           logger.warn(`Local file not accessible: ${url}`, error)
           // Fallback to fetch if it's somehow a URL starting with / (unlikely but safe)
           // Actually, if it starts with /, fetch will fail. So just throw.
@@ -65,17 +67,17 @@ export class MediaFeature {
         })
 
         if (!response.ok) {
-          throw new Error(`Download failed: ${response.status} ${response.statusText}`)
+          throw new Error(
+            `Download failed: ${response.status} ${response.statusText}`,
+          )
         }
 
         const arrayBuffer = await response.arrayBuffer()
         return new Uint8Array(arrayBuffer)
-      }
-      finally {
+      } finally {
         clearTimeout(timeoutId)
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('Failed to download media:', error)
       throw error
     }
@@ -84,16 +86,19 @@ export class MediaFeature {
   /**
    * 通过 NapCat file_id 获取文件（兜底：naplink get_file / download_file）
    */
-  async fetchFileById(fileId: string): Promise<{ buffer?: Uint8Array, url?: string, path?: string }> {
+  async fetchFileById(
+    fileId: string,
+  ): Promise<{ buffer?: Uint8Array; url?: string; path?: string }> {
     const normalizedId = fileId.replace(/^\//, '')
     const qq: any = this.qqClient as any
     try {
       let res: any = null
       if (typeof qq.getFile === 'function') {
         res = await qq.getFile(normalizedId)
-      }
-      else if (typeof qq.callApi === 'function') {
-        res = await qq.callApi('get_file', { file: normalizedId }).catch(() => null)
+      } else if (typeof qq.callApi === 'function') {
+        res = await qq
+          .callApi('get_file', { file: normalizedId })
+          .catch(() => null)
       }
 
       if (res) {
@@ -103,20 +108,26 @@ export class MediaFeature {
           if (/^https?:\/\//.test(fileUrl)) {
             try {
               return { buffer: await this.downloadMedia(fileUrl), url: fileUrl }
-            }
-            catch (error) {
-              const downloaded
-                = typeof qq.downloadFile === 'function'
+            } catch (error) {
+              const downloaded =
+                typeof qq.downloadFile === 'function'
                   ? await qq.downloadFile(fileUrl, 3).catch(() => null)
                   : typeof qq.callApi === 'function'
-                    ? await qq.callApi('download_file', { url: fileUrl, thread_count: 3 }).catch(() => null)
+                    ? await qq
+                        .callApi('download_file', {
+                          url: fileUrl,
+                          thread_count: 3,
+                        })
+                        .catch(() => null)
                     : null
               const local = downloaded?.file || downloaded?.path
               if (local && typeof local === 'string') {
                 try {
-                  return { buffer: new Uint8Array(await this.fileIO.readBytes(local)), path: local }
-                }
-                catch {
+                  return {
+                    buffer: new Uint8Array(await this.fileIO.readBytes(local)),
+                    path: local,
+                  }
+                } catch {
                   // ignore
                 }
               }
@@ -127,9 +138,11 @@ export class MediaFeature {
           // 本地路径
           if (typeof fileUrl === 'string' && fileUrl.startsWith('/')) {
             try {
-              return { buffer: new Uint8Array(await this.fileIO.readBytes(fileUrl)), path: fileUrl }
-            }
-            catch {
+              return {
+                buffer: new Uint8Array(await this.fileIO.readBytes(fileUrl)),
+                path: fileUrl,
+              }
+            } catch {
               // fallthrough
             }
           }
@@ -148,15 +161,16 @@ export class MediaFeature {
         const local = streamed?.path
         if (local && typeof local === 'string') {
           try {
-            return { buffer: new Uint8Array(await this.fileIO.readBytes(local)), path: local }
-          }
-          catch {
+            return {
+              buffer: new Uint8Array(await this.fileIO.readBytes(local)),
+              path: local,
+            }
+          } catch {
             // ignore
           }
         }
       }
-    }
-    catch (err) {
+    } catch (err) {
       logger.warn(err, `Failed to fetch file by id=${fileId}`)
     }
     return {}
@@ -168,8 +182,7 @@ export class MediaFeature {
   async processImage(content: ImageContent): Promise<Uint8Array | string> {
     // 优先使用可访问的 file 字段
     if (content.data.file) {
-      if (content.data.file instanceof Uint8Array)
-        return content.data.file
+      if (content.data.file instanceof Uint8Array) return content.data.file
       if (typeof content.data.file === 'string') {
         if (/^https?:\/\//.test(content.data.file)) {
           return this.downloadMedia(content.data.file)
@@ -179,8 +192,7 @@ export class MediaFeature {
           try {
             await this.fileIO.access(content.data.file)
             return content.data.file
-          }
-          catch {
+          } catch {
             // ignore, fallback below
           }
         }
@@ -197,8 +209,7 @@ export class MediaFeature {
    */
   async processVideo(content: VideoContent): Promise<Uint8Array | string> {
     if (content.data.file) {
-      if (content.data.file instanceof Uint8Array)
-        return content.data.file
+      if (content.data.file instanceof Uint8Array) return content.data.file
       if (typeof content.data.file === 'string') {
         if (/^https?:\/\//.test(content.data.file)) {
           return this.downloadMedia(content.data.file)
@@ -207,8 +218,7 @@ export class MediaFeature {
           try {
             await this.fileIO.access(content.data.file)
             return content.data.file
-          }
-          catch {
+          } catch {
             // fallback to url below
           }
         }
@@ -225,8 +235,7 @@ export class MediaFeature {
    */
   async processAudio(content: AudioContent): Promise<Uint8Array | string> {
     if (content.data.file) {
-      if (content.data.file instanceof Uint8Array)
-        return content.data.file
+      if (content.data.file instanceof Uint8Array) return content.data.file
       if (typeof content.data.file === 'string') {
         // NapCat 录音会生成 .amr 和 .amr.wav，优先使用可读的 wav
         if (content.data.file.endsWith('.amr')) {
@@ -234,8 +243,7 @@ export class MediaFeature {
           try {
             await this.fileIO.access(wavPath)
             return wavPath
-          }
-          catch {
+          } catch {
             // ignore and continue
           }
         }
@@ -246,8 +254,7 @@ export class MediaFeature {
           try {
             await this.fileIO.access(content.data.file)
             return content.data.file
-          }
-          catch {
+          } catch {
             // fallback to url below
           }
         }
@@ -262,7 +269,10 @@ export class MediaFeature {
   /**
    * 创建临时文件
    */
-  async createTempFileFromUint8Array(buffer: Uint8Array, extension: string = '.tmp') {
+  async createTempFileFromUint8Array(
+    buffer: Uint8Array,
+    extension: string = '.tmp',
+  ) {
     const tempFile = await temp.createTempFile({ postfix: extension })
     await this.fileIO.write(tempFile.path, buffer)
     return tempFile
@@ -278,29 +288,47 @@ export class MediaFeature {
   /**
    * 检查媒体大小是否超限
    */
-  isMediaTooLarge(buffer: Uint8Array, maxSize: number = 20 * 1024 * 1024): boolean {
+  isMediaTooLarge(
+    buffer: Uint8Array,
+    maxSize: number = 20 * 1024 * 1024,
+  ): boolean {
     return buffer.length > maxSize
   }
 
   /**
    * 压缩图片（如果需要）
    */
-  async compressImage(buffer: Uint8Array, maxSize: number = 5 * 1024 * 1024): Promise<Uint8Array> {
+  async compressImage(
+    buffer: Uint8Array,
+    maxSize: number = 5 * 1024 * 1024,
+  ): Promise<Uint8Array> {
     try {
       // 如果文件已经小于限制，直接返回
       if (buffer.length <= maxSize) {
         return buffer
       }
 
-      logger.info(`Compressing image: ${buffer.length} bytes > ${maxSize} bytes`)
+      logger.info(
+        `Compressing image: ${buffer.length} bytes > ${maxSize} bytes`,
+      )
 
       // 使用 file-type 检测类型
       const type = await fileTypeFromBuffer(buffer)
       const mime = type?.mime || 'image/jpeg'
 
       // Native Transformer supports the formats that can be compressed here.
-      if (!['image/jpeg', 'image/png', 'image/bmp', 'image/tiff', 'image/webp'].includes(mime)) {
-        logger.warn(`Unsupported/Unnecessary image format for compression: ${mime}`)
+      if (
+        ![
+          'image/jpeg',
+          'image/png',
+          'image/bmp',
+          'image/tiff',
+          'image/webp',
+        ].includes(mime)
+      ) {
+        logger.warn(
+          `Unsupported/Unnecessary image format for compression: ${mime}`,
+        )
         return buffer
       }
 
@@ -315,8 +343,7 @@ export class MediaFeature {
         if (width > height) {
           height = Math.round(height * (MAX_DIMENSION / width))
           width = MAX_DIMENSION
-        }
-        else {
+        } else {
           width = Math.round(width * (MAX_DIMENSION / height))
           height = MAX_DIMENSION
         }
@@ -326,26 +353,32 @@ export class MediaFeature {
 
       const format: 'jpeg' | 'png' = mime === 'image/png' ? 'png' : 'jpeg'
       let quality = 80
-      const encode = async () => format === 'jpeg' ? image.jpeg(quality) : image.png()
+      const encode = async () =>
+        format === 'jpeg' ? image.jpeg(quality) : image.png()
       let compressedUint8Array = await encode()
 
       // PNG has no lossy quality loop; JPEG quality is reduced until the target is met.
       if (format === 'jpeg') {
         while (compressedUint8Array.length > maxSize && quality > 20) {
           quality -= 20
-          logger.debug(`Image still too large (${compressedUint8Array.length}), trying quality ${quality}`)
+          logger.debug(
+            `Image still too large (${compressedUint8Array.length}), trying quality ${quality}`,
+          )
           compressedUint8Array = await encode()
         }
       }
 
       if (compressedUint8Array.length > maxSize) {
-        logger.warn(`Failed to compress image below ${maxSize} bytes even at quality ${quality}. Current: ${compressedUint8Array.length}`)
+        logger.warn(
+          `Failed to compress image below ${maxSize} bytes even at quality ${quality}. Current: ${compressedUint8Array.length}`,
+        )
       }
 
-      logger.info(`Compression result: ${buffer.length} -> ${compressedUint8Array.length} bytes (Quality: ${quality}, Format: ${format})`)
+      logger.info(
+        `Compression result: ${buffer.length} -> ${compressedUint8Array.length} bytes (Quality: ${quality}, Format: ${format})`,
+      )
       return compressedUint8Array
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('Image compression failed:', error)
       // 压缩失败返回原图
       return buffer

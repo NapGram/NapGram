@@ -22,30 +22,33 @@ export class ThreadIdExtractor {
     const arg = args
       .slice(1)
       .reverse()
-      .find(a => /^\d+$/.test(a) && Number(a) > 0 && Number(a) < 1_000_000_000)
-    if (arg)
-      return BigInt(arg)
+      .find(
+        (a) => /^\d+$/.test(a) && Number(a) > 0 && Number(a) < 1_000_000_000,
+      )
+    if (arg) return BigInt(arg)
 
     const raw = (msg.metadata as any)?.raw as any
     const thread = this.extractFromRaw(raw)
 
-    logger.info({
-      fromArgs: arg,
-      threadFromRaw: thread,
-      rawReplyTo: raw?.replyTo,
-      rawTopicId: (raw as any)?.topicId,
-      rawForumTopicId: (raw as any)?.forumTopicId,
-      rawThreadId: (raw as any)?.threadId,
-      rawReplyToThreadId: (raw as any)?.replyToThreadId,
-      rawReplyToTopMsgId: (raw as any)?.replyToTopMsgId,
-      rawMessageId: (raw as any)?.messageId,
-      rawMsgId: (raw as any)?.msgId,
-      rawId: (raw as any)?.id,
-      rawKeys: raw ? Object.keys(raw) : [],
-    }, 'extractThreadId result')
+    logger.info(
+      {
+        fromArgs: arg,
+        threadFromRaw: thread,
+        rawReplyTo: raw?.replyTo,
+        rawTopicId: (raw as any)?.topicId,
+        rawForumTopicId: (raw as any)?.forumTopicId,
+        rawThreadId: (raw as any)?.threadId,
+        rawReplyToThreadId: (raw as any)?.replyToThreadId,
+        rawReplyToTopMsgId: (raw as any)?.replyToTopMsgId,
+        rawMessageId: (raw as any)?.messageId,
+        rawMsgId: (raw as any)?.msgId,
+        rawId: (raw as any)?.id,
+        rawKeys: raw ? Object.keys(raw) : [],
+      },
+      'extractThreadId result',
+    )
 
-    if (thread)
-      return thread
+    if (thread) return thread
     return undefined
   }
 

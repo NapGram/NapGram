@@ -8,7 +8,9 @@ interface BunGatewayRuntime {
   exit(code: number): never
 }
 
-const bunRuntime = (globalThis as typeof globalThis & { Bun: BunGatewayRuntime }).Bun
+const bunRuntime = (
+  globalThis as typeof globalThis & { Bun: BunGatewayRuntime }
+).Bun
 const GATEWAY_URL = 'ws://localhost:8765/gateway'
 const AUTH_TOKEN = bunRuntime.env.ADMIN_TOKEN || 'your-admin-token'
 
@@ -21,7 +23,8 @@ interface Frame {
 
 function asText(data: unknown): Promise<string> {
   if (typeof data === 'string') return Promise.resolve(data)
-  if (data instanceof ArrayBuffer) return Promise.resolve(new TextDecoder().decode(data))
+  if (data instanceof ArrayBuffer)
+    return Promise.resolve(new TextDecoder().decode(data))
   if (data instanceof Blob) return data.text()
   return Promise.resolve(new TextDecoder().decode(data as Uint8Array))
 }
@@ -42,12 +45,14 @@ async function testGatewayClient() {
     switch (frame.op) {
       case 'hello': {
         console.log('👋 Received Hello, sending Identify...')
-        ws.send(JSON.stringify({
-          op: 'identify',
-          v: 1,
-          t: Date.now(),
-          data: { token: AUTH_TOKEN, scope: { instances: [0] } },
-        }))
+        ws.send(
+          JSON.stringify({
+            op: 'identify',
+            v: 1,
+            t: Date.now(),
+            data: { token: AUTH_TOKEN, scope: { instances: [0] } },
+          }),
+        )
         break
       }
 
@@ -72,20 +77,27 @@ async function testGatewayClient() {
           const channelId = frame.data.channelId
           const messageId = frame.data.message.messageId
           const instanceId = frame.data.instanceId ?? 0
-          ws.send(JSON.stringify({
-            op: 'call',
-            v: 1,
-            t: Date.now(),
-            data: {
-              id: `call-${Date.now()}`,
-              instanceId,
-              action: 'message.send',
-              params: {
-                channelId,
-                segments: [{ type: 'text', data: { text: `Echo: 收到消息 ${messageId}` } }],
+          ws.send(
+            JSON.stringify({
+              op: 'call',
+              v: 1,
+              t: Date.now(),
+              data: {
+                id: `call-${Date.now()}`,
+                instanceId,
+                action: 'message.send',
+                params: {
+                  channelId,
+                  segments: [
+                    {
+                      type: 'text',
+                      data: { text: `Echo: 收到消息 ${messageId}` },
+                    },
+                  ],
+                },
               },
-            },
-          }))
+            }),
+          )
           console.log('🔄 Sent echo reply')
         }
         break

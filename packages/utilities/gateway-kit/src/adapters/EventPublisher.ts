@@ -13,7 +13,7 @@ const logger = getLogger('EventPublisher')
 export class EventPublisher {
   private eventSeq = 0
 
-  constructor(private gateway: GatewayServer) { }
+  constructor(private gateway: GatewayServer) {}
 
   /**
    * 发布 message.created 事件
@@ -25,8 +25,16 @@ export class EventPublisher {
   ): Promise<void> {
     try {
       const platform = this.normalizePlatform(msg.platform)
-      const threadId = platform === 'tg' ? this.extractThreadId(msg.metadata?.raw || msg) : undefined
-      const channelId = this.buildChannelId(platform, msg.chat.type, msg.chat.id, threadId)
+      const threadId =
+        platform === 'tg'
+          ? this.extractThreadId(msg.metadata?.raw || msg)
+          : undefined
+      const channelId = this.buildChannelId(
+        platform,
+        msg.chat.type,
+        msg.chat.id,
+        threadId,
+      )
       const userId = this.buildUserId(platform, msg.sender.id)
       const messageId = this.buildMessageId(platform, msg.chat.id, msg.id)
 
@@ -53,8 +61,7 @@ export class EventPublisher {
       await this.gateway.publishEvent(instanceId, event)
 
       logger.info(`Published message.created: ${messageId} in ${channelId}`)
-    }
-    catch (error: any) {
+    } catch (error: any) {
       logger.error('Failed to publish message.created:', error)
     }
   }
@@ -65,13 +72,17 @@ export class EventPublisher {
    * - QQ: "qq:g:<group_id>" | "qq:p:<uin>"
    * - TG: "tg:c:<chat_id>" | "tg:c:<chat_id>:t:<thread_id>"
    */
-  private buildChannelId(platform: 'qq' | 'tg', chatType: string, chatId: string, threadId?: number): string {
+  private buildChannelId(
+    platform: 'qq' | 'tg',
+    chatType: string,
+    chatId: string,
+    threadId?: number,
+  ): string {
     if (platform === 'qq') {
       const prefix = chatType === 'private' ? 'p' : 'g'
       return `qq:${prefix}:${chatId}`
     }
-    if (threadId)
-      return `tg:c:${chatId}:t:${threadId}`
+    if (threadId) return `tg:c:${chatId}:t:${threadId}`
     return `tg:c:${chatId}`
   }
 
@@ -89,9 +100,12 @@ export class EventPublisher {
    * - QQ: "qq:m:<message_id>"
    * - TG: "tg:m:<chat_id>:<msg_id>"
    */
-  private buildMessageId(platform: 'qq' | 'tg', chatId: string, msgId: string): string {
-    if (platform === 'tg')
-      return `tg:m:${chatId}:${msgId}`
+  private buildMessageId(
+    platform: 'qq' | 'tg',
+    chatId: string,
+    msgId: string,
+  ): string {
+    if (platform === 'tg') return `tg:m:${chatId}:${msgId}`
     return `qq:m:${msgId}`
   }
 
@@ -100,8 +114,7 @@ export class EventPublisher {
   }
 
   private extractThreadId(raw: any): number | undefined {
-    if (!raw)
-      return undefined
+    if (!raw) return undefined
 
     const replyTo = raw?.replyTo
     const candidates = [
@@ -134,8 +147,7 @@ export class EventPublisher {
     }
 
     for (const candidate of candidates) {
-      if (typeof candidate === 'number' && candidate > 0)
-        return candidate
+      if (typeof candidate === 'number' && candidate > 0) return candidate
     }
     return undefined
   }
@@ -143,7 +155,11 @@ export class EventPublisher {
   /**
    * 提取原始消息对象（简化版）
    */
-  private extractNative(platform: 'qq' | 'tg', msg: UnifiedMessage, threadId?: number): any {
+  private extractNative(
+    platform: 'qq' | 'tg',
+    msg: UnifiedMessage,
+    threadId?: number,
+  ): any {
     if (platform === 'qq') {
       const raw = msg.metadata?.raw
       return {
@@ -161,12 +177,14 @@ export class EventPublisher {
     const msgIdNum = Number(msg.id)
     const raw = msg.metadata?.raw as any
     const text = msg.content
-      .filter(c => c.type === 'text')
-      .map(c => (c.data as any)?.text || '')
+      .filter((c) => c.type === 'text')
+      .map((c) => (c.data as any)?.text || '')
       .join('')
 
-    const reply = msg.content.find(c => c.type === 'reply') as any
-    const replyToMsgId = reply?.data?.messageId ? String(reply.data.messageId) : undefined
+    const reply = msg.content.find((c) => c.type === 'reply') as any
+    const replyToMsgId = reply?.data?.messageId
+      ? String(reply.data.messageId)
+      : undefined
 
     return {
       platform: 'tg',
@@ -175,12 +193,20 @@ export class EventPublisher {
       threadId: threadId ?? null,
       senderId: msg.sender.id,
       timestamp: msg.timestamp,
-      isTopicMessage: typeof raw?.isTopicMessage === 'boolean' ? raw.isTopicMessage : undefined,
+      isTopicMessage:
+        typeof raw?.isTopicMessage === 'boolean'
+          ? raw.isTopicMessage
+          : undefined,
       replyToMsgId,
       text: text || undefined,
       entities: Array.isArray(raw?.entities)
         ? raw.entities
-            .filter((e: any) => e && typeof e === 'object' && (e.kind === 'mention' || e.kind === 'text_mention'))
+            .filter(
+              (e: any) =>
+                e &&
+                typeof e === 'object' &&
+                (e.kind === 'mention' || e.kind === 'text_mention'),
+            )
             .map((e: any) => ({
               kind: e.kind,
               offset: e.offset,
@@ -195,7 +221,10 @@ export class EventPublisher {
   /**
    * 转换 UnifiedMessage.content 到 Gateway Segments
    */
-  private convertToSegments(platform: 'qq' | 'tg', msg: UnifiedMessage): Segment[] {
+  private convertToSegments(
+    platform: 'qq' | 'tg',
+    msg: UnifiedMessage,
+  ): Segment[] {
     const chatId = msg.chat.id
     return msg.content.map((item) => {
       switch (item.type) {
@@ -204,17 +233,30 @@ export class EventPublisher {
 
         case 'image': {
           const ref = this.extractMediaRef(item.data)
-          return { type: 'image', data: { ...ref, width: item.data?.width, height: item.data?.height } }
+          return {
+            type: 'image',
+            data: {
+              ...ref,
+              width: item.data?.width,
+              height: item.data?.height,
+            },
+          }
         }
 
         case 'video': {
           const ref = this.extractMediaRef(item.data)
-          return { type: 'video', data: { ...ref, duration: item.data?.duration } }
+          return {
+            type: 'video',
+            data: { ...ref, duration: item.data?.duration },
+          }
         }
 
         case 'audio': {
           const ref = this.extractMediaRef(item.data)
-          return { type: 'audio', data: { ...ref, duration: item.data?.duration } }
+          return {
+            type: 'audio',
+            data: { ...ref, duration: item.data?.duration },
+          }
         }
 
         case 'file': {
@@ -231,8 +273,16 @@ export class EventPublisher {
         }
 
         case 'at': {
-          const rawUserId = String(item.data?.userId ?? item.data?.targetId ?? item.data?.qq ?? item.data?.user ?? '')
-          const name = String(item.data?.userName ?? item.data?.name ?? '').trim()
+          const rawUserId = String(
+            item.data?.userId ??
+              item.data?.targetId ??
+              item.data?.qq ??
+              item.data?.user ??
+              '',
+          )
+          const name = String(
+            item.data?.userName ?? item.data?.name ?? '',
+          ).trim()
           if (!rawUserId)
             return { type: 'raw', data: { type: 'at', data: item.data } }
           if (platform === 'tg' && !/^\d+$/.test(rawUserId)) {
@@ -260,14 +310,28 @@ export class EventPublisher {
           if (!replyRawId)
             return { type: 'raw', data: { type: 'reply', data: item.data } }
 
-          const messageId = platform === 'tg'
-            ? this.buildMessageId('tg', chatId, replyRawId.replace(/^tg:m:[^:]+:/, ''))
-            : this.buildMessageId('qq', chatId, replyRawId.replace(/^qq:m:/, ''))
+          const messageId =
+            platform === 'tg'
+              ? this.buildMessageId(
+                  'tg',
+                  chatId,
+                  replyRawId.replace(/^tg:m:[^:]+:/, ''),
+                )
+              : this.buildMessageId(
+                  'qq',
+                  chatId,
+                  replyRawId.replace(/^qq:m:/, ''),
+                )
 
           const senderId = item.data?.senderId ? String(item.data.senderId) : ''
-          const senderName = item.data?.senderName ? String(item.data.senderName) : ''
+          const senderName = item.data?.senderName
+            ? String(item.data.senderName)
+            : ''
           const sender = senderId
-            ? { userId: this.buildUserId(platform, senderId), name: senderName || 'Unknown' }
+            ? {
+                userId: this.buildUserId(platform, senderId),
+                name: senderName || 'Unknown',
+              }
             : undefined
 
           return {
@@ -289,14 +353,25 @@ export class EventPublisher {
     })
   }
 
-  private extractMediaRef(data: any): { url?: string, fileId?: string, uniqueFileId?: string } {
-    if (!data || typeof data !== 'object')
-      return {}
+  private extractMediaRef(data: any): {
+    url?: string
+    fileId?: string
+    uniqueFileId?: string
+  } {
+    if (!data || typeof data !== 'object') return {}
 
-    const urlCandidate = [data.url, data.file].find((v: any) => typeof v === 'string' && v.length > 0)
-    const fileObj = data.file && typeof data.file === 'object' ? data.file : undefined
-    const fileIdCandidate = [data.fileId, fileObj?.fileId].find((v: any) => typeof v === 'string' && v.length > 0)
-    const uniqueFileIdCandidate = [data.uniqueFileId, fileObj?.uniqueFileId].find((v: any) => typeof v === 'string' && v.length > 0)
+    const urlCandidate = [data.url, data.file].find(
+      (v: any) => typeof v === 'string' && v.length > 0,
+    )
+    const fileObj =
+      data.file && typeof data.file === 'object' ? data.file : undefined
+    const fileIdCandidate = [data.fileId, fileObj?.fileId].find(
+      (v: any) => typeof v === 'string' && v.length > 0,
+    )
+    const uniqueFileIdCandidate = [
+      data.uniqueFileId,
+      fileObj?.uniqueFileId,
+    ].find((v: any) => typeof v === 'string' && v.length > 0)
 
     return {
       url: urlCandidate,

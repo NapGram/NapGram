@@ -1,5 +1,13 @@
 import { basename, joinPath } from '../../../../shared/utils/path.js'
-import { beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { createMockChat, createMockMessage } from './mtcuteTestHelpers'
 
 // ---------------------------------------------------------------------------
@@ -19,7 +27,6 @@ const envMock = (() => ({
   WEB_ENDPOINT: 'http://web',
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/napgram_test',
 }))()
-
 
 const fileMocks = (() => ({
   exists: mock((_path?: any) => true),
@@ -150,7 +157,8 @@ mock.module('@napgram/telegram-client', () => {
     importSession = (...args: any[]) => clientMethods.importSession(...args)
     exportSession = (...args: any[]) => clientMethods.exportSession(...args)
     getMe = (...args: any[]) => clientMethods.getMe(...args)
-    downloadAsBuffer = (...args: any[]) => clientMethods.downloadAsBuffer(...args)
+    downloadAsBuffer = (...args: any[]) =>
+      clientMethods.downloadAsBuffer(...args)
     downloadToFile = (...args: any[]) => clientMethods.downloadToFile(...args)
     getChat = (...args: any[]) => clientMethods.getChat(...args)
     disconnect = (...args: any[]) => clientMethods.disconnect(...args)
@@ -172,11 +180,17 @@ mock.module('@napgram/telegram-client', () => {
       this.session = session
     }
 
-    get sessionId() { return this.session?.dbId }
-    get isOnline() { return this.me !== undefined }
+    get sessionId() {
+      return this.session?.dbId
+    }
+    get isOnline() {
+      return this.me !== undefined
+    }
 
     static async create(startArgs: any, _appName = 'NapGram') {
-      const SessionCtor: new (...args: any[]) => any = (await import('../../../../domain/models/TelegramSession')).default as any
+      const SessionCtor: new (...args: any[]) => any = (
+        await import('../../../../domain/models/TelegramSession')
+      ).default as any
       const session = new SessionCtor()
       await session.load()
 
@@ -192,7 +206,8 @@ mock.module('@napgram/telegram-client', () => {
         await bot.client.importSession(session.sessionString, true)
       }
 
-      const botToken = startArgs.botToken ?? startArgs.botAuthToken ?? envMock.TG_BOT_TOKEN
+      const botToken =
+        startArgs.botToken ?? startArgs.botAuthToken ?? envMock.TG_BOT_TOKEN
       await bot.client.start({
         phone: startArgs.phoneNumber,
         code: startArgs.phoneCode,
@@ -221,11 +236,16 @@ mock.module('@napgram/telegram-client', () => {
       return bot
     }
 
-    static async connect(sessionId: number, _appName = 'NapGram', botToken?: string) {
+    static async connect(
+      sessionId: number,
+      _appName = 'NapGram',
+      botToken?: string,
+    ) {
       if (FakeTelegram.existedBots[sessionId]) {
         return FakeTelegram.existedBots[sessionId]
       }
-      const { default: TelegramSession } = await import('../../../../domain/models/TelegramSession')
+      const { default: TelegramSession } =
+        await import('../../../../domain/models/TelegramSession')
       const session = new (TelegramSession as any)(sessionId)
       await session.load()
 
@@ -256,8 +276,7 @@ mock.module('@napgram/telegram-client', () => {
     private onMessage = async (msg: any) => {
       for (const handler of this.onMessageHandlers) {
         const result = await handler(msg)
-        if (result === true)
-          return
+        if (result === true) return
       }
     }
 
@@ -273,25 +292,28 @@ mock.module('@napgram/telegram-client', () => {
       }
     }
 
-    addNewMessageEventHandler(handler: any) { this.onMessageHandlers.push(handler) }
+    addNewMessageEventHandler(handler: any) {
+      this.onMessageHandlers.push(handler)
+    }
     removeNewMessageEventHandler(handler: any) {
       const i = this.onMessageHandlers.indexOf(handler)
-      if (i > -1)
-        this.onMessageHandlers.splice(i, 1)
+      if (i > -1) this.onMessageHandlers.splice(i, 1)
     }
 
-    addEditedMessageEventHandler(handler: any) { this.onEditedMessageHandlers.push(handler) }
+    addEditedMessageEventHandler(handler: any) {
+      this.onEditedMessageHandlers.push(handler)
+    }
     removeEditedMessageEventHandler(handler: any) {
       const i = this.onEditedMessageHandlers.indexOf(handler)
-      if (i > -1)
-        this.onEditedMessageHandlers.splice(i, 1)
+      if (i > -1) this.onEditedMessageHandlers.splice(i, 1)
     }
 
-    addDeletedMessageEventHandler(handler: any) { this.onDeletedMessageHandlers.push(handler) }
+    addDeletedMessageEventHandler(handler: any) {
+      this.onDeletedMessageHandlers.push(handler)
+    }
     removeDeletedMessageEventHandler(handler: any) {
       const i = this.onDeletedMessageHandlers.indexOf(handler)
-      if (i > -1)
-        this.onDeletedMessageHandlers.splice(i, 1)
+      if (i > -1) this.onDeletedMessageHandlers.splice(i, 1)
     }
 
     async getChat(chatId: number | string) {
@@ -304,67 +326,85 @@ mock.module('@napgram/telegram-client', () => {
       let result: Uint8Array
       if (media instanceof Msg && media.media) {
         result = await this.client.downloadAsBuffer(media.media)
-      }
-      else {
+      } else {
         result = await this.client.downloadAsBuffer(media)
       }
       return result
     }
 
     private getTempUrl(filename: string) {
-      const base = envMock.INTERNAL_WEB_ENDPOINT || envMock.WEB_ENDPOINT || 'http://napgram-dev:8080'
+      const base =
+        envMock.INTERNAL_WEB_ENDPOINT ||
+        envMock.WEB_ENDPOINT ||
+        'http://napgram-dev:8080'
       return `${base}/temp/${filename}`
     }
 
     private sanitizeFilename(name: string) {
-      return basename(name)
-        .replace(/[\\/]/g, '_')
-        .replace(/[^\w.\-+@() ]/g, '_')
-        .trim()
-        .slice(0, 200) || `file-${Date.now()}`
+      return (
+        basename(name)
+          .replace(/[\\/]/g, '_')
+          .replace(/[^\w.\-+@() ]/g, '_')
+          .trim()
+          .slice(0, 200) || `file-${Date.now()}`
+      )
     }
 
     async downloadMediaToTempFile(media: any, options?: any): Promise<string> {
       const prefix = options?.prefix || 'tg'
       const { Message: Msg } = await import('@mtcute/core')
-      const mediaObj = media instanceof Msg && (media as any).media ? (media as any).media : media
-      const nameFromMedia = typeof (mediaObj as any)?.fileName === 'string' ? (mediaObj as any).fileName : undefined
+      const mediaObj =
+        media instanceof Msg && (media as any).media
+          ? (media as any).media
+          : media
+      const nameFromMedia =
+        typeof (mediaObj as any)?.fileName === 'string'
+          ? (mediaObj as any).fileName
+          : undefined
       const baseName = options?.filename || nameFromMedia
       const rawName = baseName
         ? `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}-${baseName}`
         : `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`
 
       const sanitized = this.sanitizeFilename(rawName)
-      const ext = options?.ext ? (options.ext.startsWith('.') ? options.ext : `.${options.ext}`) : ''
-      const filename = ext && !sanitized.toLowerCase().endsWith(ext.toLowerCase()) ? `${sanitized}${ext}` : sanitized
+      const ext = options?.ext
+        ? options.ext.startsWith('.')
+          ? options.ext
+          : `.${options.ext}`
+        : ''
+      const filename =
+        ext && !sanitized.toLowerCase().endsWith(ext.toLowerCase())
+          ? `${sanitized}${ext}`
+          : sanitized
 
       await fileSystemMocks.mkdir('/tmp/napgram-temp', { recursive: true })
       const filePath = joinPath('/tmp/napgram-temp', filename)
 
       try {
-        const location = media instanceof Msg && (media as any).media ? (media as any).media : media
+        const location =
+          media instanceof Msg && (media as any).media
+            ? (media as any).media
+            : media
         await this.client.downloadToFile(filePath, location)
-      }
-      catch (error) {
+      } catch (error) {
         try {
           await fileSystemMocks.remove(filePath, { force: true })
-        }
-        catch { }
+        } catch {}
         throw error
       }
 
-      return options?.returnType === 'path' ? filePath : this.getTempUrl(filename)
+      return options?.returnType === 'path'
+        ? filePath
+        : this.getTempUrl(filename)
     }
 
     async downloadProfilePhoto(userId: any): Promise<Uint8Array | null> {
       try {
         const chat = await this.client.getChat(userId)
-        if (!chat.photo)
-          return null
+        if (!chat.photo) return null
         const result = await this.client.downloadAsBuffer(chat.photo.big)
         return result
-      }
-      catch {
+      } catch {
         return null
       }
     }
@@ -399,7 +439,7 @@ describe('telegram client', () => {
     envMock.PROXY_PORT = undefined
     proxyOptions.captured.length = 0
     fileMocks.exists.mockReturnValue(true)
-    ; (Telegram as any).existedBots = {}
+    ;(Telegram as any).existedBots = {}
   })
 
   it('creates a new bot and imports session', async () => {
@@ -420,13 +460,15 @@ describe('telegram client', () => {
       botToken: 'bot',
     })
     expect(sessionMocks.save).toHaveBeenCalledWith('session-export')
-    expect(dispatcherMocks.onNewMessage).toHaveBeenCalledWith(expect.any(Function))
+    expect(dispatcherMocks.onNewMessage).toHaveBeenCalledWith(
+      expect.any(Function),
+    )
     expect(bot.me).toEqual({ id: 1 })
   })
 
   it('connects existing session and reuses cached bot', async () => {
     const cached = { cached: true }
-      ; (Telegram as any).existedBots = { 5: cached }
+    ;(Telegram as any).existedBots = { 5: cached }
 
     const result = await Telegram.connect(5, 'NapGram')
 
@@ -461,7 +503,9 @@ describe('telegram client', () => {
   it('rethrows when create login fails', async () => {
     clientMethods.start.mockRejectedValueOnce(new Error('login fail'))
 
-    await expect(Telegram.create({ botToken: 'bot' })).rejects.toThrow('login fail')
+    await expect(Telegram.create({ botToken: 'bot' })).rejects.toThrow(
+      'login fail',
+    )
   })
 
   it('imports session when connecting with session string', async () => {
@@ -475,7 +519,9 @@ describe('telegram client', () => {
   it('rethrows when connect login fails', async () => {
     clientMethods.start.mockRejectedValueOnce(new Error('connect fail'))
 
-    await expect(Telegram.connect(12, 'NapGram')).rejects.toThrow('connect fail')
+    await expect(Telegram.connect(12, 'NapGram')).rejects.toThrow(
+      'connect fail',
+    )
   })
 
   it('initializes proxy transport when configured', async () => {
@@ -521,7 +567,9 @@ describe('telegram client', () => {
       { prefix: 'tg', returnType: 'path' },
     )
 
-    expect(fileSystemMocks.mkdir).toHaveBeenCalledWith('/tmp/napgram-temp', { recursive: true })
+    expect(fileSystemMocks.mkdir).toHaveBeenCalledWith('/tmp/napgram-temp', {
+      recursive: true,
+    })
     expect(clientMethods.downloadToFile).toHaveBeenCalled()
     expect(url).toContain('http://internal/temp/')
     expect(filePath).toContain('/tmp/napgram-temp/')
@@ -533,9 +581,14 @@ describe('telegram client', () => {
     spyOn(Math, 'random').mockReturnValue(0.5)
     clientMethods.downloadToFile.mockRejectedValueOnce(new Error('fail'))
 
-    await expect(bot.downloadMediaToTempFile({ fileName: 'file.txt' })).rejects.toThrow('fail')
+    await expect(
+      bot.downloadMediaToTempFile({ fileName: 'file.txt' }),
+    ).rejects.toThrow('fail')
 
-    expect(fileSystemMocks.remove).toHaveBeenCalledWith(expect.stringContaining('/tmp/napgram-temp/'), { force: true })
+    expect(fileSystemMocks.remove).toHaveBeenCalledWith(
+      expect.stringContaining('/tmp/napgram-temp/'),
+      { force: true },
+    )
   })
 
   it('wraps getChat with TelegramChat', async () => {
@@ -640,7 +693,9 @@ describe('telegram client', () => {
     const bot = await Telegram.connect(18, 'NapGram')
 
     // Case: media is Message with media
-    const msg = createMockMessage(5, { media: { id: 'm', fileName: 'msg.png' } })
+    const msg = createMockMessage(5, {
+      media: { id: 'm', fileName: 'msg.png' },
+    })
     const path1 = await bot.downloadMediaToTempFile(msg, { returnType: 'path' })
     expect(path1).toContain('msg.png')
 

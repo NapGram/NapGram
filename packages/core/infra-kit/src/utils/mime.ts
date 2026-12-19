@@ -1,5 +1,7 @@
 function extname(filename: string): string {
-  const basename = filename.slice(Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\\\')) + 1)
+  const basename = filename.slice(
+    Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\\\')) + 1,
+  )
   const dot = basename.lastIndexOf('.')
   return dot > 0 ? basename.slice(dot) : ''
 }

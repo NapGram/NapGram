@@ -69,9 +69,12 @@ describe('userAPI', () => {
 
     it('handles success log when userInfo found', async () => {
       const resolver = mock().mockReturnValue({})
-      const api = new UserAPIImpl(resolver);
+      const api = new UserAPIImpl(resolver)
       // Mock internal getQQUserInfo
-      (api as any).getQQUserInfo = mock().mockResolvedValue({ id: '1', nickname: 'Test' })
+      ;(api as any).getQQUserInfo = mock().mockResolvedValue({
+        id: '1',
+        nickname: 'Test',
+      })
       await api.getInfo({ instanceId: 1, userId: 'qq:u:1' })
       // Should log debug (lines 62-63)
     })
@@ -98,7 +101,10 @@ describe('userAPI', () => {
         const resolver = mock().mockReturnValue({})
         const api = new UserAPIImpl(resolver)
 
-        const result = await api.isFriend({ instanceId: 1, userId: 'qq:u:123456' })
+        const result = await api.isFriend({
+          instanceId: 1,
+          userId: 'qq:u:123456',
+        })
 
         expect(result).toBe(false)
       })
@@ -107,7 +113,10 @@ describe('userAPI', () => {
         const resolver = mock().mockReturnValue({})
         const api = new UserAPIImpl(resolver)
 
-        const result = await api.isFriend({ instanceId: 1, userId: 'tg:u:123456' })
+        const result = await api.isFriend({
+          instanceId: 1,
+          userId: 'tg:u:123456',
+        })
 
         expect(result).toBe(false)
       })
@@ -117,7 +126,10 @@ describe('userAPI', () => {
         const api = new UserAPIImpl(resolver)
 
         // parseUserId allows any string as platform, validation only checks parts length
-        const result = await api.isFriend({ instanceId: 1, userId: 'wx:u:123456' })
+        const result = await api.isFriend({
+          instanceId: 1,
+          userId: 'wx:u:123456',
+        })
 
         expect(result).toBe(false)
       })

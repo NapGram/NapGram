@@ -1,6 +1,7 @@
-export function getAvatarUrl(room: number | bigint | { uin: number } | { gid: number }): string {
-  if (!room)
-    return ''
+export function getAvatarUrl(
+  room: number | bigint | { uin: number } | { gid: number },
+): string {
+  if (!room) return ''
   if (typeof room === 'object' && 'uin' in room) {
     room = room.uin
   }
@@ -31,7 +32,9 @@ export async function fetchFile(url: string): Promise<Uint8Array> {
   return new Uint8Array(arrayBuffer)
 }
 
-export function getAvatar(room: number | bigint | { uin: number } | { gid: number }) {
+export function getAvatar(
+  room: number | bigint | { uin: number } | { gid: number },
+) {
   return fetchFile(getAvatarUrl(room))
 }
 
@@ -39,11 +42,19 @@ export function isContainsUrl(msg: string): boolean {
   return msg.includes('https://') || msg.includes('http://')
 }
 
-export const SUPPORTED_IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp']
+export const SUPPORTED_IMAGE_EXTS = [
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+  '.bmp',
+]
 
 const QQ_ID_REG = /^[1-9]\d{4,10}$/
 const ROOM_ID_REG = /^-?[1-9]\d{4,10}$/
-const URL_REG = /https?:\/\/[-\w@%.+~#=]{1,256}\.[a-zA-Z]{2,6}\b[-\w@:%+.~#?&/=]*/
+const URL_REG =
+  /https?:\/\/[-\w@%.+~#=]{1,256}\.[a-zA-Z]{2,6}\b[-\w@:%+.~#?&/=]*/
 
 export function isValidQQ(str: string): boolean {
   return QQ_ID_REG.test(str)
@@ -59,5 +70,5 @@ export function isValidUrl(str: string): boolean {
 
 export function hasSupportedImageExt(name: string): boolean {
   const lower = name.toLowerCase()
-  return SUPPORTED_IMAGE_EXTS.some(ext => lower.endsWith(ext))
+  return SUPPORTED_IMAGE_EXTS.some((ext) => lower.endsWith(ext))
 }

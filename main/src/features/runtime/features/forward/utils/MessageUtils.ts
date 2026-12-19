@@ -13,7 +13,10 @@ export class MessageUtils {
   /**
    * 填充 QQ @提及显示名。
    */
-  static async populateAtDisplayNames(msg: UnifiedMessage, qqClient: IQQClient): Promise<void> {
+  static async populateAtDisplayNames(
+    msg: UnifiedMessage,
+    qqClient: IQQClient,
+  ): Promise<void> {
     if (msg.chat.type !== 'group') {
       return
     }
@@ -43,16 +46,21 @@ export class MessageUtils {
       }
 
       try {
-        const memberInfo = await qqClient.getGroupMemberInfo(msg.chat.id, userId)
+        const memberInfo = await qqClient.getGroupMemberInfo(
+          msg.chat.id,
+          userId,
+        )
         const card = memberInfo?.card?.trim()
         const nickname = memberInfo?.nickname?.trim()
         const resolvedName = card || nickname || userId
 
         content.data.userName = resolvedName
         nameCache.set(userId, resolvedName)
-      }
-      catch (error) {
-        logger.warn(error, `Failed to resolve @ mention name for ${userId} in group ${msg.chat.id}`)
+      } catch (error) {
+        logger.warn(
+          error,
+          `Failed to resolve @ mention name for ${userId} in group ${msg.chat.id}`,
+        )
         content.data.userName = providedName || userId
         nameCache.set(userId, content.data.userName)
       }
@@ -81,8 +89,7 @@ export class MessageUtils {
         text,
         telegramSend.buildTelegramTextSendParams(replyTo),
       )
-    }
-    catch (error) {
+    } catch (error) {
       logger.warn('Failed to send TG reply:', error)
     }
   }

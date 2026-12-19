@@ -11,7 +11,9 @@ mock.module('@napgram/message-kit', () => ({
       chat: { id: '-100400', type: 'group' },
       content: [{ type: 'text', data: { text: 'hello' } }],
     }),
-    toNapCat: mock().mockResolvedValue([{ type: 'text', data: { text: 'napcat' } }]),
+    toNapCat: mock().mockResolvedValue([
+      { type: 'text', data: { text: 'napcat' } },
+    ]),
   },
 }))
 
@@ -34,7 +36,9 @@ mock.module('../../../../capabilities/observability.js', () => ({
   performanceMonitor: performanceMocks,
 }))
 
-const mapperInstance: any = { saveTgToQqMapping: mock().mockResolvedValue(undefined) }
+const mapperInstance: any = {
+  saveTgToQqMapping: mock().mockResolvedValue(undefined),
+}
 
 mock.module('../../services/MessageMapper.js', () => ({
   ForwardMapper: mock(function MapperMock() {
@@ -46,8 +50,14 @@ function makeDeps(overrides: Record<string, any> = {}) {
   return {
     qqClient: {
       uin: '88888',
-      sendMessage: mock().mockResolvedValue({ success: true, messageId: '900' }),
-      sendGroupForwardMsg: mock().mockResolvedValue({ success: true, messageId: '901' }),
+      sendMessage: mock().mockResolvedValue({
+        success: true,
+        messageId: '900',
+      }),
+      sendGroupForwardMsg: mock().mockResolvedValue({
+        success: true,
+        messageId: '901',
+      }),
       ...overrides,
     } as any,
     mediaGroupHandler: { handleMediaGroup: mock().mockResolvedValue(false) },
@@ -140,9 +150,14 @@ describe('telegramMessageHandler', () => {
       qqChatType: 'private',
       qqRoomId: '20002',
     })
-    await handler.handleTGMessage(makeTgMsg(), makePair({ qqChatType: 'private' }))
+    await handler.handleTGMessage(
+      makeTgMsg(),
+      makePair({ qqChatType: 'private' }),
+    )
     const sent = deps.qqClient.sendMessage.mock.calls[0][1]
-    expect(sent.content.find((s: any) => s.type === 'reply').data.peer.chatType).toBe(1)
+    expect(
+      sent.content.find((s: any) => s.type === 'reply').data.peer.chatType,
+    ).toBe(1)
   })
 
   it('sends a video hint and uses the group forward API for media', async () => {
@@ -155,11 +170,18 @@ describe('telegramMessageHandler', () => {
       content: [{ type: 'video', data: { file: 'v.mp4' } }],
     } as any)
 
-    expect(deps.qqClient.sendMessage).toHaveBeenCalledWith('20002', expect.objectContaining({
-      content: [expect.objectContaining({ type: 'text' })],
-    }))
-    expect(String(deps.qqClient.sendMessage.mock.calls[0][1].content[0].data.text)).toContain('发来一个视频')
-    expect(deps.qqClient.sendGroupForwardMsg).toHaveBeenCalledWith('20002', [expect.objectContaining({ type: 'node' })])
+    expect(deps.qqClient.sendMessage).toHaveBeenCalledWith(
+      '20002',
+      expect.objectContaining({
+        content: [expect.objectContaining({ type: 'text' })],
+      }),
+    )
+    expect(
+      String(deps.qqClient.sendMessage.mock.calls[0][1].content[0].data.text),
+    ).toContain('发来一个视频')
+    expect(deps.qqClient.sendGroupForwardMsg).toHaveBeenCalledWith('20002', [
+      expect.objectContaining({ type: 'node' }),
+    ])
   })
 
   it('uses the file action text for file media', async () => {
@@ -172,7 +194,9 @@ describe('telegramMessageHandler', () => {
       content: [{ type: 'file', data: { file: 'f.pdf' } }],
     } as any)
 
-    expect(String(deps.qqClient.sendMessage.mock.calls[0][1].content[0].data.text)).toContain('发来一个文件')
+    expect(
+      String(deps.qqClient.sendMessage.mock.calls[0][1].content[0].data.text),
+    ).toContain('发来一个文件')
   })
 
   it('splits image messages into header and media sends', async () => {
@@ -188,7 +212,9 @@ describe('telegramMessageHandler', () => {
     const firstCall = deps.qqClient.sendMessage.mock.calls[0][1]
     expect(String(firstCall.content[0].data.text)).toContain('发来一张图片')
     const mediaCall = deps.qqClient.sendMessage.mock.calls.at(-1)[1]
-    expect(mediaCall.content).toEqual([{ type: 'image', data: { file: 'i.jpg' } }])
+    expect(mediaCall.content).toEqual([
+      { type: 'image', data: { file: 'i.jpg' } },
+    ])
   })
 
   it('splits audio messages with the voice action text', async () => {
@@ -201,47 +227,66 @@ describe('telegramMessageHandler', () => {
       content: [{ type: 'audio', data: { file: 'a.mp3' } }],
     } as any)
 
-    expect(String(deps.qqClient.sendMessage.mock.calls[0][1].content[0].data.text)).toContain('发来一条语音')
+    expect(
+      String(deps.qqClient.sendMessage.mock.calls[0][1].content[0].data.text),
+    ).toContain('发来一条语音')
   })
 
   it('routes private forwards through sendPrivateForwardMessage when available', async () => {
     deps.getNicknameMode.mockReturnValue('11')
-    const sendPrivateForwardMessage = mock().mockResolvedValue({ message_id: 77 })
+    const sendPrivateForwardMessage = mock().mockResolvedValue({
+      message_id: 77,
+    })
     deps.qqClient.sendPrivateForwardMessage = sendPrivateForwardMessage
-    await handler.handleTGMessage(makeTgMsg(), makePair({ qqChatType: 'private' }), {
-      id: 'u1',
-      platform: 'telegram',
-      sender: { id: '100', name: 'TgUser' },
-      chat: { id: '-100400', type: 'group' },
-      content: [{ type: 'video', data: { file: 'v.mp4' } }],
-    } as any)
+    await handler.handleTGMessage(
+      makeTgMsg(),
+      makePair({ qqChatType: 'private' }),
+      {
+        id: 'u1',
+        platform: 'telegram',
+        sender: { id: '100', name: 'TgUser' },
+        chat: { id: '-100400', type: 'group' },
+        content: [{ type: 'video', data: { file: 'v.mp4' } }],
+      } as any,
+    )
 
-    expect(sendPrivateForwardMessage).toHaveBeenCalledWith(expect.objectContaining({ user_id: '20002' }))
+    expect(sendPrivateForwardMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: '20002' }),
+    )
   })
 
   it('falls back to sendMessage for private forwards without the private API', async () => {
     deps.getNicknameMode.mockReturnValue('11')
-    await handler.handleTGMessage(makeTgMsg(), makePair({ qqChatType: 'private' }), {
-      id: 'u1',
-      platform: 'telegram',
-      sender: { id: '100', name: 'TgUser' },
-      chat: { id: '-100400', type: 'group' },
-      content: [{ type: 'video', data: { file: 'v.mp4' } }],
-    } as any)
+    await handler.handleTGMessage(
+      makeTgMsg(),
+      makePair({ qqChatType: 'private' }),
+      {
+        id: 'u1',
+        platform: 'telegram',
+        sender: { id: '100', name: 'TgUser' },
+        chat: { id: '-100400', type: 'group' },
+        content: [{ type: 'video', data: { file: 'v.mp4' } }],
+      } as any,
+    )
 
     expect(deps.qqClient.sendGroupForwardMsg).not.toHaveBeenCalled()
     expect(deps.qqClient.sendMessage).toHaveBeenCalledTimes(2) // hint + fallback message
   })
 
   it('warns on failure receipts', async () => {
-    deps.qqClient.sendMessage.mockResolvedValue({ success: false, error: 'boom' })
+    deps.qqClient.sendMessage.mockResolvedValue({
+      success: false,
+      error: 'boom',
+    })
     await handler.handleTGMessage(makeTgMsg(), makePair())
     expect(performanceMocks.recordMessage).not.toHaveBeenCalled()
   })
 
   it('skips success bookkeeping when a raw group-forward result lacks a success flag', async () => {
     deps.getNicknameMode.mockReturnValue('11')
-    deps.qqClient.sendGroupForwardMsg = mock().mockResolvedValue({ message_id: 42 })
+    deps.qqClient.sendGroupForwardMsg = mock().mockResolvedValue({
+      message_id: 42,
+    })
     await handler.handleTGMessage(makeTgMsg(), makePair(), {
       id: 'u1',
       platform: 'telegram',

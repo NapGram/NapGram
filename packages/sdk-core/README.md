@@ -11,13 +11,13 @@ bun add @napgram/sdk-core
 ## Usage
 
 ```typescript
-import { definePlugin } from '@napgram/sdk';
+import { definePlugin } from '@napgram/sdk'
 import type {
   PluginContext,
   MessageEvent,
   MessageAPI,
   // ... more types
-} from '@napgram/sdk-core';
+} from '@napgram/sdk-core'
 
 const plugin = definePlugin({
   id: 'my-plugin',
@@ -26,12 +26,12 @@ const plugin = definePlugin({
 
   install(ctx: PluginContext) {
     ctx.on('message', async (event: MessageEvent) => {
-      await event.reply('Hello!');
-    });
-  }
-});
+      await event.reply('Hello!')
+    })
+  },
+})
 
-export default plugin;
+export default plugin
 ```
 
 ## Exported Types

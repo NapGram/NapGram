@@ -1,4 +1,12 @@
-import { describe, expect, it, beforeEach, afterEach, mock, spyOn } from 'bun:test'
+import {
+  describe,
+  expect,
+  it,
+  beforeEach,
+  afterEach,
+  mock,
+  spyOn,
+} from 'bun:test'
 
 describe('deps', () => {
   describe('getInfraLogger', () => {

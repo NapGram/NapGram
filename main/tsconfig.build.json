@@ -17,10 +17,5 @@
     "src/types/**/*.d.ts",
     "tools/mkQFaceChannel.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "tests",
-    "**/*.test.ts",
-    "**/__tests__/**"
-  ]
+  "exclude": ["node_modules", "tests", "**/*.test.ts", "**/__tests__/**"]
 }

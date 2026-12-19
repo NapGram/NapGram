@@ -1,4 +1,8 @@
-const bunEnv = (globalThis as typeof globalThis & { Bun: { env: Record<string, string | undefined> } }).Bun.env
+const bunEnv = (
+  globalThis as typeof globalThis & {
+    Bun: { env: Record<string, string | undefined> }
+  }
+).Bun.env
 /**
  * Gateway 认证管理器
  * 使用 Bearer Token 认证
@@ -28,7 +32,9 @@ export class AuthManager {
       const adminToken = bunEnv.ADMIN_TOKEN
 
       if (!adminToken) {
-        logger.warn('ADMIN_TOKEN not configured, Gateway authentication disabled')
+        logger.warn(
+          'ADMIN_TOKEN not configured, Gateway authentication disabled',
+        )
         return {
           success: true,
           userId: 'guest',
@@ -52,8 +58,7 @@ export class AuthManager {
         success: false,
         error: 'Invalid token',
       }
-    }
-    catch (error: any) {
+    } catch (error: any) {
       logger.error('Authentication error', error)
       return {
         success: false,

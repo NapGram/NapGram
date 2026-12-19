@@ -1,7 +1,11 @@
 import type { MessageContent } from '@napgram/message-kit'
 import type { MediaFeature } from '../../MediaFeature.js'
 import { concatBytes } from '../../../../../shared/utils/binary.js'
-import { basename, joinPath, parsePath } from '../../../../../shared/utils/path.js'
+import {
+  basename,
+  joinPath,
+  parsePath,
+} from '../../../../../shared/utils/path.js'
 import { convertWithFfmpeg } from '@napgram/media-kit'
 import { runtimeFileIO } from '@napgram/runtime-kit'
 import { Transformer } from '@napi-rs/image'
@@ -9,7 +13,9 @@ import { fileTypeFromBuffer } from 'file-type'
 import { getLogger } from '../../../capabilities/logging.js'
 import { temp } from '../../../capabilities/temp.js'
 function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
-  return Boolean(value && typeof (value as any)[Symbol.asyncIterator] === 'function')
+  return Boolean(
+    value && typeof (value as any)[Symbol.asyncIterator] === 'function',
+  )
 }
 
 export interface NormalizedFile {
@@ -25,14 +31,19 @@ export interface NormalizedFile {
 export class FileNormalizer {
   private readonly logger = getLogger('FileNormalizer')
 
-  constructor(private readonly media?: MediaFeature, private readonly fileIO = runtimeFileIO) { }
+  constructor(
+    private readonly media?: MediaFeature,
+    private readonly fileIO = runtimeFileIO,
+  ) {}
 
   /**
    * Normalize input file from various sources to Uint8Array with metadata
    */
-  async normalizeInputFile(src: any, fallbackName: string): Promise<NormalizedFile | undefined> {
-    if (!src)
-      return undefined
+  async normalizeInputFile(
+    src: any,
+    fallbackName: string,
+  ): Promise<NormalizedFile | undefined> {
+    if (!src) return undefined
 
     let data: Uint8Array | undefined
     let fileName = basename(fallbackName || 'file') || 'file'
@@ -42,36 +53,33 @@ export class FileNormalizer {
       fileName = basename((src as any).fileName || fileName)
       if ((src as any).data instanceof Uint8Array) {
         data = (src as any).data
+      } else if (isAsyncIterable((src as any).data)) {
+        data = await this.streamToBuffer(
+          (src as any).data as AsyncIterable<unknown>,
+        )
       }
-      else if (isAsyncIterable((src as any).data)) {
-        data = await this.streamToBuffer((src as any).data as AsyncIterable<unknown>)
-      }
-    }
-    else if (src instanceof Uint8Array) {
+    } else if (src instanceof Uint8Array) {
       data = src
-    }
-    else if (typeof src === 'string') {
+    } else if (typeof src === 'string') {
       if (src.startsWith('/')) {
-        ({ data, fileName } = await this.tryReadLocalWithFallback(src, fileName) || { data, fileName })
-        if (!data)
-          return undefined
-      }
-      else if (/^https?:\/\//.test(src) && this.media) {
+        ;({ data, fileName } = (await this.tryReadLocalWithFallback(
+          src,
+          fileName,
+        )) || { data, fileName })
+        if (!data) return undefined
+      } else if (/^https?:\/\//.test(src) && this.media) {
         try {
           data = await this.media.downloadMedia(src)
-        }
-        catch (err) {
+        } catch (err) {
           this.logger.warn(err, 'Failed to download media from url:')
           return undefined
         }
       }
-    }
-    else if (isAsyncIterable(src)) {
+    } else if (isAsyncIterable(src)) {
       data = await this.streamToBuffer(src)
     }
 
-    if (!data)
-      return undefined
+    if (!data) return undefined
 
     try {
       const type = await fileTypeFromBuffer(data)
@@ -80,8 +88,7 @@ export class FileNormalizer {
         fileName = `${base}.${type.ext}`
       }
       fileMime = type?.mime
-    }
-    catch (err) {
+    } catch (err) {
       this.logger.debug(err, 'File type detection failed:')
     }
 
@@ -92,34 +99,45 @@ export class FileNormalizer {
    * Handle local files and mtcute Media objects
    * Converts to Uint8Array if needed
    */
-  async handleLocalOrMtcuteMedia(fileSrc: any, defaultExt: string, tgBotDownloader?: (media: any) => Promise<Uint8Array>) {
+  async handleLocalOrMtcuteMedia(
+    fileSrc: any,
+    defaultExt: string,
+    tgBotDownloader?: (media: any) => Promise<Uint8Array>,
+  ) {
     if (typeof fileSrc === 'string' && fileSrc.startsWith('/')) {
       try {
         fileSrc = new Uint8Array(await this.fileIO.readBytes(fileSrc))
-      }
-      catch (e) {
+      } catch (e) {
         this.logger.warn(e, 'Failed to read local image file, keeping as path:')
       }
     }
 
-    if (fileSrc && typeof fileSrc === 'object' && 'type' in fileSrc && !(fileSrc instanceof Uint8Array) && !isAsyncIterable(fileSrc)) {
+    if (
+      fileSrc &&
+      typeof fileSrc === 'object' &&
+      'type' in fileSrc &&
+      !(fileSrc instanceof Uint8Array) &&
+      !isAsyncIterable(fileSrc)
+    ) {
       if (!tgBotDownloader) {
-        this.logger.warn('Cannot download mtcute Media object: downloader not provided')
+        this.logger.warn(
+          'Cannot download mtcute Media object: downloader not provided',
+        )
         return undefined
       }
       try {
-        this.logger.debug(`Detected mtcute Media object (type=${fileSrc.type}), downloading...`)
+        this.logger.debug(
+          `Detected mtcute Media object (type=${fileSrc.type}), downloading...`,
+        )
         const buffer = await tgBotDownloader(fileSrc)
         if (buffer && buffer.length > 0) {
           fileSrc = buffer as Uint8Array
           this.logger.debug(`Downloaded media buffer size: ${buffer.length}`)
-        }
-        else {
+        } else {
           this.logger.warn('Downloaded buffer is empty')
           fileSrc = undefined
         }
-      }
-      catch (e) {
+      } catch (e) {
         this.logger.warn(e, 'Failed to download mtcute Media object:')
         fileSrc = undefined
       }
@@ -127,8 +145,7 @@ export class FileNormalizer {
 
     if (isAsyncIterable(fileSrc)) {
       fileSrc = { fileName: `media.${defaultExt}`, data: fileSrc }
-    }
-    else if (fileSrc instanceof Uint8Array) {
+    } else if (fileSrc instanceof Uint8Array) {
       let ext = defaultExt
       if (defaultExt === 'jpg') {
         const type = await fileTypeFromBuffer(fileSrc)
@@ -144,7 +161,10 @@ export class FileNormalizer {
   /**
    * Resolve media input from MessageContent using MediaFeature
    */
-  async resolveMediaInput(content: MessageContent, tgBotDownloader?: (media: any) => Promise<Uint8Array>): Promise<any> {
+  async resolveMediaInput(
+    content: MessageContent,
+    tgBotDownloader?: (media: any) => Promise<Uint8Array>,
+  ): Promise<any> {
     if (!this.media)
       return (content as any).data?.file || (content as any).data?.url
 
@@ -152,29 +172,41 @@ export class FileNormalizer {
 
     if (content.type === 'image') {
       fileSrc = await this.media.processImage(content as any)
-      fileSrc = await this.handleLocalOrMtcuteMedia(fileSrc, 'jpg', tgBotDownloader)
-    }
-    else if (content.type === 'video') {
+      fileSrc = await this.handleLocalOrMtcuteMedia(
+        fileSrc,
+        'jpg',
+        tgBotDownloader,
+      )
+    } else if (content.type === 'video') {
       fileSrc = await this.media.processVideo(content as any)
-      fileSrc = await this.handleLocalOrMtcuteMedia(fileSrc, 'mp4', tgBotDownloader)
-    }
-    else if (content.type === 'audio') {
+      fileSrc = await this.handleLocalOrMtcuteMedia(
+        fileSrc,
+        'mp4',
+        tgBotDownloader,
+      )
+    } else if (content.type === 'audio') {
       fileSrc = await this.media.processAudio(content as any)
-      fileSrc = await this.handleLocalOrMtcuteMedia(fileSrc, 'amr', tgBotDownloader)
-    }
-    else if (content.type === 'file') {
+      fileSrc = await this.handleLocalOrMtcuteMedia(
+        fileSrc,
+        'amr',
+        tgBotDownloader,
+      )
+    } else if (content.type === 'file') {
       const file = content as any
       const fileId = file.data.fileId || file.data.file_id
       const fileName = file.data.filename || 'file'
       const originalLocal = file.data.file
 
       // 优先本地可读路径（已挂载 temp 卷时可命中）
-      if (file.data.file && typeof file.data.file === 'string' && file.data.file.startsWith('/')) {
+      if (
+        file.data.file &&
+        typeof file.data.file === 'string' &&
+        file.data.file.startsWith('/')
+      ) {
         try {
           await this.fileIO.access(file.data.file)
           fileSrc = file.data.file
-        }
-        catch {
+        } catch {
           // ignore, fallback to url/file_id below
         }
       }
@@ -184,12 +216,13 @@ export class FileNormalizer {
         if (/^https?:\/\//.test(file.data.url)) {
           try {
             fileSrc = await this.media.downloadMedia(file.data.url)
+          } catch (err) {
+            this.logger.warn(
+              err,
+              `Failed to download file via url=${file.data.url}, try next fallback`,
+            )
           }
-          catch (err) {
-            this.logger.warn(err, `Failed to download file via url=${file.data.url}, try next fallback`)
-          }
-        }
-        else {
+        } else {
           fileSrc = file.data.url // 可能是本地路径
         }
       }
@@ -199,8 +232,7 @@ export class FileNormalizer {
         const fetched = await this.media.fetchFileById(fileId)
         if (fetched) {
           fileSrc = fetched.buffer || fetched.path || fetched.url
-        }
-        else {
+        } else {
           this.logger.warn(`fetchFileById returned empty for fileId=${fileId}`)
         }
       }
@@ -211,18 +243,25 @@ export class FileNormalizer {
       }
 
       // 本地路径不可读时，再尝试 NapCat get_file/file_id 兜底
-      if (typeof fileSrc === 'string' && fileSrc.startsWith('/') && fileId && this.media?.fetchFileById) {
+      if (
+        typeof fileSrc === 'string' &&
+        fileSrc.startsWith('/') &&
+        fileId &&
+        this.media?.fetchFileById
+      ) {
         try {
           await this.fileIO.access(fileSrc)
-        }
-        catch {
-          this.logger.warn(`Local file missing, try fetchFileById. path=${fileSrc}, fileId=${fileId}`)
+        } catch {
+          this.logger.warn(
+            `Local file missing, try fetchFileById. path=${fileSrc}, fileId=${fileId}`,
+          )
           const fetched = await this.media.fetchFileById(fileId)
           if (fetched) {
             fileSrc = fetched.buffer || fetched.path || fetched.url || fileSrc
-          }
-          else {
-            this.logger.warn(`fetchFileById returned empty for fileId=${fileId}`)
+          } else {
+            this.logger.warn(
+              `fetchFileById returned empty for fileId=${fileId}`,
+            )
           }
         }
       }
@@ -236,8 +275,7 @@ export class FileNormalizer {
       if (isAsyncIterable(fileSrc)) {
         fileSrc = { fileName, data: fileSrc }
       }
-    }
-    else {
+    } else {
       fileSrc = (content as any).data?.file || (content as any).data?.url
     }
 
@@ -248,14 +286,21 @@ export class FileNormalizer {
    * Check if media is GIF format
    */
   isGifMedia(file: NormalizedFile): boolean {
-    return file.fileMime === 'image/gif' || file.fileName.toLowerCase().endsWith('.gif')
+    return (
+      file.fileMime === 'image/gif' ||
+      file.fileName.toLowerCase().endsWith('.gif')
+    )
   }
 
   /**
    * Ensure Telegram photo compatibility (webp -> png)
    */
-  async ensureTelegramPhotoCompatible(file: NormalizedFile): Promise<NormalizedFile> {
-    const isWebp = file.fileMime === 'image/webp' || file.fileName.toLowerCase().endsWith('.webp')
+  async ensureTelegramPhotoCompatible(
+    file: NormalizedFile,
+  ): Promise<NormalizedFile> {
+    const isWebp =
+      file.fileMime === 'image/webp' ||
+      file.fileName.toLowerCase().endsWith('.webp')
     if (!isWebp) {
       return file
     }
@@ -269,8 +314,7 @@ export class FileNormalizer {
         data: buffer,
         fileMime: 'image/png',
       }
-    }
-    catch (err) {
+    } catch (err) {
       this.logger.debug(err, 'Native WebP conversion failed, try ffmpeg:')
     }
 
@@ -288,11 +332,9 @@ export class FileNormalizer {
           fileMime: 'image/png',
         }
       }
-    }
-    catch (err) {
+    } catch (err) {
       this.logger.warn(err, 'ffmpeg webp convert failed, keep original:')
-    }
-    finally {
+    } finally {
       await input.cleanup()
       await output.cleanup()
     }
@@ -306,7 +348,13 @@ export class FileNormalizer {
   async streamToBuffer(stream: AsyncIterable<unknown>): Promise<Uint8Array> {
     const chunks: Uint8Array[] = []
     for await (const chunk of stream) {
-      chunks.push(chunk instanceof Uint8Array ? chunk : typeof chunk === 'string' ? new TextEncoder().encode(chunk) : new Uint8Array(chunk as ArrayBuffer))
+      chunks.push(
+        chunk instanceof Uint8Array
+          ? chunk
+          : typeof chunk === 'string'
+            ? new TextEncoder().encode(chunk)
+            : new Uint8Array(chunk as ArrayBuffer),
+      )
     }
     return concatBytes(...chunks)
   }
@@ -314,12 +362,17 @@ export class FileNormalizer {
   /**
    * 尝试读取本地文件，如果不存在则根据常见 NapCat 临时文件命名（去除 .数字 / (数字) 后缀）和同目录模糊匹配读取
    */
-  private async tryReadLocalWithFallback(src: string, fallbackName: string): Promise<{ data: Uint8Array, fileName: string } | undefined> {
+  private async tryReadLocalWithFallback(
+    src: string,
+    fallbackName: string,
+  ): Promise<{ data: Uint8Array; fileName: string } | undefined> {
     const candidates: string[] = []
     candidates.push(src)
 
     const parsed = parsePath(src)
-    const baseNoCount = parsed.name.replace(/\s*\(\d+\)$/, '').replace(/\.\d+$/, '')
+    const baseNoCount = parsed.name
+      .replace(/\s*\(\d+\)$/, '')
+      .replace(/\.\d+$/, '')
     if (baseNoCount !== parsed.name) {
       candidates.push(joinPath(parsed.dir, `${baseNoCount}${parsed.ext}`))
       candidates.push(joinPath(parsed.dir, baseNoCount))
@@ -333,13 +386,11 @@ export class FileNormalizer {
 
     // 尝试候选列表
     for (const p of candidates) {
-      if (!p)
-        continue
+      if (!p) continue
       try {
         const buf = new Uint8Array(await this.fileIO.readBytes(p))
         return { data: buf, fileName: basename(p) || fallbackName }
-      }
-      catch {
+      } catch {
         // continue
       }
     }
@@ -353,8 +404,7 @@ export class FileNormalizer {
         const buf = new Uint8Array(await this.fileIO.readBytes(full))
         return { data: buf, fileName: basename(full) || fallbackName }
       }
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.warn(e, `Local media not accessible: ${src}`)
     }
 

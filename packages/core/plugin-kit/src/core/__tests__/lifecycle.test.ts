@@ -23,8 +23,20 @@ function createMockPluginContext() {
     pluginId: 'test-plugin',
     config: {},
     apis: {},
-    storage: { get: mock(), set: mock(), delete: mock(), clear: mock(), keys: mock() },
-    eventBus: { on: mock(), off: mock(), publish: mock(), publishSync: mock(), clear: mock() },
+    storage: {
+      get: mock(),
+      set: mock(),
+      delete: mock(),
+      clear: mock(),
+      keys: mock(),
+    },
+    eventBus: {
+      on: mock(),
+      off: mock(),
+      publish: mock(),
+      publishSync: mock(),
+      clear: mock(),
+    },
     cleanup: mock(),
     message: {} as any,
     instance: {} as any,
@@ -178,7 +190,9 @@ describe('pluginLifecycleManager', () => {
       state: PluginState.Installed,
     }
 
-    const result = await lifecycleManager.reload(pluginInstance, { newConfig: true })
+    const result = await lifecycleManager.reload(pluginInstance, {
+      newConfig: true,
+    })
 
     expect(result.success).toBe(true)
     expect(pluginInstance.config).toEqual({ newConfig: true })
@@ -195,10 +209,12 @@ describe('pluginLifecycleManager', () => {
       state: PluginState.Installed,
     }
 
-    const uninstallSpy = spyOn(lifecycleManager, 'uninstall').mockResolvedValue({
-      success: true,
-      duration: 1,
-    })
+    const uninstallSpy = spyOn(lifecycleManager, 'uninstall').mockResolvedValue(
+      {
+        success: true,
+        duration: 1,
+      },
+    )
     const installSpy = spyOn(lifecycleManager, 'install').mockResolvedValue({
       success: true,
       duration: 1,
@@ -367,7 +383,10 @@ describe('pluginLifecycleManager', () => {
     const pluginContext = createMockPluginContext()
     const pluginInstance: PluginInstance = {
       id: 'test-plugin',
-      plugin: { ...mockPlugin, reload: mock().mockResolvedValue(undefined) } as any,
+      plugin: {
+        ...mockPlugin,
+        reload: mock().mockResolvedValue(undefined),
+      } as any,
       context: pluginContext as any as any,
       config: { old: true },
       state: PluginState.Installed,
@@ -391,8 +410,14 @@ describe('pluginLifecycleManager', () => {
     }
 
     // Ensure uninstall/install succeed
-    spyOn(lifecycleManager, 'uninstall').mockResolvedValue({ success: true, duration: 1 })
-    spyOn(lifecycleManager, 'install').mockResolvedValue({ success: true, duration: 1 })
+    spyOn(lifecycleManager, 'uninstall').mockResolvedValue({
+      success: true,
+      duration: 1,
+    })
+    spyOn(lifecycleManager, 'install').mockResolvedValue({
+      success: true,
+      duration: 1,
+    })
 
     const newConfig = { new: true }
     await lifecycleManager.reload(pluginInstance, newConfig)
@@ -428,7 +453,11 @@ describe('pluginLifecycleManager', () => {
     expect(lifecycleManager.isHealthy(healthyInstance)).toBe(true)
     expect(lifecycleManager.isHealthy(errorInstance)).toBe(false)
 
-    const stats = lifecycleManager.getStats([healthyInstance, errorInstance, uninstalledInstance])
+    const stats = lifecycleManager.getStats([
+      healthyInstance,
+      errorInstance,
+      uninstalledInstance,
+    ])
     expect(stats).toEqual({
       total: 3,
       installed: 1,
@@ -485,8 +514,14 @@ describe('pluginLifecycleManager', () => {
       state: PluginState.Installed,
     }
 
-    spyOn(lifecycleManager, 'uninstall').mockResolvedValue({ success: true, duration: 1 })
-    spyOn(lifecycleManager, 'install').mockResolvedValue({ success: true, duration: 1 })
+    spyOn(lifecycleManager, 'uninstall').mockResolvedValue({
+      success: true,
+      duration: 1,
+    })
+    spyOn(lifecycleManager, 'install').mockResolvedValue({
+      success: true,
+      duration: 1,
+    })
 
     // Call reload without newConfig
     await lifecycleManager.reload(pluginInstance)
@@ -509,13 +544,19 @@ describe('pluginLifecycleManager', () => {
     } as PluginInstance
 
     // Mock install to return success: false but no error (should trigger implicit else)
-    spyOn(lifecycleManager, 'install').mockResolvedValue({ success: false, duration: 0 } as any)
+    spyOn(lifecycleManager, 'install').mockResolvedValue({
+      success: false,
+      duration: 0,
+    } as any)
     const installRes = await lifecycleManager.installAll([pluginInstance])
     expect(installRes.succeeded).toHaveLength(0)
     expect(installRes.failed).toHaveLength(0)
 
     // Mock uninstall to return success: false but no error
-    spyOn(lifecycleManager, 'uninstall').mockResolvedValue({ success: false, duration: 0 } as any)
+    spyOn(lifecycleManager, 'uninstall').mockResolvedValue({
+      success: false,
+      duration: 0,
+    } as any)
     const uninstallRes = await lifecycleManager.uninstallAll([pluginInstance])
     expect(uninstallRes.succeeded).toHaveLength(0)
     expect(uninstallRes.failed).toHaveLength(0)

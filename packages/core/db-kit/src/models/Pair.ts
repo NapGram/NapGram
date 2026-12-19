@@ -17,12 +17,13 @@ export interface ForwardPairQqClient {
 
 const log = getLogger('ForwardPair')
 
-function bytesEqual(left: ArrayLike<number>, right: ArrayLike<number>): boolean {
-  if (left.length !== right.length)
-    return false
+function bytesEqual(
+  left: ArrayLike<number>,
+  right: ArrayLike<number>,
+): boolean {
+  if (left.length !== right.length) return false
   for (let i = 0; i < left.length; i++) {
-    if (left[i] !== right[i])
-      return false
+    if (left[i] !== right[i]) return false
   }
   return true
 }
@@ -56,7 +57,9 @@ export class Pair {
     return this.dbIdMap.get(dbId)
   }
 
-  public readonly instanceMapForTg = {} as { [tgUserId: string]: ForwardPairQqRoom }
+  public readonly instanceMapForTg = {} as {
+    [tgUserId: string]: ForwardPairQqRoom
+  }
 
   constructor(
     public readonly qq: ForwardPairQqRoom,
@@ -74,22 +77,27 @@ export class Pair {
   }
 
   public async updateInfo() {
-    const rows = await db.select().from(schema.avatarCache)
+    const rows = await db
+      .select()
+      .from(schema.avatarCache)
       .where(eq(schema.avatarCache.forwardPairId, this.dbId))
       .limit(1)
     const avatarCache = rows[0]
     const lastHash = avatarCache ? avatarCache.hash : null
     const avatar = await getAvatar(this.qqRoomId)
-    const newHash = new Uint8Array(hashWithRuntime('md5', avatar, 'buffer') as Uint8Array)
+    const newHash = new Uint8Array(
+      hashWithRuntime('md5', avatar, 'buffer') as Uint8Array,
+    )
 
     if (!(this.flags & flags.NAME_LOCKED) && this.qqRoomId < 0) {
       try {
-        const groupInfo = await this.qqClient.getGroupInfo(String(-this.qqRoomId))
+        const groupInfo = await this.qqClient.getGroupInfo(
+          String(-this.qqRoomId),
+        )
         if (groupInfo && groupInfo.name) {
           await this._tg.editTitle(groupInfo.name)
         }
-      }
-      catch (e: any) {
+      } catch (e: any) {
         log.error(`修改群名失败: ${e.message}`)
       }
     }
@@ -98,12 +106,13 @@ export class Pair {
       log.debug(`更新群头像: ${this.qqRoomId}`)
       await this._tg.setProfilePhoto(avatar)
       if (avatarCache) {
-        await db.update(schema.avatarCache)
+        await db
+          .update(schema.avatarCache)
           .set({ hash: newHash as never })
           .where(eq(schema.avatarCache.forwardPairId, this.dbId))
-      }
-      else {
-        await db.insert(schema.avatarCache)
+      } else {
+        await db
+          .insert(schema.avatarCache)
           .values({ forwardPairId: this.dbId, hash: newHash } as never)
       }
     }

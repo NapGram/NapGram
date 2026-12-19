@@ -15,7 +15,10 @@ export default class TelegramChat {
     this.id = chat.id
   }
 
-  public async sendMessage(text: InputText, params?: Parameters<TelegramClient['sendText']>[2]) {
+  public async sendMessage(
+    text: InputText,
+    params?: Parameters<TelegramClient['sendText']>[2],
+  ) {
     return await this.client.sendText(this.id as any, text, params)
   }
 
@@ -33,7 +36,11 @@ export default class TelegramChat {
   /**
    * 设置管理员
    */
-  public async setAdmin(user: InputPeerLike, rights?: ChatAdminRights, rank?: string) {
+  public async setAdmin(
+    user: InputPeerLike,
+    rights?: ChatAdminRights,
+    rank?: string,
+  ) {
     const adminRights: ChatAdminRights = rights || {
       changeInfo: true,
       postMessages: true,
@@ -83,7 +90,7 @@ export default class TelegramChat {
   public async deleteMessages(messageIds: (number | bigint)[]) {
     return await this.client.deleteMessagesById(
       this.id as any,
-      messageIds.map(id => Number(id)),
+      messageIds.map((id) => Number(id)),
     )
   }
 
@@ -91,7 +98,9 @@ export default class TelegramChat {
    * 邀请成员
    */
   public async inviteMember(users: InputPeerLike[]) {
-    return await this.client.addChatMembers(this.id as any, users, { forwardCount: 0 })
+    return await this.client.addChatMembers(this.id as any, users, {
+      forwardCount: 0,
+    })
   }
 
   /**

@@ -41,14 +41,19 @@ describe('pluginContextImpl', () => {
   it('event subscription', () => {
     const handler = mock()
     context.on('message', handler)
-    expect(eventBus.subscribe).toHaveBeenCalledWith('message', handler, undefined, 'test-plugin')
+    expect(eventBus.subscribe).toHaveBeenCalledWith(
+      'message',
+      handler,
+      undefined,
+      'test-plugin',
+    )
   })
 
   it('command registration', () => {
     context.command({
       name: 'test',
       aliases: ['t'],
-      handler: async () => { },
+      handler: async () => {},
     })
     const commands = (context as any).getCommands()
     expect(commands.has('test')).toBe(true)
@@ -58,7 +63,7 @@ describe('pluginContextImpl', () => {
   it('command registration without aliases', () => {
     context.command({
       name: 'noalias',
-      handler: async () => { },
+      handler: async () => {},
     })
     const commands = (context as any).getCommands()
     expect(commands.has('noalias')).toBe(true)
@@ -95,22 +100,36 @@ describe('pluginContextImpl', () => {
     })
 
     await context.triggerReload()
-    expect(mockLogger.error).toHaveBeenCalledWith('Error in reload callback:', expect.any(Error))
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'Error in reload callback:',
+      expect.any(Error),
+    )
 
     await context.triggerUnload()
-    expect(mockLogger.error).toHaveBeenCalledWith('Error in unload callback:', expect.any(Error))
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'Error in unload callback:',
+      expect.any(Error),
+    )
   })
 
   it('cleanup', () => {
     context.cleanup()
-    expect(eventBus.removePluginSubscriptions).toHaveBeenCalledWith('test-plugin')
+    expect(eventBus.removePluginSubscriptions).toHaveBeenCalledWith(
+      'test-plugin',
+    )
   })
 
   it('should inject all provided APIs', () => {
     const messageAPI = { send: mock(), recall: mock(), get: mock() } as any
     const instanceAPI = { list: mock(), get: mock(), getStatus: mock() } as any
     const userAPI = { getInfo: mock(), isFriend: mock() } as any
-    const groupAPI = { getInfo: mock(), getMembers: mock(), setAdmin: mock(), muteUser: mock(), kickUser: mock() } as any
+    const groupAPI = {
+      getInfo: mock(),
+      getMembers: mock(),
+      setAdmin: mock(),
+      muteUser: mock(),
+      kickUser: mock(),
+    } as any
     const webAPI = { registerRoutes: mock() } as any
     const nativeAPI = { getInstance: mock(), getInstances: mock() } as any
 
@@ -141,21 +160,38 @@ describe('pluginContextImpl', () => {
       message: { send: mock(), recall: mock(), get: mock() },
       instance: { list: mock(), get: mock(), getStatus: mock() },
       user: { getInfo: mock(), isFriend: mock() },
-      group: { getInfo: mock(), getMembers: mock(), setAdmin: mock(), muteUser: mock(), kickUser: mock() },
+      group: {
+        getInfo: mock(),
+        getMembers: mock(),
+        setAdmin: mock(),
+        muteUser: mock(),
+        kickUser: mock(),
+      },
       native: { getInstance: mock(), getInstances: mock() },
     })
 
     const mockRegister = mock()
     ctx.web.registerRoutes(mockRegister)
 
-    expect(webAPI.registerRoutes).toHaveBeenCalledWith(mockRegister, 'test-web-plugin')
+    expect(webAPI.registerRoutes).toHaveBeenCalledWith(
+      mockRegister,
+      'test-web-plugin',
+    )
   })
 
   it('mock apis work when not provided', async () => {
     // MessageAPI
-    expect(await context.message.send({ instanceId: 1, channelId: 'qq:1', content: 'h' })).toBeDefined()
+    expect(
+      await context.message.send({
+        instanceId: 1,
+        channelId: 'qq:1',
+        content: 'h',
+      }),
+    ).toBeDefined()
     await context.message.recall({ instanceId: 1, messageId: 'm1' })
-    expect(await context.message.get({ instanceId: 1, messageId: 'm1' })).toBeNull()
+    expect(
+      await context.message.get({ instanceId: 1, messageId: 'm1' }),
+    ).toBeNull()
 
     // InstanceAPI
     expect(await context.instance.list()).toEqual([])
@@ -163,14 +199,32 @@ describe('pluginContextImpl', () => {
     expect(await context.instance.getStatus(0)).toBe('stopped')
 
     // UserAPI
-    expect(await context.user.getInfo({ instanceId: 1, userId: 'u1' })).toBeNull()
-    expect(await context.user.isFriend({ instanceId: 1, userId: 'u1' })).toBe(false)
+    expect(
+      await context.user.getInfo({ instanceId: 1, userId: 'u1' }),
+    ).toBeNull()
+    expect(await context.user.isFriend({ instanceId: 1, userId: 'u1' })).toBe(
+      false,
+    )
 
     // GroupAPI
-    expect(await context.group.getInfo({ instanceId: 1, groupId: 'g1' })).toBeNull()
-    expect(await context.group.getMembers({ instanceId: 1, groupId: 'g1' })).toEqual([])
-    await context.group.setAdmin({ instanceId: 1, groupId: 'g1', userId: 'u1', enable: true })
-    await context.group.muteUser({ instanceId: 1, groupId: 'g1', userId: 'u1', duration: 60 })
+    expect(
+      await context.group.getInfo({ instanceId: 1, groupId: 'g1' }),
+    ).toBeNull()
+    expect(
+      await context.group.getMembers({ instanceId: 1, groupId: 'g1' }),
+    ).toEqual([])
+    await context.group.setAdmin({
+      instanceId: 1,
+      groupId: 'g1',
+      userId: 'u1',
+      enable: true,
+    })
+    await context.group.muteUser({
+      instanceId: 1,
+      groupId: 'g1',
+      userId: 'u1',
+      duration: 60,
+    })
     await context.group.kickUser({ instanceId: 1, groupId: 'g1', userId: 'u1' })
 
     // Native API
@@ -179,6 +233,8 @@ describe('pluginContextImpl', () => {
 
     // WebAPI
     context.web.registerRoutes(mock())
-    expect(mockLogger.warn).toHaveBeenCalledWith('WebAPI not yet integrated (Phase 3)')
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      'WebAPI not yet integrated (Phase 3)',
+    )
   })
 })

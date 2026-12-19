@@ -1,20 +1,20 @@
-import { definePlugin } from '@napgram/sdk';
-import type { PluginContext } from '@napgram/sdk';
-import { pairsRoutes } from '@napgram/web-interfaces';
+import { definePlugin } from '@napgram/sdk'
+import type { PluginContext } from '@napgram/sdk'
+import { pairsRoutes } from '@napgram/web-interfaces'
 
 const plugin = definePlugin({
-    id: 'admin-pairs',
-    name: 'Admin Pairs API',
-    version: '1.0.0',
-    author: 'NapGram Team',
-    description: 'Expose admin pair routes',
+  id: 'admin-pairs',
+  name: 'Admin Pairs API',
+  version: '1.0.0',
+  author: 'NapGram Team',
+  description: 'Expose admin pair routes',
 
-    install: async (ctx: PluginContext) => {
-        ctx.logger.info('Admin pairs API plugin installed');
-        ctx.web.registerRoutes((app: any) => {
-            app.register(pairsRoutes);
-        });
-    },
-});
+  install: async (ctx: PluginContext) => {
+    ctx.logger.info('Admin pairs API plugin installed')
+    ctx.web.registerRoutes((app: any) => {
+      app.register(pairsRoutes)
+    })
+  },
+})
 
-export default plugin;
+export default plugin

@@ -23,12 +23,10 @@ export function bridgeQQEvents(
   log: AppLogger,
   instance?: WorkModeAware,
 ): void {
-  (qqClient as any).on('request.friend', async (e: any) => {
-    if (instance && !instance.hasConfiguredWorkMode())
-      return
+  ;(qqClient as any).on('request.friend', async (e: any) => {
+    if (instance && !instance.hasConfiguredWorkMode()) return
     const requestId = String(e?.flag ?? '')
-    if (!requestId)
-      return
+    if (!requestId) return
     const userId = String(e?.userId ?? '')
     const userName = String(e?.userName || userId || 'Unknown')
     eventPublisher.publishFriendRequest({
@@ -41,29 +39,32 @@ export function bridgeQQEvents(
       timestamp: typeof e?.timestamp === 'number' ? e.timestamp : Date.now(),
       approve: async () => {
         if (typeof (qqClient as any).handleFriendRequest !== 'function') {
-          throw new TypeError('QQ client does not support handleFriendRequest()')
+          throw new TypeError(
+            'QQ client does not support handleFriendRequest()',
+          )
         }
         await (qqClient as any).handleFriendRequest(requestId, true)
       },
       reject: async (reason?: string) => {
         if (typeof (qqClient as any).handleFriendRequest !== 'function') {
-          throw new TypeError('QQ client does not support handleFriendRequest()')
+          throw new TypeError(
+            'QQ client does not support handleFriendRequest()',
+          )
         }
         await (qqClient as any).handleFriendRequest(requestId, false, reason)
       },
     })
-  });
+  })
 
-  (qqClient as any).on('request.group', async (e: any) => {
-    if (instance && !instance.hasConfiguredWorkMode())
-      return
+  ;(qqClient as any).on('request.group', async (e: any) => {
+    if (instance && !instance.hasConfiguredWorkMode()) return
     const requestId = String(e?.flag ?? '')
-    if (!requestId)
-      return
+    if (!requestId) return
     const groupId = String(e?.groupId ?? '')
     const userId = String(e?.userId ?? '')
     const userName = String(e?.userName || userId || 'Unknown')
-    const subType = (e?.subType === 'invite' ? 'invite' : 'add') as 'add' | 'invite'
+    const subType = (e?.subType === 'invite' ? 'invite' : 'add') as
+      'add' | 'invite'
     eventPublisher.publishGroupRequest({
       instanceId,
       platform: 'qq',
@@ -84,14 +85,18 @@ export function bridgeQQEvents(
         if (typeof (qqClient as any).handleGroupRequest !== 'function') {
           throw new TypeError('QQ client does not support handleGroupRequest()')
         }
-        await (qqClient as any).handleGroupRequest(requestId, subType, false, reason)
+        await (qqClient as any).handleGroupRequest(
+          requestId,
+          subType,
+          false,
+          reason,
+        )
       },
     })
   })
 
   qqClient.on('group.increase', (groupId: string, member: any) => {
-    if (instance && !instance.hasConfiguredWorkMode())
-      return
+    if (instance && !instance.hasConfiguredWorkMode()) return
     eventPublisher.publishNotice({
       instanceId,
       platform: 'qq',
@@ -104,8 +109,7 @@ export function bridgeQQEvents(
   })
 
   qqClient.on('group.decrease', (groupId: string, uin: string) => {
-    if (instance && !instance.hasConfiguredWorkMode())
-      return
+    if (instance && !instance.hasConfiguredWorkMode()) return
     eventPublisher.publishNotice({
       instanceId,
       platform: 'qq',
@@ -118,8 +122,7 @@ export function bridgeQQEvents(
   })
 
   qqClient.on('friend.increase', (friend: any) => {
-    if (instance && !instance.hasConfiguredWorkMode())
-      return
+    if (instance && !instance.hasConfiguredWorkMode()) return
     eventPublisher.publishNotice({
       instanceId,
       platform: 'qq',
@@ -131,11 +134,13 @@ export function bridgeQQEvents(
   })
 
   qqClient.on('recall', (evt: any) => {
-    if (instance && !instance.hasConfiguredWorkMode())
-      return
+    if (instance && !instance.hasConfiguredWorkMode()) return
     const chatId = String(evt?.chatId ?? '')
     const operatorId = String(evt?.operatorId ?? '')
-    const noticeType = chatId && operatorId && chatId === operatorId ? 'friend-recall' : 'group-recall'
+    const noticeType =
+      chatId && operatorId && chatId === operatorId
+        ? 'friend-recall'
+        : 'group-recall'
     eventPublisher.publishNotice({
       instanceId,
       platform: 'qq',
@@ -143,25 +148,28 @@ export function bridgeQQEvents(
       groupId: noticeType === 'group-recall' ? chatId : undefined,
       userId: noticeType === 'friend-recall' ? chatId : undefined,
       operatorId: operatorId || undefined,
-      timestamp: typeof evt?.timestamp === 'number' ? evt.timestamp : Date.now(),
+      timestamp:
+        typeof evt?.timestamp === 'number' ? evt.timestamp : Date.now(),
       raw: evt,
     })
   })
 
-  qqClient.on('poke', (chatId: string, operatorId: string, targetId: string) => {
-    if (instance && !instance.hasConfiguredWorkMode())
-      return
-    eventPublisher.publishNotice({
-      instanceId,
-      platform: 'qq',
-      noticeType: 'other',
-      groupId: String(chatId),
-      userId: String(targetId),
-      operatorId: String(operatorId),
-      timestamp: Date.now(),
-      raw: { type: 'poke', chatId, operatorId, targetId },
-    })
-  })
+  qqClient.on(
+    'poke',
+    (chatId: string, operatorId: string, targetId: string) => {
+      if (instance && !instance.hasConfiguredWorkMode()) return
+      eventPublisher.publishNotice({
+        instanceId,
+        platform: 'qq',
+        noticeType: 'other',
+        groupId: String(chatId),
+        userId: String(targetId),
+        operatorId: String(operatorId),
+        timestamp: Date.now(),
+        raw: { type: 'poke', chatId, operatorId, targetId },
+      })
+    },
+  )
 
   log.debug('QQ event bridge initialized')
 }

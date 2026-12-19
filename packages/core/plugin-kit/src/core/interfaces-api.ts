@@ -19,7 +19,24 @@ export interface PluginContext {
   readonly config: any
   readonly storage: PluginStorage
   readonly database: unknown
-  on: ((event: 'message', handler: MessageEventHandler) => EventSubscription) & ((event: 'friend-request', handler: FriendRequestEventHandler) => EventSubscription) & ((event: 'group-request', handler: GroupRequestEventHandler) => EventSubscription) & ((event: 'notice', handler: NoticeEventHandler) => EventSubscription) & ((event: 'instance-status', handler: InstanceStatusEventHandler) => EventSubscription) & ((event: 'plugin-reload', handler: PluginReloadEventHandler) => EventSubscription)
+  on: ((event: 'message', handler: MessageEventHandler) => EventSubscription) &
+    ((
+      event: 'friend-request',
+      handler: FriendRequestEventHandler,
+    ) => EventSubscription) &
+    ((
+      event: 'group-request',
+      handler: GroupRequestEventHandler,
+    ) => EventSubscription) &
+    ((event: 'notice', handler: NoticeEventHandler) => EventSubscription) &
+    ((
+      event: 'instance-status',
+      handler: InstanceStatusEventHandler,
+    ) => EventSubscription) &
+    ((
+      event: 'plugin-reload',
+      handler: PluginReloadEventHandler,
+    ) => EventSubscription)
   readonly message: MessageAPI
   readonly instance: InstanceAPI
   readonly user: UserAPI
@@ -80,12 +97,19 @@ export interface InstanceInfo {
   hasTgBot: boolean
   hasTgUserBot: boolean
   userSessionId?: number | null
-  userBotStatus?: 'disabled' | 'not-configured' | 'starting' | 'running' | 'stopped' | 'error'
+  userBotStatus?:
+    'disabled' | 'not-configured' | 'starting' | 'running' | 'stopped' | 'error'
   personalMode?: {
     workMode?: string
     userBotRequired: boolean
     userSessionId: number | null
-    userBotStatus: 'disabled' | 'not-configured' | 'starting' | 'running' | 'stopped' | 'error'
+    userBotStatus:
+      | 'disabled'
+      | 'not-configured'
+      | 'starting'
+      | 'running'
+      | 'stopped'
+      | 'error'
     hasTgUserBot: boolean
     canAutoProvisionPairs: boolean
     manualPairingAvailable: boolean
@@ -180,7 +204,10 @@ export interface PluginApis {
   native?: PluginNativeInstanceAPI
 }
 
-export type PluginWebRouteRegistrar = (register: (app: any) => void, pluginId?: string) => void
+export type PluginWebRouteRegistrar = (
+  register: (app: any) => void,
+  pluginId?: string,
+) => void
 
 export interface PluginStorage {
   get: <T = any>(key: string) => Promise<T | null>

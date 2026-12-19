@@ -39,15 +39,35 @@ describe('napCatConverter', () => {
         { type: 'share', data: { url: 'https://share.example.com' } },
         { type: 'poke', data: { name: 'Bob' } },
         { type: 'markdown', data: { content: 'md' } },
-        { type: 'image', data: { url: 'https://img.example.com', file: 'img', sub_type: '1' } },
+        {
+          type: 'image',
+          data: { url: 'https://img.example.com', file: 'img', sub_type: '1' },
+        },
         { type: 'video', data: { url: 'thumb', file: 'thumb' } },
-        { type: 'record', data: { url: 'https://audio.example.com', file: 'audio' } },
-        { type: 'flash', data: { url: 'https://flash.example.com', file: 'flash' } },
-        { type: 'file', data: { url: 'https://file.example.com', file: '/tmp/file', file_id: '/fid', file_size: '7' } },
+        {
+          type: 'record',
+          data: { url: 'https://audio.example.com', file: 'audio' },
+        },
+        {
+          type: 'flash',
+          data: { url: 'https://flash.example.com', file: 'flash' },
+        },
+        {
+          type: 'file',
+          data: {
+            url: 'https://file.example.com',
+            file: '/tmp/file',
+            file_id: '/fid',
+            file_size: '7',
+          },
+        },
         { type: 'mface', data: { url: 'https://sticker.example.com' } },
         { type: 'at', data: { qq: '123', name: 'User' } },
         { type: 'face', data: { id: 14 } },
-        { type: 'location', data: { lat: 1, lng: 2, title: 'T', address: 'A' } },
+        {
+          type: 'location',
+          data: { lat: 1, lng: 2, title: 'T', address: 'A' },
+        },
         { type: 'dice', data: { result: '6' } },
         { type: 'rps', data: { result: '2' } },
         { type: 'reply', data: { id: '99' } },
@@ -63,32 +83,36 @@ describe('napCatConverter', () => {
     expect(result.chat).toEqual({ id: '111', type: 'group', name: 'Group' })
     expect(result.timestamp).toBe(123000)
 
-    const types = result.content.map(item => item.type)
-    expect(types).toEqual(expect.arrayContaining([
-      'text',
-      'image',
-      'video',
-      'audio',
-      'file',
-      'sticker',
-      'at',
-      'face',
-      'location',
-      'dice',
-      'reply',
-      'forward',
-    ]))
+    const types = result.content.map((item) => item.type)
+    expect(types).toEqual(
+      expect.arrayContaining([
+        'text',
+        'image',
+        'video',
+        'audio',
+        'file',
+        'sticker',
+        'at',
+        'face',
+        'location',
+        'dice',
+        'reply',
+        'forward',
+      ]),
+    )
 
-    const video = result.content.find(item => item.type === 'video')
+    const video = result.content.find((item) => item.type === 'video')
     expect(video?.data.url).toBe('https://cdn.example.com/v.mp4&token=1')
 
-    const forward = result.content.find(item => item.type === 'forward')
+    const forward = result.content.find((item) => item.type === 'forward')
     expect(forward).toEqual({
       type: 'forward',
       data: { id: 'resid', messages: [] },
     })
 
-    const longText = result.content.find(item => item.type === 'text' && item.data.text.length === 500)
+    const longText = result.content.find(
+      (item) => item.type === 'text' && item.data.text.length === 500,
+    )
     expect(longText?.data.text.endsWith('...')).toBe(true)
   })
 
@@ -133,8 +157,8 @@ describe('napCatConverter', () => {
     // Mock jsonCardConverter attached to instance
     const mockJsonConverter = {
       convertJsonCard: () => ({ type: 'json_card', data: {} }),
-    };
-    (converter as any).jsonCardConverter = mockJsonConverter
+    }
+    ;(converter as any).jsonCardConverter = mockJsonConverter
 
     const napCatMsg = {
       message_id: 3,
@@ -144,16 +168,19 @@ describe('napCatConverter', () => {
     }
     const result = converter.fromNapCat(napCatMsg)
     // Should return the converted object directly (line 128)
-    expect((result.content[0].type as string)).toBe('json_card')
+    expect(result.content[0].type as string).toBe('json_card')
   })
 
   it('handles segment converter returning array', () => {
     const converter = new NapCatConverter()
     // Mock textConverter to return array
     const mockTextConverter = {
-      convertText: () => [{ type: 'text', data: { text: 'a' } }, { type: 'text', data: { text: 'b' } }],
-    };
-    (converter as any).textConverter = mockTextConverter
+      convertText: () => [
+        { type: 'text', data: { text: 'a' } },
+        { type: 'text', data: { text: 'b' } },
+      ],
+    }
+    ;(converter as any).textConverter = mockTextConverter
 
     const napCatMsg = {
       message_id: 4,

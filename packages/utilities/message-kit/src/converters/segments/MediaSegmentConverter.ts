@@ -5,8 +5,9 @@ import type { MessageContent } from '../../types.js'
  */
 export class MediaSegmentConverter {
   convertImage(data: any): MessageContent {
-    const httpUrl = (data.url && /^https?:/.test(data.url)) ? data.url : undefined
-    const httpFile = (data.file && /^https?:/.test(data.file)) ? data.file : undefined
+    const httpUrl = data.url && /^https?:/.test(data.url) ? data.url : undefined
+    const httpFile =
+      data.file && /^https?:/.test(data.file) ? data.file : undefined
     const url = httpUrl || httpFile || data.url || data.file
     return {
       type: 'image',
@@ -72,7 +73,9 @@ export class MediaSegmentConverter {
     }
 
     // http 直链优先，其次原始字段
-    const httpUrl = [rawUrl, data.url, data.file].find((u: string) => /^https?:/.test(u || ''))
+    const httpUrl = [rawUrl, data.url, data.file].find((u: string) =>
+      /^https?:/.test(u || ''),
+    )
     const url = httpUrl || data.url || data.file
 
     // 尝试从 url 解析文件名
@@ -82,13 +85,14 @@ export class MediaSegmentConverter {
         const decoded = decodeURIComponent(url.split('?')[0])
         const parts = decoded.split('/')
         filename = parts[parts.length - 1] || undefined
-      }
-      catch {
+      } catch {
         // ignore parse error
       }
     }
 
-    const fileId = (data.file_id || data.fid || data.id || '').replace(/^\//, '') || undefined
+    const fileId =
+      (data.file_id || data.fid || data.id || '').replace(/^\//, '') ||
+      undefined
 
     return {
       type: 'file',

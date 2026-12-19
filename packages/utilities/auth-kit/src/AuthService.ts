@@ -1,6 +1,13 @@
 import type { AdminRole } from './authorization.js'
 import { normalizeAdminRole } from './authorization.js'
-import { count, db, eq, getLogger, schema, stringifyBigInts } from './shared-runtime.js'
+import {
+  count,
+  db,
+  eq,
+  getLogger,
+  schema,
+  stringifyBigInts,
+} from './shared-runtime.js'
 import { PasswordUtil, TokenManager } from './TokenManager.js'
 
 const logger = getLogger('AuthService')
@@ -17,7 +24,10 @@ export class AuthService {
     password: string,
     ipAddress?: string,
     userAgent?: string,
-  ): Promise<{ token: string, user: { id: number, username: string, displayName: string | null } } | null> {
+  ): Promise<{
+    token: string
+    user: { id: number; username: string; displayName: string | null }
+  } | null> {
     const rows = await db.query.adminUser.findMany({
       where: eq(schema.adminUser.username, username),
       limit: 1,
@@ -28,7 +38,7 @@ export class AuthService {
       return null
     }
 
-    if (!await PasswordUtil.verifyPassword(password, user.passwordHash)) {
+    if (!(await PasswordUtil.verifyPassword(password, user.passwordHash))) {
       return null
     }
 
@@ -40,7 +50,10 @@ export class AuthService {
     )
 
     // 记录审计日志
-    await this.logAudit(user.id, 'login', undefined, undefined, { ipAddress, userAgent })
+    await this.logAudit(user.id, 'login', undefined, undefined, {
+      ipAddress,
+      userAgent,
+    })
 
     return {
       token,
@@ -55,7 +68,11 @@ export class AuthService {
   /**
    * Token 登录（Access Token 或 Session Token）
    */
-  static async loginWithToken(token: string): Promise<{ type: 'access' | 'session' | 'env', userId?: number, role: AdminRole } | null> {
+  static async loginWithToken(token: string): Promise<{
+    type: 'access' | 'session' | 'env'
+    userId?: number
+    role: AdminRole
+  } | null> {
     return await TokenManager.verifyToken(token)
   }
 
@@ -82,22 +99,31 @@ export class AuthService {
     email?: string,
     createdBy?: number,
     role: AdminRole = 'admin',
-  ): Promise<{ id: number, username: string, role: AdminRole }> {
+  ): Promise<{ id: number; username: string; role: AdminRole }> {
     const passwordHash = await PasswordUtil.hashPassword(password)
 
-    const userArr = await db.insert(schema.adminUser).values({
-      username,
-      passwordHash,
-      displayName,
-      email,
-      role: normalizeAdminRole(role),
-    }).returning()
+    const userArr = await db
+      .insert(schema.adminUser)
+      .values({
+        username,
+        passwordHash,
+        displayName,
+        email,
+        role: normalizeAdminRole(role),
+      })
+      .returning()
     const user = userArr[0]
 
     if (createdBy) {
-      await this.logAudit(createdBy, 'create_user', 'admin_user', String(user.id), {
-        username: user.username,
-      })
+      await this.logAudit(
+        createdBy,
+        'create_user',
+        'admin_user',
+        String(user.id),
+        {
+          username: user.username,
+        },
+      )
     }
 
     return {
@@ -125,13 +151,14 @@ export class AuthService {
       return false
     }
 
-    if (!await PasswordUtil.verifyPassword(oldPassword, user.passwordHash)) {
+    if (!(await PasswordUtil.verifyPassword(oldPassword, user.passwordHash))) {
       return false
     }
 
     const newPasswordHash = await PasswordUtil.hashPassword(newPassword)
 
-    await db.update(schema.adminUser)
+    await db
+      .update(schema.adminUser)
       .set({ passwordHash: newPasswordHash })
       .where(eq(schema.adminUser.id, userId))
 
@@ -152,15 +179,18 @@ export class AuthService {
     ipAddress?: string,
     userAgent?: string,
   ): Promise<void> {
-    await db.insert(schema.adminAuditLog).values({
-      userId: userId || null,
-      action,
-      resource,
-      resourceId,
-      details: stringifyBigInts(details) || {},
-      ipAddress,
-      userAgent,
-    }).catch(() => { }) // 审计日志失败不应影响主流程
+    await db
+      .insert(schema.adminAuditLog)
+      .values({
+        userId: userId || null,
+        action,
+        resource,
+        resourceId,
+        details: stringifyBigInts(details) || {},
+        ipAddress,
+        userAgent,
+      })
+      .catch(() => {}) // 审计日志失败不应影响主流程
   }
 
   /**
@@ -179,9 +209,15 @@ export class AuthService {
 
     if (!hasUsers) {
       const defaultUsername = Bun.env.DEFAULT_ADMIN_USERNAME || 'admin'
-      const defaultPassword = Bun.env.DEFAULT_ADMIN_PASSWORD || TokenManager.generateToken().slice(0, 16)
+      const defaultPassword =
+        Bun.env.DEFAULT_ADMIN_PASSWORD ||
+        TokenManager.generateToken().slice(0, 16)
 
-      await this.createAdminUser(defaultUsername, defaultPassword, 'Default Admin')
+      await this.createAdminUser(
+        defaultUsername,
+        defaultPassword,
+        'Default Admin',
+      )
 
       logger.warn('============================================')
       logger.warn('🔐 Default Admin User Created')

@@ -57,11 +57,9 @@ export class GroupAPIImpl implements GroupAPI {
 
       if (platform === 'qq') {
         groupInfo = await this.getQQGroupInfo(instance, id)
-      }
-      else if (platform === 'tg') {
+      } else if (platform === 'tg') {
         groupInfo = await this.getTGGroupInfo(instance, id)
-      }
-      else {
+      } else {
         throw new Error(`Unknown platform: ${platform}`)
       }
 
@@ -70,8 +68,7 @@ export class GroupAPIImpl implements GroupAPI {
       }
 
       return groupInfo
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, params }, 'Failed to get group info')
       throw error
     }
@@ -102,19 +99,16 @@ export class GroupAPIImpl implements GroupAPI {
 
       if (platform === 'qq') {
         members = await this.getQQGroupMembers(instance, id)
-      }
-      else if (platform === 'tg') {
+      } else if (platform === 'tg') {
         members = await this.getTGGroupMembers(instance, id)
-      }
-      else {
+      } else {
         throw new Error(`Unknown platform: ${platform}`)
       }
 
       logger.debug({ params, count: members.length }, 'Group members retrieved')
 
       return members
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, params }, 'Failed to get group members')
       throw error
     }
@@ -138,8 +132,12 @@ export class GroupAPIImpl implements GroupAPI {
       }
 
       // 解析 ID
-      const { platform: groupPlatform, id: groupId } = this.parseGroupId(params.groupId)
-      const { platform: userPlatform, id: userId } = this.parseUserId(params.userId)
+      const { platform: groupPlatform, id: groupId } = this.parseGroupId(
+        params.groupId,
+      )
+      const { platform: userPlatform, id: userId } = this.parseUserId(
+        params.userId,
+      )
 
       if (groupPlatform !== userPlatform) {
         throw new Error('Group and user must be on the same platform')
@@ -148,17 +146,14 @@ export class GroupAPIImpl implements GroupAPI {
       // 根据平台设置管理员
       if (groupPlatform === 'qq') {
         await this.setQQAdmin(instance, groupId, userId, params.enable)
-      }
-      else if (groupPlatform === 'tg') {
+      } else if (groupPlatform === 'tg') {
         await this.setTGAdmin(instance, groupId, userId, params.enable)
-      }
-      else {
+      } else {
         throw new Error(`Unknown platform: ${groupPlatform}`)
       }
 
       logger.info({ params }, 'Admin status updated')
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, params }, 'Failed to set admin')
       throw error
     }
@@ -182,8 +177,12 @@ export class GroupAPIImpl implements GroupAPI {
       }
 
       // 解析 ID
-      const { platform: groupPlatform, id: groupId } = this.parseGroupId(params.groupId)
-      const { platform: userPlatform, id: userId } = this.parseUserId(params.userId)
+      const { platform: groupPlatform, id: groupId } = this.parseGroupId(
+        params.groupId,
+      )
+      const { platform: userPlatform, id: userId } = this.parseUserId(
+        params.userId,
+      )
 
       if (groupPlatform !== userPlatform) {
         throw new Error('Group and user must be on the same platform')
@@ -192,17 +191,14 @@ export class GroupAPIImpl implements GroupAPI {
       // 根据平台禁言
       if (groupPlatform === 'qq') {
         await this.muteQQUser(instance, groupId, userId, params.duration)
-      }
-      else if (groupPlatform === 'tg') {
+      } else if (groupPlatform === 'tg') {
         await this.muteTGUser(instance, groupId, userId, params.duration)
-      }
-      else {
+      } else {
         throw new Error(`Unknown platform: ${groupPlatform}`)
       }
 
       logger.info({ params }, 'User muted')
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, params }, 'Failed to mute user')
       throw error
     }
@@ -226,8 +222,12 @@ export class GroupAPIImpl implements GroupAPI {
       }
 
       // 解析 ID
-      const { platform: groupPlatform, id: groupId } = this.parseGroupId(params.groupId)
-      const { platform: userPlatform, id: userId } = this.parseUserId(params.userId)
+      const { platform: groupPlatform, id: groupId } = this.parseGroupId(
+        params.groupId,
+      )
+      const { platform: userPlatform, id: userId } = this.parseUserId(
+        params.userId,
+      )
 
       if (groupPlatform !== userPlatform) {
         throw new Error('Group and user must be on the same platform')
@@ -235,18 +235,20 @@ export class GroupAPIImpl implements GroupAPI {
 
       // 根据平台踢出
       if (groupPlatform === 'qq') {
-        await this.kickQQUser(instance, groupId, userId, params.rejectAddRequest)
-      }
-      else if (groupPlatform === 'tg') {
+        await this.kickQQUser(
+          instance,
+          groupId,
+          userId,
+          params.rejectAddRequest,
+        )
+      } else if (groupPlatform === 'tg') {
         await this.kickTGUser(instance, groupId, userId)
-      }
-      else {
+      } else {
         throw new Error(`Unknown platform: ${groupPlatform}`)
       }
 
       logger.info({ params }, 'User kicked')
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, params }, 'Failed to kick user')
       throw error
     }
@@ -257,7 +259,7 @@ export class GroupAPIImpl implements GroupAPI {
   /**
    * 解析群组 ID
    */
-  private parseGroupId(groupId: string): { platform: 'qq' | 'tg', id: string } {
+  private parseGroupId(groupId: string): { platform: 'qq' | 'tg'; id: string } {
     const parts = groupId.split(':')
     if (parts.length < 3) {
       throw new Error(`Invalid groupId format: ${groupId}`)
@@ -272,7 +274,7 @@ export class GroupAPIImpl implements GroupAPI {
   /**
    * 解析用户 ID
    */
-  private parseUserId(userId: string): { platform: 'qq' | 'tg', id: string } {
+  private parseUserId(userId: string): { platform: 'qq' | 'tg'; id: string } {
     const parts = userId.split(':')
     if (parts.length < 3) {
       throw new Error(`Invalid userId format: ${userId}`)
@@ -286,45 +288,86 @@ export class GroupAPIImpl implements GroupAPI {
 
   // === QQ 平台方法（Phase 4 实现） ===
 
-  private async getQQGroupInfo(_instance: PluginRuntimeInstance, _groupId: string): Promise<GroupInfo | null> {
+  private async getQQGroupInfo(
+    _instance: PluginRuntimeInstance,
+    _groupId: string,
+  ): Promise<GroupInfo | null> {
     return null
   }
 
-  private async getQQGroupMembers(_instance: PluginRuntimeInstance, _groupId: string): Promise<GroupMember[]> {
+  private async getQQGroupMembers(
+    _instance: PluginRuntimeInstance,
+    _groupId: string,
+  ): Promise<GroupMember[]> {
     return []
   }
 
-  private async setQQAdmin(_instance: PluginRuntimeInstance, _groupId: string, _userId: string, _enable: boolean): Promise<void> {
+  private async setQQAdmin(
+    _instance: PluginRuntimeInstance,
+    _groupId: string,
+    _userId: string,
+    _enable: boolean,
+  ): Promise<void> {
     // Phase 4: instance.qqClient.setGroupAdmin()
   }
 
-  private async muteQQUser(_instance: PluginRuntimeInstance, _groupId: string, _userId: string, _duration: number): Promise<void> {
+  private async muteQQUser(
+    _instance: PluginRuntimeInstance,
+    _groupId: string,
+    _userId: string,
+    _duration: number,
+  ): Promise<void> {
     // Phase 4: instance.qqClient.muteGroupMember()
   }
 
-  private async kickQQUser(_instance: PluginRuntimeInstance, _groupId: string, _userId: string, _reject?: boolean): Promise<void> {
+  private async kickQQUser(
+    _instance: PluginRuntimeInstance,
+    _groupId: string,
+    _userId: string,
+    _reject?: boolean,
+  ): Promise<void> {
     // Phase 4: instance.qqClient.kickGroupMember()
   }
 
   // === TG 平台方法（Phase 4 实现） ===
 
-  private async getTGGroupInfo(_instance: PluginRuntimeInstance, _chatId: string): Promise<GroupInfo | null> {
+  private async getTGGroupInfo(
+    _instance: PluginRuntimeInstance,
+    _chatId: string,
+  ): Promise<GroupInfo | null> {
     return null
   }
 
-  private async getTGGroupMembers(_instance: PluginRuntimeInstance, _chatId: string): Promise<GroupMember[]> {
+  private async getTGGroupMembers(
+    _instance: PluginRuntimeInstance,
+    _chatId: string,
+  ): Promise<GroupMember[]> {
     return []
   }
 
-  private async setTGAdmin(_instance: PluginRuntimeInstance, _chatId: string, _userId: string, _enable: boolean): Promise<void> {
+  private async setTGAdmin(
+    _instance: PluginRuntimeInstance,
+    _chatId: string,
+    _userId: string,
+    _enable: boolean,
+  ): Promise<void> {
     // Phase 4: instance.tgBot.promoteChatMember()
   }
 
-  private async muteTGUser(_instance: PluginRuntimeInstance, _chatId: string, _userId: string, _duration: number): Promise<void> {
+  private async muteTGUser(
+    _instance: PluginRuntimeInstance,
+    _chatId: string,
+    _userId: string,
+    _duration: number,
+  ): Promise<void> {
     // Phase 4: instance.tgBot.restrictChatMember()
   }
 
-  private async kickTGUser(_instance: PluginRuntimeInstance, _chatId: string, _userId: string): Promise<void> {
+  private async kickTGUser(
+    _instance: PluginRuntimeInstance,
+    _chatId: string,
+    _userId: string,
+  ): Promise<void> {
     // Phase 4: instance.tgBot.banChatMember()
   }
 }
@@ -332,6 +375,8 @@ export class GroupAPIImpl implements GroupAPI {
 /**
  * 创建群组 API
  */
-export function createGroupAPI(instanceResolver?: PluginInstanceResolver): GroupAPI {
+export function createGroupAPI(
+  instanceResolver?: PluginInstanceResolver,
+): GroupAPI {
   return new GroupAPIImpl(instanceResolver)
 }

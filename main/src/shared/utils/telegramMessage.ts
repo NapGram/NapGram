@@ -1,45 +1,34 @@
 export function getTelegramMessageId(raw: any): number | undefined {
-  if (!raw)
-    return undefined
+  if (!raw) return undefined
 
-  const candidates = [
-    raw.id,
-    raw.messageId,
-    raw.msgId,
-  ]
+  const candidates = [raw.id, raw.messageId, raw.msgId]
 
   for (const candidate of candidates) {
-    if (typeof candidate === 'number' && candidate > 0)
-      return candidate
+    if (typeof candidate === 'number' && candidate > 0) return candidate
   }
 
   return undefined
 }
 
 export function getTelegramReply(raw: any): any | undefined {
-  if (!raw)
-    return undefined
+  if (!raw) return undefined
 
-  if (raw.replyToMessage)
-    return raw.replyToMessage
+  if (raw.replyToMessage) return raw.replyToMessage
 
-  if (raw.replyTo && typeof raw.replyTo === 'object')
-    return raw.replyTo
+  if (raw.replyTo && typeof raw.replyTo === 'object') return raw.replyTo
 
   return undefined
 }
 
 export function getTelegramReplySenderId(raw: any): string | undefined {
   const reply = getTelegramReply(raw)
-  if (!reply?.senderId)
-    return undefined
+  if (!reply?.senderId) return undefined
 
   return String(reply.senderId)
 }
 
 export function getTelegramReplyMessageId(raw: any): bigint | undefined {
-  if (!raw)
-    return undefined
+  if (!raw) return undefined
 
   const candidates = [
     raw?.replyTo?.replyToMsgId,
@@ -49,7 +38,10 @@ export function getTelegramReplyMessageId(raw: any): bigint | undefined {
   ]
 
   for (const candidate of candidates) {
-    if ((typeof candidate === 'number' || typeof candidate === 'bigint') && Number(candidate) > 0)
+    if (
+      (typeof candidate === 'number' || typeof candidate === 'bigint') &&
+      Number(candidate) > 0
+    )
       return BigInt(candidate)
   }
 
@@ -57,8 +49,7 @@ export function getTelegramReplyMessageId(raw: any): bigint | undefined {
 }
 
 export function getTelegramThreadId(raw: any): bigint | undefined {
-  if (!raw)
-    return undefined
+  if (!raw) return undefined
 
   const replyTo = raw.replyTo
   const candidates = [
@@ -91,23 +82,32 @@ export function getTelegramThreadId(raw: any): bigint | undefined {
   }
 
   for (const candidate of candidates) {
-    if ((typeof candidate === 'number' || typeof candidate === 'bigint') && Number(candidate) > 0)
+    if (
+      (typeof candidate === 'number' || typeof candidate === 'bigint') &&
+      Number(candidate) > 0
+    )
       return BigInt(candidate)
   }
 
   return undefined
 }
 
-export function hasTelegramReply(raw: any, options: { excludeForumTopicContext?: boolean } = {}): boolean {
-  if (!raw)
-    return false
+export function hasTelegramReply(
+  raw: any,
+  options: { excludeForumTopicContext?: boolean } = {},
+): boolean {
+  if (!raw) return false
 
   if (raw.replyToMessage?.id) {
     if (options.excludeForumTopicContext && raw.replyToMessage.isForumTopic) {
       return false
     }
 
-    if (!options.excludeForumTopicContext || raw.replyToMessage.sender || raw.replyToMessage.chat) {
+    if (
+      !options.excludeForumTopicContext ||
+      raw.replyToMessage.sender ||
+      raw.replyToMessage.chat
+    ) {
       return true
     }
   }

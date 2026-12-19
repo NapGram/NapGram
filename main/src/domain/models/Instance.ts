@@ -1,9 +1,18 @@
 import type { ForwardMap } from '@napgram/db-kit'
 import type { AppLogger } from '@napgram/logger-kit'
 import type Telegram from '@napgram/telegram-client'
-import type { CommandsFeature, ForwardFeature, MediaFeature } from '../../features/runtime/index.js'
+import type {
+  CommandsFeature,
+  ForwardFeature,
+  MediaFeature,
+} from '../../features/runtime/index.js'
 import type { IQQClient } from '../../infrastructure/clients/qq'
-import type { InstanceLifecycleStatus, PersonalModeDiagnostics, PersonalUserBotStatus, WorkMode } from './instance-types.js'
+import type {
+  InstanceLifecycleStatus,
+  PersonalModeDiagnostics,
+  PersonalUserBotStatus,
+  WorkMode,
+} from './instance-types.js'
 import { db, eq, schema } from '@napgram/db-kit'
 import { getLogger } from '@napgram/logger-kit'
 import { getEventPublisher } from '@napgram/plugin-kit'
@@ -13,7 +22,12 @@ import { PersonalUserBotService } from '../services/PersonalUserBotService.js'
 
 import { withDbRetry } from './services/db-retry'
 
-export type { InstanceLifecycleStatus, PersonalModeDiagnostics, PersonalUserBotStatus, WorkMode } from './instance-types.js'
+export type {
+  InstanceLifecycleStatus,
+  PersonalModeDiagnostics,
+  PersonalUserBotStatus,
+  WorkMode,
+} from './instance-types.js'
 
 const CONFIGURED_WORK_MODES = new Set(['personal', 'group', 'public'])
 
@@ -41,12 +55,17 @@ export default class Instance {
   public forwardFeature?: ForwardFeature
   public isInit = false
   public status: InstanceLifecycleStatus = 'stopped'
-  public eventPublisher?: { publishMessageCreated: (...args: any[]) => Promise<void> }
+  public eventPublisher?: {
+    publishMessageCreated: (...args: any[]) => Promise<void>
+  }
 
   private constructor(public readonly id: number) {
     this.log = getLogger(`Instance - ${this.id}`)
     this.personalUserBotService = new PersonalUserBotService(this)
-    this.connectionSupervisor = new ConnectionSupervisor(this, this.personalUserBotService)
+    this.connectionSupervisor = new ConnectionSupervisor(
+      this,
+      this.personalUserBotService,
+    )
   }
 
   private dbRetry<T>(action: () => Promise<T>, context: string) {
@@ -55,10 +74,11 @@ export default class Instance {
 
   private async load() {
     const dbEntry = await this.dbRetry(
-      () => db.query.instance.findFirst({
-        where: eq(schema.instance.id, this.id),
-        with: { qqBot: true },
-      }),
+      () =>
+        db.query.instance.findFirst({
+          where: eq(schema.instance.id, this.id),
+          with: { qqBot: true },
+        }),
       'load instance',
     )
 
@@ -67,8 +87,7 @@ export default class Instance {
         // 创建零号实例
         await db.insert(schema.instance).values({ id: 0 })
         return
-      }
-      else {
+      } else {
         throw new Error('Instance not found')
       }
     }
@@ -113,8 +132,7 @@ export default class Instance {
     try {
       await instance.login(botToken)
       return instance
-    }
-    catch (error) {
+    } catch (error) {
       await instance.disposeRuntimeResources()
       instanceRegistry.remove(instanceId)
       throw error
@@ -124,9 +142,11 @@ export default class Instance {
   public async stop() {
     this.status = 'stopping'
     try {
-      await getEventPublisher().publishInstanceStatus({ instanceId: this.id, status: 'stopping' })
-    }
-    catch (error) {
+      await getEventPublisher().publishInstanceStatus({
+        instanceId: this.id,
+        status: 'stopping',
+      })
+    } catch (error) {
       this.log.warn('Failed to publish instance stopping status:', error)
     }
 
@@ -135,15 +155,20 @@ export default class Instance {
     instanceRegistry.remove(this.id)
 
     try {
-      await getEventPublisher().publishInstanceStatus({ instanceId: this.id, status: 'stopped' })
-    }
-    catch (error) {
+      await getEventPublisher().publishInstanceStatus({
+        instanceId: this.id,
+        status: 'stopped',
+      })
+    } catch (error) {
       this.log.warn('Failed to publish instance stopped status:', error)
     }
   }
 
   public static async createNew(botToken: string) {
-    const entries = await db.insert(schema.instance).values({}).returning({ id: schema.instance.id })
+    const entries = await db
+      .insert(schema.instance)
+      .values({})
+      .returning({ id: schema.instance.id })
     const dbEntry = entries[0]
     if (!dbEntry) {
       throw new Error('Failed to create instance')
@@ -214,20 +239,26 @@ export default class Instance {
 
   private updateDb(fields: Record<string, unknown>) {
     void this.dbRetry(
-      () => db.update(schema.instance)
-        .set(fields)
-        .where(eq(schema.instance.id, this.id))
-        .then(() => this.log.trace(fields)),
+      () =>
+        db
+          .update(schema.instance)
+          .set(fields)
+          .where(eq(schema.instance.id, this.id))
+          .then(() => this.log.trace(fields)),
       'update instance',
-    ).catch(err => this.log.error({ err, fields }, 'Failed to update instance in DB'))
+    ).catch((err) =>
+      this.log.error({ err, fields }, 'Failed to update instance in DB'),
+    )
   }
 
   private async persistDb(fields: Record<string, unknown>) {
     await this.dbRetry(
-      () => db.update(schema.instance)
-        .set(fields)
-        .where(eq(schema.instance.id, this.id))
-        .then(() => this.log.trace(fields)),
+      () =>
+        db
+          .update(schema.instance)
+          .set(fields)
+          .where(eq(schema.instance.id, this.id))
+          .then(() => this.log.trace(fields)),
       'update instance',
     )
   }
@@ -239,12 +270,9 @@ export default class Instance {
 
     if (workMode === 'personal') {
       await this.startUserBot()
-    }
-    else {
-      if (previous === 'personal' || this.tgUserBot)
-        await this.stopUserBot()
-      else
-        this._userBotStatus = 'disabled'
+    } else {
+      if (previous === 'personal' || this.tgUserBot) await this.stopUserBot()
+      else this._userBotStatus = 'disabled'
     }
   }
 
@@ -270,13 +298,17 @@ export default class Instance {
 
   set userSessionId(sessionId: number | null) {
     this._userSessionId = sessionId
-    this._userBotStatus = this.workMode === 'personal' && sessionId ? 'stopped' : this.workMode === 'personal' ? 'not-configured' : 'disabled'
+    this._userBotStatus =
+      this.workMode === 'personal' && sessionId
+        ? 'stopped'
+        : this.workMode === 'personal'
+          ? 'not-configured'
+          : 'disabled'
     this.updateDb({ userSessionId: sessionId })
   }
 
   set qqBotId(id: number) {
-    if (this._qq)
-      this._qq.id = id
+    if (this._qq) this._qq.id = id
     this.updateDb({ qqBotId: id })
   }
 

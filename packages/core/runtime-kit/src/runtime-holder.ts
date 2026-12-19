@@ -1,42 +1,42 @@
 import { IInstance, IPluginRuntime } from './runtime-types.js'
 
 let globalRuntime: IPluginRuntime | null = null
- 
+
 export interface RuntimeRegistryEntry {
-    id: number
+  id: number
 }
 
 export class RuntimeRegistry<T extends RuntimeRegistryEntry> {
-    private items: T[] = []
+  private items: T[] = []
 
-    add(instance: T) {
-        if (!this.items.find(i => i.id === instance.id)) {
-            this.items.push(instance)
-        }
+  add(instance: T) {
+    if (!this.items.find((i) => i.id === instance.id)) {
+      this.items.push(instance)
     }
+  }
 
-    remove(id: number) {
-        const index = this.items.findIndex(i => i.id === id)
-        if (index !== -1) {
-            this.items.splice(index, 1)
-        }
+  remove(id: number) {
+    const index = this.items.findIndex((i) => i.id === id)
+    if (index !== -1) {
+      this.items.splice(index, 1)
     }
+  }
 
-    getAll(): T[] {
-        return [...this.items]
-    }
+  getAll(): T[] {
+    return [...this.items]
+  }
 
-    getById(id: number): T | undefined {
-        return this.items.find(i => i.id === id)
-    }
+  getById(id: number): T | undefined {
+    return this.items.find((i) => i.id === id)
+  }
 
-    reset(): void {
-        this.items = []
-    }
+  reset(): void {
+    this.items = []
+  }
 
-    dispose(): void {
-        this.reset()
-    }
+  dispose(): void {
+    this.reset()
+  }
 }
 
 /**
@@ -49,7 +49,7 @@ export const InstanceRegistry = new RuntimeRegistry<IInstance>()
  * Should be called by the host application (main) on startup.
  */
 export function setGlobalRuntime(runtime: IPluginRuntime) {
-    globalRuntime = runtime
+  globalRuntime = runtime
 }
 
 /**
@@ -57,7 +57,7 @@ export function setGlobalRuntime(runtime: IPluginRuntime) {
  * Intended for tests and runtime teardown coordination.
  */
 export function resetGlobalRuntime(): void {
-    globalRuntime = null
+  globalRuntime = null
 }
 
 /**
@@ -65,10 +65,12 @@ export function resetGlobalRuntime(): void {
  * Throws if runtime is not initialized.
  */
 export function getGlobalRuntime(): IPluginRuntime {
-    if (!globalRuntime) {
-        throw new Error('PluginRuntime not initialized. Ensure the application has started correctly.')
-    }
-    return globalRuntime
+  if (!globalRuntime) {
+    throw new Error(
+      'PluginRuntime not initialized. Ensure the application has started correctly.',
+    )
+  }
+  return globalRuntime
 }
 
 /**
@@ -76,5 +78,5 @@ export function getGlobalRuntime(): IPluginRuntime {
  * Returns null if not initialized.
  */
 export function tryGetGlobalRuntime(): IPluginRuntime | null {
-    return globalRuntime
+  return globalRuntime
 }

@@ -7,13 +7,13 @@ import type { MessageReceipt } from './message.js'
  */
 
 export function pickFirstDefined(...values: any[]) {
-  return values.find(value => value !== undefined && value !== null && value !== '')
+  return values.find(
+    (value) => value !== undefined && value !== null && value !== '',
+  )
 }
 
 export function unwrapApiResult(result: any) {
-  return result?.data && typeof result.data === 'object'
-    ? result.data
-    : result
+  return result?.data && typeof result.data === 'object' ? result.data : result
 }
 
 /**
@@ -25,19 +25,15 @@ export function normalizeMediaIds(message: any) {
   const segments = Array.isArray(message) ? message : []
   for (const segment of segments) {
     const data = segment?.data
-    if (!data || typeof data !== 'object')
-      continue
+    if (!data || typeof data !== 'object') continue
 
     for (const key of ['file_id', 'file'] as const) {
       const value = (data as any)[key]
-      if (typeof value !== 'string')
-        continue
-      if (!value.startsWith('/'))
-        continue
+      if (typeof value !== 'string') continue
+      if (!value.startsWith('/')) continue
 
       const rest = value.slice(1)
-      if (rest.includes('/'))
-        continue // likely a local absolute path
+      if (rest.includes('/')) continue // likely a local absolute path
 
       ;(data as any)[key] = rest
     }
@@ -51,12 +47,51 @@ export function normalizeMediaIds(message: any) {
 export function buildReceipt(result: any, fetchedRaw?: any): MessageReceipt {
   const rawResult = unwrapApiResult(result) || {}
   const rawMessage = fetchedRaw || {}
-  const raw = fetchedRaw ? { ...rawResult, ...rawMessage, send: rawResult, fetched: rawMessage } : rawResult
-  const messageId = String(pickFirstDefined(rawResult.message_id, rawResult.messageId, rawResult.id, rawMessage.message_id, rawMessage.messageId, rawMessage.id) ?? '')
-  const seq = Number(pickFirstDefined(rawResult.seq, rawResult.message_seq, rawMessage.seq, rawMessage.message_seq, rawResult.message_id, rawResult.messageId, rawResult.id, rawMessage.message_id, rawMessage.messageId, rawMessage.id, 0))
+  const raw = fetchedRaw
+    ? { ...rawResult, ...rawMessage, send: rawResult, fetched: rawMessage }
+    : rawResult
+  const messageId = String(
+    pickFirstDefined(
+      rawResult.message_id,
+      rawResult.messageId,
+      rawResult.id,
+      rawMessage.message_id,
+      rawMessage.messageId,
+      rawMessage.id,
+    ) ?? '',
+  )
+  const seq = Number(
+    pickFirstDefined(
+      rawResult.seq,
+      rawResult.message_seq,
+      rawMessage.seq,
+      rawMessage.message_seq,
+      rawResult.message_id,
+      rawResult.messageId,
+      rawResult.id,
+      rawMessage.message_id,
+      rawMessage.messageId,
+      rawMessage.id,
+      0,
+    ),
+  )
   const time = Number(pickFirstDefined(rawResult.time, rawMessage.time, 0))
-  const pktnum = Number(pickFirstDefined(rawResult.pktnum, rawResult.pktNum, rawMessage.pktnum, rawMessage.pktNum, 0))
-  const senderId = pickFirstDefined(rawResult.sender_id, rawResult.user_id, rawMessage.sender_id, rawMessage.user_id, rawMessage.sender?.user_id)
+  const pktnum = Number(
+    pickFirstDefined(
+      rawResult.pktnum,
+      rawResult.pktNum,
+      rawMessage.pktnum,
+      rawMessage.pktNum,
+      0,
+    ),
+  )
+  const senderId = pickFirstDefined(
+    rawResult.sender_id,
+    rawResult.user_id,
+    rawMessage.sender_id,
+    rawMessage.user_id,
+    rawMessage.sender?.user_id,
+  )
 
   return {
     messageId,

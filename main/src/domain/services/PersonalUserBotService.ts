@@ -1,6 +1,10 @@
 import type { AppLogger } from '@napgram/logger-kit'
 import type Telegram from '@napgram/telegram-client'
-import type { PersonalModeDiagnostics, PersonalUserBotStatus, WorkMode } from '../models/instance-types.js'
+import type {
+  PersonalModeDiagnostics,
+  PersonalUserBotStatus,
+  WorkMode,
+} from '../models/instance-types.js'
 import { telemetry } from '@napgram/logger-kit'
 import { telegramClientFactory } from '../../infrastructure/clients/telegram'
 
@@ -32,7 +36,9 @@ export class PersonalUserBotService {
 
     if (!this.host.userSessionId) {
       this.host.setUserBotState('not-configured')
-      this.host.log.warn('Personal mode enabled but userSessionId is not configured; auto pair provisioning is disabled, manual binding remains available')
+      this.host.log.warn(
+        'Personal mode enabled but userSessionId is not configured; auto pair provisioning is disabled, manual binding remains available',
+      )
       return
     }
 
@@ -47,13 +53,18 @@ export class PersonalUserBotService {
       })
       this.host.setUserBotState('running')
       this.host.log.info('TG UserBot ✓ 登录完成')
-    }
-    catch (error) {
+    } catch (error) {
       this.host.tgUserBot = undefined
       const message = this.formatError(error)
       this.host.setUserBotState('error', message)
-      this.host.log.warn({ error, userSessionId: this.host.userSessionId }, 'TG UserBot 登录失败；自动建群不可用，手动绑定仍可使用')
-      telemetry.captureException(error, { stage: 'personal-userbot-init', instanceId: this.host.id })
+      this.host.log.warn(
+        { error, userSessionId: this.host.userSessionId },
+        'TG UserBot 登录失败；自动建群不可用，手动绑定仍可使用',
+      )
+      telemetry.captureException(error, {
+        stage: 'personal-userbot-init',
+        instanceId: this.host.id,
+      })
     }
   }
 
@@ -61,11 +72,9 @@ export class PersonalUserBotService {
     if (this.host.tgUserBot) {
       try {
         await (this.host.tgUserBot as any).disconnect?.()
-      }
-      catch (error) {
+      } catch (error) {
         this.host.log.debug({ error }, 'Error disconnecting existing UserBot')
-      }
-      finally {
+      } finally {
         this.host.tgUserBot = undefined
       }
     }
@@ -77,11 +86,9 @@ export class PersonalUserBotService {
     if (this.host.tgUserBot) {
       try {
         await (this.host.tgUserBot as any).disconnect?.()
-      }
-      catch (error) {
+      } catch (error) {
         this.host.log.debug({ error }, 'Error disconnecting UserBot')
-      }
-      finally {
+      } finally {
         this.host.tgUserBot = undefined
       }
     }
@@ -100,7 +107,9 @@ export class PersonalUserBotService {
     const userBotRequired = workMode === 'personal'
     const hasTgUserBot = Boolean(this.host.tgUserBot?.isOnline)
     const userBotStatus = userBotRequired ? this.host.userBotStatus : 'disabled'
-    const manualPairingAvailable = Boolean(this.host.tgBot && this.host.qqClient)
+    const manualPairingAvailable = Boolean(
+      this.host.tgBot && this.host.qqClient,
+    )
 
     return {
       workMode,
@@ -111,7 +120,10 @@ export class PersonalUserBotService {
       canAutoProvisionPairs: userBotStatus === 'running',
       manualPairingAvailable,
       ...(userBotRequired && !this.host.userSessionId
-        ? { reason: 'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用' }
+        ? {
+            reason:
+              'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用',
+          }
         : {}),
       ...(this.host.userBotError ? { error: this.host.userBotError } : {}),
     }

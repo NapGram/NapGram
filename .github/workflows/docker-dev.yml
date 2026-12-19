@@ -32,7 +32,6 @@ jobs:
           submodules: recursive
           token: ${{ secrets.SUBMODULE_TOKEN || secrets.UI_SRC_TOKEN || github.token }}
 
-
       - name: Derive build info
         run: echo "BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
@@ -116,7 +115,6 @@ jobs:
 
       - name: Prepare tag date
         run: echo "DATE=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
-
 
       - name: OCI meta (arch)
         id: meta
@@ -183,7 +181,6 @@ jobs:
           submodules: recursive
           token: ${{ secrets.SUBMODULE_TOKEN || secrets.UI_SRC_TOKEN || github.token }}
 
-
       - name: Derive build info
         run: echo "BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
@@ -267,7 +264,6 @@ jobs:
 
       - name: Prepare tag date
         run: echo "DATE=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
-
 
       - name: OCI meta (arch)
         id: meta

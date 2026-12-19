@@ -13,13 +13,19 @@ mock.module('@napgram/plugin-kit', () => ({
 
 /* eslint-disable prefer-arrow-callback -- class mocks must use function expressions to be constructable via `new` */
 mock.module('../../features/commands/CommandsFeature.js', () => ({
-  CommandsFeature: mock(function () { return { destroy: mock() } }),
+  CommandsFeature: mock(function () {
+    return { destroy: mock() }
+  }),
 }))
 mock.module('../../features/forward/ForwardFeature.js', () => ({
-  ForwardFeature: mock(function () { return { destroy: mock() } }),
+  ForwardFeature: mock(function () {
+    return { destroy: mock() }
+  }),
 }))
 mock.module('../../features/MediaFeature.js', () => ({
-  MediaFeature: mock(function () { return { destroy: mock() } }),
+  MediaFeature: mock(function () {
+    return { destroy: mock() }
+  }),
 }))
 
 describe('core Plugins', () => {
@@ -35,7 +41,11 @@ describe('core Plugins', () => {
     expect(bindInstanceLifecycle).toHaveBeenCalled()
     const binder = bindInstanceLifecycle.mock.calls[0][1]
 
-    const instanceWithBot = { tgBot: {}, qqClient: {}, commandsFeature: undefined } as any
+    const instanceWithBot = {
+      tgBot: {},
+      qqClient: {},
+      commandsFeature: undefined,
+    } as any
     const instanceWithoutBot = { tgBot: undefined, qqClient: undefined } as any
 
     expect(binder.shouldAttach!(instanceWithBot)).toBe(true)
@@ -97,7 +107,11 @@ describe('core Plugins', () => {
 
     const binder = bindInstanceLifecycle.mock.calls[0][1]
 
-    const instanceWithBot = { tgBot: {}, qqClient: {}, mediaFeature: undefined } as any
+    const instanceWithBot = {
+      tgBot: {},
+      qqClient: {},
+      mediaFeature: undefined,
+    } as any
     const instanceWithoutBot = { tgBot: undefined } as any
 
     expect(binder.shouldAttach!(instanceWithBot)).toBe(true)

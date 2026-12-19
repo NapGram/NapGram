@@ -52,7 +52,10 @@ describe('permissionChecker', () => {
       )
 
       expect(result).toBe(true)
-      expect(mockQQClient.getGroupMemberInfo).toHaveBeenCalledWith('789', '123456')
+      expect(mockQQClient.getGroupMemberInfo).toHaveBeenCalledWith(
+        '789',
+        '123456',
+      )
     })
 
     it('should return true for group admin', async () => {
@@ -100,9 +103,7 @@ describe('permissionChecker', () => {
     })
 
     it('should handle API errors gracefully for owner', async () => {
-      mockQQClient.getGroupMemberInfo.mockRejectedValue(
-        new Error('API Error'),
-      )
+      mockQQClient.getGroupMemberInfo.mockRejectedValue(new Error('API Error'))
 
       const result = await PermissionChecker.isGroupAdmin(
         mockQQClient,
@@ -114,9 +115,7 @@ describe('permissionChecker', () => {
     })
 
     it('should handle API errors gracefully', async () => {
-      mockQQClient.getGroupMemberInfo.mockRejectedValue(
-        new Error('API Error'),
-      )
+      mockQQClient.getGroupMemberInfo.mockRejectedValue(new Error('API Error'))
 
       const result = await PermissionChecker.isGroupOwner(
         mockQQClient,
@@ -199,7 +198,7 @@ describe('permissionChecker', () => {
           nickname: 'Owner',
           role: 'owner',
         } as any)
-      // Target is admin
+        // Target is admin
         .mockResolvedValueOnce({
           uin: '456',
           nickname: 'Admin',
@@ -225,7 +224,7 @@ describe('permissionChecker', () => {
           nickname: 'Admin',
           role: 'admin',
         } as any)
-      // Target is member
+        // Target is member
         .mockResolvedValueOnce({
           uin: '456',
           nickname: 'Member',
@@ -251,7 +250,7 @@ describe('permissionChecker', () => {
           nickname: 'Admin',
           role: 'admin',
         } as any)
-      // Target is owner
+        // Target is owner
         .mockResolvedValueOnce({
           uin: '456',
           nickname: 'Owner',
@@ -277,7 +276,7 @@ describe('permissionChecker', () => {
           nickname: 'Admin1',
           role: 'admin',
         } as any)
-      // Target is also admin
+        // Target is also admin
         .mockResolvedValueOnce({
           uin: '456',
           nickname: 'Admin2',
@@ -303,7 +302,7 @@ describe('permissionChecker', () => {
           nickname: 'Member1',
           role: 'member',
         } as any)
-      // Target is also member
+        // Target is also member
         .mockResolvedValueOnce({
           uin: '456',
           nickname: 'Member2',

@@ -7,22 +7,25 @@ const loggerMocks = (() => ({
   error: mock(),
 }))()
 
-const queryResult = (() => (
-  rows: Record<string, unknown>[] = [],
-  rowCount = rows.length,
-) => ({
-  rows,
-  rowCount,
-  command: 'SELECT',
-  oid: 0,
-  fields: [],
-}))()
+const queryResult = (
+  () =>
+  (rows: Record<string, unknown>[] = [], rowCount = rows.length) => ({
+    rows,
+    rowCount,
+    command: 'SELECT',
+    oid: 0,
+    fields: [],
+  })
+)()
 
 mock.module('@napgram/db-kit', async () => ({
   db: {
     execute: mock().mockResolvedValue(queryResult([], 1)),
   },
-  sql: mock((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings: [...strings], values })),
+  sql: mock((strings: TemplateStringsArray, ...values: unknown[]) => ({
+    strings: [...strings],
+    values,
+  })),
 }))
 
 mock.module('@napgram/logger-kit', async () => ({
@@ -102,7 +105,9 @@ describe('forwardPairChatType', () => {
     expect(parseQqChatType('群聊')).toBe('group')
     expect(parseQqChatType('unknown')).toBeUndefined()
     expect(parseQqChatType(123)).toBeUndefined()
-    expect(qqChatTypeFromMessage({ chat: { type: 'private' } } as any)).toBe('private')
+    expect(qqChatTypeFromMessage({ chat: { type: 'private' } } as any)).toBe(
+      'private',
+    )
     expect(qqChatTypeToMessageChatType('group')).toBe('group')
     expect(formatQqChatTypeLabel('private')).toBe('QQ 好友')
     expect(formatQqChatTypeLabel('group')).toBe('QQ 群')
@@ -119,7 +124,9 @@ describe('forwardPairChatType', () => {
 
   it('loads and attaches chat type for pairs without an in-memory type', async () => {
     const pair = { id: 10 } as any
-    db.execute.mockResolvedValueOnce(queryResult([createRawPair({ qqChatType: 'private' })]))
+    db.execute.mockResolvedValueOnce(
+      queryResult([createRawPair({ qqChatType: 'private' })]),
+    )
 
     await expect(getForwardPairChatType(pair)).resolves.toBe('private')
 
@@ -128,9 +135,13 @@ describe('forwardPairChatType', () => {
   })
 
   it('falls back to group when legacy databases lack personal-mode columns', async () => {
-    db.execute.mockRejectedValueOnce(new Error('column qqChatType does not exist'))
+    db.execute.mockRejectedValueOnce(
+      new Error('column qqChatType does not exist'),
+    )
 
-    await expect(getForwardPairChatType({ id: 10 } as any)).resolves.toBe('group')
+    await expect(getForwardPairChatType({ id: 10 } as any)).resolves.toBe(
+      'group',
+    )
 
     expect(loggerMocks.debug).not.toHaveBeenCalled()
   })
@@ -139,9 +150,14 @@ describe('forwardPairChatType', () => {
     const error = new Error('network down')
     db.execute.mockRejectedValueOnce(error)
 
-    await expect(getForwardPairChatType({ id: 10 } as any)).resolves.toBe('group')
+    await expect(getForwardPairChatType({ id: 10 } as any)).resolves.toBe(
+      'group',
+    )
 
-    expect(loggerMocks.debug).toHaveBeenCalledWith(error, 'Failed to read qqChatType for pair 10')
+    expect(loggerMocks.debug).toHaveBeenCalledWith(
+      error,
+      'Failed to read qqChatType for pair 10',
+    )
   })
 
   it('finds TG pairs and attaches chat type from storage', async () => {
@@ -149,19 +165,34 @@ describe('forwardPairChatType', () => {
     const forwardMap = createForwardMap({
       findByTG: mock().mockReturnValue(loaded),
     })
-    db.execute.mockResolvedValueOnce(queryResult([createRawPair({ qqChatType: 'private' })]))
+    db.execute.mockResolvedValueOnce(
+      queryResult([createRawPair({ qqChatType: 'private' })]),
+    )
 
-    const pair = await findPairByTGWithChatType(forwardMap, -10040004, undefined, false)
+    const pair = await findPairByTGWithChatType(
+      forwardMap,
+      -10040004,
+      undefined,
+      false,
+    )
 
     expect(pair).toBe(loaded)
     expect(pair?.qqChatType).toBe('private')
-    expect(forwardMap.findByTG).toHaveBeenCalledWith(-10040004, undefined, false)
+    expect(forwardMap.findByTG).toHaveBeenCalledWith(
+      -10040004,
+      undefined,
+      false,
+    )
   })
 
   it('returns undefined when no TG pair exists', async () => {
-    const forwardMap = createForwardMap({ findByTG: mock().mockReturnValue(undefined) })
+    const forwardMap = createForwardMap({
+      findByTG: mock().mockReturnValue(undefined),
+    })
 
-    await expect(findPairByTGWithChatType(forwardMap, -10040004, undefined, false)).resolves.toBeUndefined()
+    await expect(
+      findPairByTGWithChatType(forwardMap, -10040004, undefined, false),
+    ).resolves.toBeUndefined()
 
     expect(db.execute).not.toHaveBeenCalled()
   })
@@ -171,7 +202,9 @@ describe('forwardPairChatType', () => {
     const forwardMap = createForwardMap({
       getAll: mock().mockReturnValue([loaded]),
     })
-    db.execute.mockResolvedValueOnce(queryResult([createRawPair({ id: 10, qqChatType: 'private' })]))
+    db.execute.mockResolvedValueOnce(
+      queryResult([createRawPair({ id: 10, qqChatType: 'private' })]),
+    )
 
     const pair = await findPairByQQWithChatType(forwardMap, 7, 20002, 'private')
 
@@ -186,8 +219,15 @@ describe('forwardPairChatType', () => {
     })
     db.execute.mockResolvedValue(queryResult())
 
-    await expect(findPairByQQWithChatType(forwardMap, 7, 20002, 'private')).resolves.toBeUndefined()
-    const groupPair = await findPairByQQWithChatType(forwardMap, 7, 20002, 'group')
+    await expect(
+      findPairByQQWithChatType(forwardMap, 7, 20002, 'private'),
+    ).resolves.toBeUndefined()
+    const groupPair = await findPairByQQWithChatType(
+      forwardMap,
+      7,
+      20002,
+      'group',
+    )
 
     expect(groupPair).toBe(fallback)
     expect(groupPair?.qqChatType).toBe('group')
@@ -199,13 +239,27 @@ describe('forwardPairChatType', () => {
     })
     db.execute.mockRejectedValue(new Error('no such column: qqChatType'))
 
-    const groupPair = await addForwardPairWithChatType(forwardMap, 7, 20002, -10040004, BigInt(9), 'group')
+    const groupPair = await addForwardPairWithChatType(
+      forwardMap,
+      7,
+      20002,
+      -10040004,
+      BigInt(9),
+      'group',
+    )
 
     expect(groupPair.qqChatType).toBe('group')
     expect(forwardMap.add).toHaveBeenCalledWith(20002, -10040004, BigInt(9))
-    await expect(addForwardPairWithChatType(forwardMap, 7, 10001, -10040004, undefined, 'private'))
-      .rejects
-      .toThrow('数据库尚未应用个人模式迁移，无法绑定 QQ 好友')
+    await expect(
+      addForwardPairWithChatType(
+        forwardMap,
+        7,
+        10001,
+        -10040004,
+        undefined,
+        'private',
+      ),
+    ).rejects.toThrow('数据库尚未应用个人模式迁移，无法绑定 QQ 好友')
   })
 
   it('returns existing TG pair when it conflicts with a different QQ pair', async () => {
@@ -218,15 +272,30 @@ describe('forwardPairChatType', () => {
       .mockResolvedValueOnce(queryResult())
       .mockResolvedValueOnce(queryResult([existingQq]))
 
-    const pair = await addForwardPairWithChatType(forwardMap, 7, 20002, -10040004, undefined, 'group')
+    const pair = await addForwardPairWithChatType(
+      forwardMap,
+      7,
+      20002,
+      -10040004,
+      undefined,
+      'group',
+    )
 
     expect(pair).toBe(existingTg)
     expect(forwardMap.reload).not.toHaveBeenCalled()
   })
 
   it('updates an existing QQ pair and returns the reloaded TG pair', async () => {
-    const existingQq = createRawPair({ id: 21, qqChatType: 'group', qqDisplayName: 'Old Name' })
-    const reloaded = { id: 21, qqChatType: 'group', tgChatId: BigInt(-10040004) } as any
+    const existingQq = createRawPair({
+      id: 21,
+      qqChatType: 'group',
+      qqDisplayName: 'Old Name',
+    })
+    const reloaded = {
+      id: 21,
+      qqChatType: 'group',
+      tgChatId: BigInt(-10040004),
+    } as any
     const forwardMap = createForwardMap({
       findByTG: mock()
         .mockReturnValueOnce(undefined)
@@ -236,12 +305,20 @@ describe('forwardPairChatType', () => {
       .mockResolvedValueOnce(queryResult([existingQq]))
       .mockResolvedValueOnce(queryResult([], 1))
 
-    const pair = await addForwardPairWithChatType(forwardMap, 7, 20002, -10040004, BigInt(9), 'group', {
-      qqDisplayName: 'New Name',
-      autoCreated: true,
-      forwardMode: '11',
-      nicknameMode: '10',
-    })
+    const pair = await addForwardPairWithChatType(
+      forwardMap,
+      7,
+      20002,
+      -10040004,
+      BigInt(9),
+      'group',
+      {
+        qqDisplayName: 'New Name',
+        autoCreated: true,
+        forwardMode: '11',
+        nicknameMode: '10',
+      },
+    )
 
     expect(pair).toBe(reloaded)
     expect(db.execute).toHaveBeenCalledTimes(2)
@@ -269,11 +346,21 @@ describe('forwardPairChatType', () => {
       .mockResolvedValueOnce(queryResult())
       .mockResolvedValueOnce(queryResult([], 1))
 
-    await expect(addForwardPairWithChatType(forwardMap, 7, 20002, -10040004, undefined, 'group', {
-      qqDisplayName: 'Group Name',
-      tgProvisionedByUserSessionId: 66,
-      autoCreated: true,
-    })).rejects.toThrow('绑定失败：操作未生效，请重试')
+    await expect(
+      addForwardPairWithChatType(
+        forwardMap,
+        7,
+        20002,
+        -10040004,
+        undefined,
+        'group',
+        {
+          qqDisplayName: 'Group Name',
+          tgProvisionedByUserSessionId: 66,
+          autoCreated: true,
+        },
+      ),
+    ).rejects.toThrow('绑定失败：操作未生效，请重试')
 
     expect((db.execute.mock.calls[1][0] as any).values.slice(0, 10)).toEqual([
       BigInt(20002),

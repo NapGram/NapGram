@@ -7,10 +7,14 @@ function getLogger() {
   return resolveLoggerFactory(loggerFactory)('NapCatConvert')
 }
 
-export function napCatForwardMultiple(messages: WSSendReturn['get_forward_msg']['messages']): ForwardMessage[] {
+export function napCatForwardMultiple(
+  messages: WSSendReturn['get_forward_msg']['messages'],
+): ForwardMessage[] {
   return messages.map((it) => {
     const anyIt = it as any
-    const contentArray = Array.isArray(anyIt.message) ? anyIt.message : [anyIt.message]
+    const contentArray = Array.isArray(anyIt.message)
+      ? anyIt.message
+      : [anyIt.message]
     const validContent = contentArray.filter((elem: any) => elem != null)
 
     return {
@@ -20,21 +24,25 @@ export function napCatForwardMultiple(messages: WSSendReturn['get_forward_msg'][
       user_id: it.sender.user_id,
       seq: it.message_id,
       raw_message: it.raw_message,
-      message: validContent.map(napCatReceiveToMessageElem).filter((elem: any) => elem != null),
+      message: validContent
+        .map(napCatReceiveToMessageElem)
+        .filter((elem: any) => elem != null),
     }
   })
 }
 
 function napCatReceiveToMessageElem(data: Receive[keyof Receive]): any {
-  if (!data)
-    return null
+  if (!data) return null
 
   const anyData = data as any
   const type = anyData.type as string
   const logger = getLogger()
 
   if (!type) {
-    logger.warn('[napCatConvert] Element missing type:', JSON.stringify(anyData).substring(0, 200))
+    logger.warn(
+      '[napCatConvert] Element missing type:',
+      JSON.stringify(anyData).substring(0, 200),
+    )
     return null
   }
 
@@ -48,7 +56,10 @@ function napCatReceiveToMessageElem(data: Receive[keyof Receive]): any {
       return {
         ...(anyData.data || {}),
         type,
-        asface: anyData.data && 'sub_type' in anyData.data && Number.parseInt(String(anyData.data.sub_type)) > 0,
+        asface:
+          anyData.data &&
+          'sub_type' in anyData.data &&
+          Number.parseInt(String(anyData.data.sub_type)) > 0,
       }
     case 'sface':
     case 'image':
@@ -58,7 +69,10 @@ function napCatReceiveToMessageElem(data: Receive[keyof Receive]): any {
       return {
         ...(anyData.data || {}),
         type,
-        asface: anyData.data && 'sub_type' in anyData.data && Number.parseInt(String(anyData.data.sub_type)) > 0,
+        asface:
+          anyData.data &&
+          'sub_type' in anyData.data &&
+          Number.parseInt(String(anyData.data.sub_type)) > 0,
       }
     case 'mface':
       return {
@@ -69,8 +83,14 @@ function napCatReceiveToMessageElem(data: Receive[keyof Receive]): any {
     case 'at':
       return {
         type,
-        qq: anyData.data.qq === 'all' ? -1 : Number.parseInt(String(anyData.data.qq)),
-        text: anyData.data.qq === 'all' ? '@\u5168\u4f53\u6210\u5458' : `@${anyData.data.qq}`,
+        qq:
+          anyData.data.qq === 'all'
+            ? -1
+            : Number.parseInt(String(anyData.data.qq)),
+        text:
+          anyData.data.qq === 'all'
+            ? '@\u5168\u4f53\u6210\u5458'
+            : `@${anyData.data.qq}`,
       }
     case 'bface':
       return {
@@ -117,7 +137,10 @@ function napCatReceiveToMessageElem(data: Receive[keyof Receive]): any {
         id: Number(anyData.data.id),
       }
     default:
-      logger.warn(`[napCatConvert] Unknown message type: ${type}, data:`, JSON.stringify(anyData).substring(0, 300))
+      logger.warn(
+        `[napCatConvert] Unknown message type: ${type}, data:`,
+        JSON.stringify(anyData).substring(0, 300),
+      )
       return {
         type,
         ...(anyData.data || anyData),

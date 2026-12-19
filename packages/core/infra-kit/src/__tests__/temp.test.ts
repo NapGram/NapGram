@@ -3,12 +3,15 @@ import { runtimeFileIO } from '@napgram/runtime-kit'
 import { createTempFile, TEMP_PATH } from '../temp.js'
 
 const createdPaths: string[] = []
-const dirname = (filePath: string) => filePath.slice(0, filePath.lastIndexOf('/'))
+const dirname = (filePath: string) =>
+  filePath.slice(0, filePath.lastIndexOf('/'))
 
 afterEach(async () => {
-  await Promise.all(createdPaths.splice(0).map(async (filePath) => {
-    await runtimeFileIO.remove(filePath, { force: true })
-  }))
+  await Promise.all(
+    createdPaths.splice(0).map(async (filePath) => {
+      await runtimeFileIO.remove(filePath, { force: true })
+    }),
+  )
 })
 
 describe('temp utils', () => {

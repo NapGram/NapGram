@@ -37,15 +37,15 @@
 
 ## 🏗️ Tech Stack
 
-| Component | Technology | Notes |
-|-----------|-----------|-------|
-| **QQ adapter** | [NapCat](https://github.com/NapNeko/NapCatQQ) | WebSocket-based protocol adapter |
-| **TG adapter** | [mtcute](https://github.com/mtcute/mtcute) | Native MTProto (no Bot API proxy) |
-| **Language** | TypeScript 5.0+ | Strict mode, end-to-end type safety |
-| **Frontend** | React 19 + Vite | Tailwind CSS 4, Shadcn UI, Recharts |
-| **Runtime** | Bun 1.4+ | Bun-native runtime |
-| **Persistence** | PostgreSQL + Prisma 7 | Typed ORM, schema & migrations |
-| **Testing** | Bun Test | Unit tests and lcov coverage gate |
+| Component       | Technology                                    | Notes                               |
+| --------------- | --------------------------------------------- | ----------------------------------- |
+| **QQ adapter**  | [NapCat](https://github.com/NapNeko/NapCatQQ) | WebSocket-based protocol adapter    |
+| **TG adapter**  | [mtcute](https://github.com/mtcute/mtcute)    | Native MTProto (no Bot API proxy)   |
+| **Language**    | TypeScript 5.0+                               | Strict mode, end-to-end type safety |
+| **Frontend**    | React 19 + Vite                               | Tailwind CSS 4, Shadcn UI, Recharts |
+| **Runtime**     | Bun 1.4+                                      | Bun-native runtime                  |
+| **Persistence** | PostgreSQL + Prisma 7                         | Typed ORM, schema & migrations      |
+| **Testing**     | Bun Test                                      | Unit tests and lcov coverage gate   |
 
 ## 🚀 Quick Start
 
@@ -95,6 +95,7 @@ docker-compose up -d
 ```
 
 **NapCat Configuration**:
+
 - Ensure NapCat has WebSocket or HTTP interface enabled
 - Configure `NAPCAT_WS_URL` in `docker-compose.yml`
 - NapCat and NapGram must be in the same network or accessible to each other
@@ -127,23 +128,27 @@ bun start
 ## 🧩 Feature Modules
 
 ### 📨 Message Handling
+
 - **ForwardFeature**: Core forwarding logic with deduplication and advanced strategies
 - **RecallFeature**: Bidirectional recall synchronization (QQ <-> Telegram)
 - **MediaFeature**: Unified media download and transcoding (Silk/Ogg/Images/Videos/Files)
 - **ModeFilter**: Message mode filter (Group/Private/Allowlist/Blocklist)
 
 ### 👥 Group & Interaction
+
 - **GroupManagement**: Group management (Member changes, Invite/Kick handling)
 - **QQInteraction**: QQ interaction handling (Friend/Group requests via TG buttons)
 - **RequestManagement**: Centralized request management system
 
 ### 📊 System & Monitoring
+
 - **Monitoring**: Real-time system monitoring (CPU/Memory/Event Loop Latency)
 - **Statistics**: Message statistics and data analysis
 - **PingPong**: Latency check and connectivity testing
 - **Notifications**: Offline/Reconnect notifications (NapCat disconnect alerts)
 
 ### 🛠️ Admin Suite (Web Console)
+
 - **WebConsole**: Full-featured Web Dashboard (built-in)
   - **Instance Management**: Multi-instance management
   - **Pair Management**: Visual forwarding binding management
@@ -154,6 +159,7 @@ bun start
   - ⚠️ The UI source lives in the `napgram-ui-dist` repository; this repository only ships the built `web/dist` artifacts.
 
 ### 🚀 Advanced
+
 - **Gateway**: API Gateway (External access support)
 - **Commands**: Powerful command system (send `/help` for full list)
 - **Flags**: Feature toggles and flags management

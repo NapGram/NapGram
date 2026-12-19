@@ -6,11 +6,15 @@ const migrationFolder = new URL('./drizzle/', import.meta.url)
 
 async function applyCurrentMigrations(database: PGlite) {
   const journalFile = Bun.file(new URL('meta/_journal.json', migrationFolder))
-  const journal = await journalFile.json() as { entries: Array<{ tag: string }> }
+  const journal = (await journalFile.json()) as {
+    entries: Array<{ tag: string }>
+  }
 
   let executed = 0
   for (const entry of journal.entries) {
-    const sql = await Bun.file(new URL(`${entry.tag}.sql`, migrationFolder)).text()
+    const sql = await Bun.file(
+      new URL(`${entry.tag}.sql`, migrationFolder),
+    ).text()
     for (const statement of splitSqlStatements(sql)) {
       await database.exec(statement)
       executed++
@@ -32,16 +36,21 @@ describe('Drizzle PostgreSQL migrations', () => {
     await database.waitReady
 
     const applied = await applyCurrentMigrations(database)
-    const [state] = (await database.query(`
+    const [state] = (
+      await database.query(`
       SELECT current_database() AS database_name,
              current_schema() AS schema_name,
              current_setting('search_path') AS search_path,
              to_regclass('"Instance"')::text AS instance
-    `)).rows
+    `)
+    ).rows
 
     expect(applied.migrationCount).toBeGreaterThan(0)
     expect(applied.statementCount).toBeGreaterThan(0)
-    expect(state).toMatchObject({ schema_name: 'public', search_path: 'public', instance: '"Instance"' })
+    expect(state).toMatchObject({
+      schema_name: 'public',
+      search_path: 'public',
+      instance: '"Instance"',
+    })
   })
-
 })

@@ -42,8 +42,7 @@ export default {
     // 使用 ffmpeg 将 PCM 转为 OGG
     try {
       await conventPcmToOgg(path, outputPath)
-    }
-    finally {
+    } finally {
       cleanup()
     }
   },
@@ -70,13 +69,14 @@ export default {
       ])
 
       // 2. 读取 PCM
-      const pcmUint8Array = Uint8Array.from(await runtimeFileIO.readBytes(pcmPath))
+      const pcmUint8Array = Uint8Array.from(
+        await runtimeFileIO.readBytes(pcmPath),
+      )
 
       // 3. 编码为 SILK (24000Hz)
       const result = await encode(pcmUint8Array, 24000)
       return Uint8Array.from(result.data)
-    }
-    finally {
+    } finally {
       cleanup()
     }
   },

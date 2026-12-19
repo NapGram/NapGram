@@ -23,8 +23,7 @@ export default async function (fastify: FastifyInstance) {
 
       const arrayBuffer = await response.arrayBuffer()
       return new Uint8Array(arrayBuffer)
-    }
-    catch (e) {
+    } catch (e) {
       logger.error(`Failed to fetch avatar for ${userId}:`, e)
       return ErrorResponses.notFound(reply, 'Avatar not found')
     }

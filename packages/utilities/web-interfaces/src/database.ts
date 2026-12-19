@@ -1,20 +1,30 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { requirePermission } from '@napgram/auth-kit'
-import { ApiResponse, and, count, db, desc, eq, getLogger, schema, sql } from './web-deps.js'
+import {
+  ApiResponse,
+  and,
+  count,
+  db,
+  desc,
+  eq,
+  getLogger,
+  schema,
+  sql,
+} from './web-deps.js'
 import { stringifyBigInts } from './web-http.js'
 
 const logger = getLogger('database')
 
 function normalizeBigInt(value: any): any {
-  if (typeof value === 'bigint')
-    return value.toString()
-  if (Array.isArray(value))
-    return value.map(normalizeBigInt)
+  if (typeof value === 'bigint') return value.toString()
+  if (Array.isArray(value)) return value.map(normalizeBigInt)
   if (value && typeof value === 'object') {
-    if (value instanceof Date)
-      return value
-    const entries = Object.entries(value).map(([key, item]) => [key, normalizeBigInt(item)])
+    if (value instanceof Date) return value
+    const entries = Object.entries(value).map(([key, item]) => [
+      key,
+      normalizeBigInt(item),
+    ])
     return Object.fromEntries(entries)
   }
   return value
@@ -38,54 +48,60 @@ export default async function (fastify: FastifyInstance) {
    */
   fastify.get<{
     Querystring: { schema?: string }
-  }>('/api/admin/database/tables', {
-    preHandler: requirePermission('database:read'),
-  }, async (request) => {
-    try {
-      const schemaName = request.query.schema || 'public'
-      const result = await db.execute(sql`
+  }>(
+    '/api/admin/database/tables',
+    {
+      preHandler: requirePermission('database:read'),
+    },
+    async (request) => {
+      try {
+        const schemaName = request.query.schema || 'public'
+        const result = await db.execute(sql`
                 SELECT tablename 
                 FROM pg_tables 
                 WHERE schemaname = ${schemaName}
                 ORDER BY tablename;
 `)
-      const rows = result as any[]
-      return {
-        success: true,
-        data: rows.map((r: any) => r.tablename),
+        const rows = result as any[]
+        return {
+          success: true,
+          data: rows.map((r: any) => r.tablename),
+        }
+      } catch (error: any) {
+        logger.error(error, 'database_tables_list_failed')
+        throw error
       }
-    }
-    catch (error: any) {
-      logger.error(error, 'database_tables_list_failed')
-      throw error
-    }
-  })
+    },
+  )
 
   /**
    * 获取 schema 列表
    */
-  fastify.get('/api/admin/database/schemas', {
-    preHandler: requirePermission('database:read'),
-  }, async () => {
-    try {
-      const result = await db.execute(sql`
+  fastify.get(
+    '/api/admin/database/schemas',
+    {
+      preHandler: requirePermission('database:read'),
+    },
+    async () => {
+      try {
+        const result = await db.execute(sql`
                 SELECT schema_name
                 FROM information_schema.schemata
                 WHERE schema_name NOT LIKE 'pg_%'
                   AND schema_name <> 'information_schema'
                 ORDER BY schema_name;
 `)
-      const rows = result as any[]
-      return {
-        success: true,
-        data: rows.map((r: any) => r.schema_name),
+        const rows = result as any[]
+        return {
+          success: true,
+          data: rows.map((r: any) => r.schema_name),
+        }
+      } catch (error: any) {
+        logger.error(error, 'database_schema_list_failed')
+        throw error
       }
-    }
-    catch (error: any) {
-      logger.error(error, 'database_schema_list_failed')
-      throw error
-    }
-  })
+    },
+  )
 
   /**
    * 获取表结构
@@ -93,29 +109,32 @@ export default async function (fastify: FastifyInstance) {
   fastify.get<{
     Params: { tableName: string }
     Querystring: { schema?: string }
-  }>('/api/admin/database/tables/:tableName/schema', {
-    preHandler: requirePermission('database:read'),
-  }, async (request, reply) => {
-    const { tableName } = request.params
-    const schemaName = request.query.schema || 'public'
+  }>(
+    '/api/admin/database/tables/:tableName/schema',
+    {
+      preHandler: requirePermission('database:read'),
+    },
+    async (request, reply) => {
+      const { tableName } = request.params
+      const schemaName = request.query.schema || 'public'
 
-    try {
-      // 验证表名是否存在
-      const tablesResult = await db.execute(sql`
+      try {
+        // 验证表名是否存在
+        const tablesResult = await db.execute(sql`
                 SELECT tablename 
                 FROM pg_tables 
                 WHERE schemaname = ${schemaName} AND tablename = ${tableName};
 `)
-      const tables = tablesResult as any[]
+        const tables = tablesResult as any[]
 
-      if (tables.length === 0) {
-        return reply.code(404).send({
-          success: false,
-          error: '表不存在',
-        })
-      }
+        if (tables.length === 0) {
+          return reply.code(404).send({
+            success: false,
+            error: '表不存在',
+          })
+        }
 
-      const columnsResult = await db.execute(sql`
+        const columnsResult = await db.execute(sql`
 SELECT
 column_name,
   data_type,
@@ -126,18 +145,18 @@ column_name,
                   AND table_name = ${tableName}
                 ORDER BY ordinal_position;
 `)
-      const columns = columnsResult as any[]
+        const columns = columnsResult as any[]
 
-      return { success: true, data: columns }
-    }
-    catch (error: any) {
-      logger.error(error, 'database_schema_fetch_failed')
-      return reply.code(500).send({
-        success: false,
-        error: error.message,
-      })
-    }
-  })
+        return { success: true, data: columns }
+      } catch (error: any) {
+        logger.error(error, 'database_schema_fetch_failed')
+        return reply.code(500).send({
+          success: false,
+          error: error.message,
+        })
+      }
+    },
+  )
 
   /**
    * 查询表数据（分页）
@@ -151,91 +170,94 @@ column_name,
       sortOrder?: string
       schema?: string
     }
-  }>('/api/admin/database/tables/:tableName/data', {
-    preHandler: requirePermission('database:read'),
-  }, async (request, reply) => {
-    const { tableName } = request.params
-    const {
-      page = '1',
-      pageSize = '50',
-      sortBy,
-      sortOrder = 'ASC',
-      schema = 'public',
-    } = request.query
+  }>(
+    '/api/admin/database/tables/:tableName/data',
+    {
+      preHandler: requirePermission('database:read'),
+    },
+    async (request, reply) => {
+      const { tableName } = request.params
+      const {
+        page = '1',
+        pageSize = '50',
+        sortBy,
+        sortOrder = 'ASC',
+        schema = 'public',
+      } = request.query
 
-    try {
-      // 验证表名
-      const tablesResult = await db.execute(sql`
+      try {
+        // 验证表名
+        const tablesResult = await db.execute(sql`
                 SELECT tablename 
                 FROM pg_tables 
                 WHERE schemaname = ${schema} AND tablename = ${tableName};
 `)
-      const tables = tablesResult as any[]
+        const tables = tablesResult as any[]
 
-      if (tables.length === 0) {
-        return reply.code(404).send({
-          success: false,
-          error: '表不存在',
-        })
-      }
+        if (tables.length === 0) {
+          return reply.code(404).send({
+            success: false,
+            error: '表不存在',
+          })
+        }
 
-      const pageNum = Math.max(Number.parseInt(page, 10) || 1, 1)
-      const pageSizeNum = Math.min(Number.parseInt(pageSize, 10) || 50, 200) // 最大 200 条
-      const offset = (pageNum - 1) * pageSizeNum
+        const pageNum = Math.max(Number.parseInt(page, 10) || 1, 1)
+        const pageSizeNum = Math.min(Number.parseInt(pageSize, 10) || 50, 200) // 最大 200 条
+        const offset = (pageNum - 1) * pageSizeNum
 
-      let orderClause = ''
-      if (sortBy) {
-        const columnsResult = await db.execute(sql`
+        let orderClause = ''
+        if (sortBy) {
+          const columnsResult = await db.execute(sql`
                     SELECT column_name 
                     FROM information_schema.columns
                     WHERE table_schema = ${schema} 
                       AND table_name = ${tableName}
                       AND column_name = ${sortBy};
 `)
-        const columns = columnsResult as any[]
+          const columns = columnsResult as any[]
 
-        if (columns.length > 0) {
-          const order = sortOrder.toUpperCase() === 'DESC' ? 'DESC' : 'ASC'
-          orderClause = `ORDER BY ${quoteIdentifier(sortBy)} ${order}`
+          if (columns.length > 0) {
+            const order = sortOrder.toUpperCase() === 'DESC' ? 'DESC' : 'ASC'
+            orderClause = `ORDER BY ${quoteIdentifier(sortBy)} ${order}`
+          }
         }
-      }
 
-      const tableRef = sql.raw(quoteQualifiedName(schema, tableName))
-      const orderChunk = orderClause ? sql.raw(orderClause) : sql.raw('')
+        const tableRef = sql.raw(quoteQualifiedName(schema, tableName))
+        const orderChunk = orderClause ? sql.raw(orderClause) : sql.raw('')
 
-      const dataResult = await db.execute(sql`
+        const dataResult = await db.execute(sql`
         SELECT *
         FROM ${tableRef}
         ${orderChunk}
         LIMIT ${pageSizeNum}
         OFFSET ${offset}
       `)
-      const data = dataResult as any[]
+        const data = dataResult as any[]
 
-      const countResult = await db.execute(sql`
+        const countResult = await db.execute(sql`
         SELECT COUNT(*) as count
         FROM ${tableRef}
       `)
-      const countRows = countResult as any[]
+        const countRows = countResult as any[]
 
-      return {
-        success: true,
-        data: {
-          rows: normalizeBigInt(data),
-          total: Number(countRows[0].count),
-          page: pageNum,
-          pageSize: pageSizeNum,
-        },
+        return {
+          success: true,
+          data: {
+            rows: normalizeBigInt(data),
+            total: Number(countRows[0].count),
+            page: pageNum,
+            pageSize: pageSizeNum,
+          },
+        }
+      } catch (error: any) {
+        logger.error(error, 'database_data_fetch_failed')
+        return reply.code(500).send({
+          success: false,
+          error: error.message,
+        })
       }
-    }
-    catch (error: any) {
-      logger.error(error, 'database_data_fetch_failed')
-      return reply.code(500).send({
-        success: false,
-        error: error.message,
-      })
-    }
-  })
+    },
+  )
 
   /**
    * 执行自定义 SQL 查询
@@ -250,199 +272,220 @@ column_name,
       sql: string
       readOnly?: boolean
     }
-  }>('/api/admin/database/query', {
-    preHandler: requirePermission('database:write'),
-  }, async (request, reply) => {
-    try {
-      const { sql: rawSql, readOnly } = querySchema.parse(request.body)
-      const auth = (request as any).auth
+  }>(
+    '/api/admin/database/query',
+    {
+      preHandler: requirePermission('database:write'),
+    },
+    async (request, reply) => {
+      try {
+        const { sql: rawSql, readOnly } = querySchema.parse(request.body)
+        const auth = (request as any).auth
 
-      // 只读模式检查
-      if (readOnly && !/^\s*SELECT/i.test(rawSql.trim())) {
-        return reply.code(403).send({
-          success: false,
-          error: '只读模式下仅允许 SELECT 查询',
-        })
-      }
-
-      // 危险操作检测
-      const dangerousKeywords = ['DROP', 'TRUNCATE', 'ALTER', 'CREATE']
-
-      for (const keyword of dangerousKeywords) {
-        const regex = new RegExp(`\\b${keyword} \\b`, 'i')
-        if (regex.test(rawSql)) {
+        // 只读模式检查
+        if (readOnly && !/^\s*SELECT/i.test(rawSql.trim())) {
           return reply.code(403).send({
             success: false,
-            error: `不允许执行包含 ${keyword} 的操作`,
+            error: '只读模式下仅允许 SELECT 查询',
           })
         }
-      }
 
-      // 执行查询
-      const resultRaw = await db.execute(sql.raw(rawSql))
-      const result = resultRaw as any[]
-      const rowCount = Array.isArray(result) ? result.length : 0
+        // 危险操作检测
+        const dangerousKeywords = ['DROP', 'TRUNCATE', 'ALTER', 'CREATE']
 
-      // 记录审计日志
-      await db.insert(schema.adminAuditLog).values({
-        userId: auth.userId,
-        action: 'database_query',
-        resource: 'database',
-        details: stringifyBigInts({
-          sql: rawSql.substring(0, 500), // 截断过长的 SQL
+        for (const keyword of dangerousKeywords) {
+          const regex = new RegExp(`\\b${keyword} \\b`, 'i')
+          if (regex.test(rawSql)) {
+            return reply.code(403).send({
+              success: false,
+              error: `不允许执行包含 ${keyword} 的操作`,
+            })
+          }
+        }
+
+        // 执行查询
+        const resultRaw = await db.execute(sql.raw(rawSql))
+        const result = resultRaw as any[]
+        const rowCount = Array.isArray(result) ? result.length : 0
+
+        // 记录审计日志
+        await db
+          .insert(schema.adminAuditLog)
+          .values({
+            userId: auth.userId,
+            action: 'database_query',
+            resource: 'database',
+            details: stringifyBigInts({
+              sql: rawSql.substring(0, 500), // 截断过长的 SQL
+              rowCount,
+            }),
+            ipAddress: request.ip,
+            userAgent: request.headers['user-agent'],
+          })
+          .catch((err: any) => {
+            logger.warn(err, 'audit_log_failed')
+          })
+
+        return {
+          success: true,
+          data: normalizeBigInt(result),
           rowCount,
-        }),
-        ipAddress: request.ip,
-        userAgent: request.headers['user-agent'],
-      }).catch((err: any) => {
-        logger.warn(err, 'audit_log_failed')
-      })
+        }
+      } catch (error: any) {
+        if (error instanceof z.ZodError) {
+          return reply.code(400).send({
+            success: false,
+            error: error.issues[0].message,
+          })
+        }
 
-      return {
-        success: true,
-        data: normalizeBigInt(result),
-        rowCount,
-      }
-    }
-    catch (error: any) {
-      if (error instanceof z.ZodError) {
+        logger.error(error, 'database_query_failed')
         return reply.code(400).send({
           success: false,
-          error: error.issues[0].message,
+          error: error.message,
         })
       }
-
-      logger.error(error, 'database_query_failed')
-      return reply.code(400).send({
-        success: false,
-        error: error.message,
-      })
-    }
-  })
+    },
+  )
 
   /**
    * 更新记录
    */
   fastify.put<{
-    Params: { tableName: string, id: string }
+    Params: { tableName: string; id: string }
     Querystring: { schema?: string }
     Body: Record<string, any>
-  }>('/api/admin/database/tables/:tableName/rows/:id', {
-    preHandler: requirePermission('database:write'),
-  }, async (request, reply) => {
-    const { tableName, id } = request.params
-    const schemaName = request.query.schema || 'public'
-    const updates = request.body
-    const auth = (request as any).auth
+  }>(
+    '/api/admin/database/tables/:tableName/rows/:id',
+    {
+      preHandler: requirePermission('database:write'),
+    },
+    async (request, reply) => {
+      const { tableName, id } = request.params
+      const schemaName = request.query.schema || 'public'
+      const updates = request.body
+      const auth = (request as any).auth
 
-    try {
-      // 验证表名
-      const tablesResult = await db.execute(sql`
+      try {
+        // 验证表名
+        const tablesResult = await db.execute(sql`
                 SELECT tablename 
                 FROM pg_tables 
                 WHERE schemaname = ${schemaName} AND tablename = ${tableName};
 `)
-      const tables = tablesResult as any[]
+        const tables = tablesResult as any[]
 
-      if (tables.length === 0) {
-        return reply.code(404).send({
-          success: false,
-          error: '表不存在',
-        })
-      }
+        if (tables.length === 0) {
+          return reply.code(404).send({
+            success: false,
+            error: '表不存在',
+          })
+        }
 
-      if (Object.keys(updates).length === 0) {
-        return reply.code(400).send({
-          success: false,
-          error: '没有要更新的字段',
-        })
-      }
+        if (Object.keys(updates).length === 0) {
+          return reply.code(400).send({
+            success: false,
+            error: '没有要更新的字段',
+          })
+        }
 
-      const setEntries = Object.entries(updates)
-      const setFragments = setEntries.map(([column, value]) => sql`${sql.raw(quoteIdentifier(column))} = ${value}`)
+        const setEntries = Object.entries(updates)
+        const setFragments = setEntries.map(
+          ([column, value]) =>
+            sql`${sql.raw(quoteIdentifier(column))} = ${value}`,
+        )
 
-      await db.execute(sql`
+        await db.execute(sql`
         UPDATE ${sql.raw(quoteQualifiedName(schemaName, tableName))}
         SET ${sql.join(setFragments, sql.raw(', '))}
         WHERE id = ${id}
       `)
 
-      await db.insert(schema.adminAuditLog).values({
-        userId: auth.userId,
-        action: 'database_update',
-        resource: tableName,
-        resourceId: String(id),
-        details: stringifyBigInts(updates),
-        ipAddress: request.ip,
-        userAgent: request.headers['user-agent'],
-      }).catch((err: any) => {
-        logger.warn(err, 'audit_log_failed')
-      })
+        await db
+          .insert(schema.adminAuditLog)
+          .values({
+            userId: auth.userId,
+            action: 'database_update',
+            resource: tableName,
+            resourceId: String(id),
+            details: stringifyBigInts(updates),
+            ipAddress: request.ip,
+            userAgent: request.headers['user-agent'],
+          })
+          .catch((err: any) => {
+            logger.warn(err, 'audit_log_failed')
+          })
 
-      return { success: true }
-    }
-    catch (error: any) {
-      logger.error(error, 'database_update_failed')
-      return reply.code(400).send({
-        success: false,
-        error: error.message,
-      })
-    }
-  })
+        return { success: true }
+      } catch (error: any) {
+        logger.error(error, 'database_update_failed')
+        return reply.code(400).send({
+          success: false,
+          error: error.message,
+        })
+      }
+    },
+  )
 
   /**
    * 删除记录
    */
   fastify.delete<{
-    Params: { tableName: string, id: string }
+    Params: { tableName: string; id: string }
     Querystring: { schema?: string }
-  }>('/api/admin/database/tables/:tableName/rows/:id', {
-    preHandler: requirePermission('database:write'),
-  }, async (request, reply) => {
-    const { tableName, id } = request.params
-    const schemaName = request.query.schema || 'public'
-    const auth = (request as any).auth
+  }>(
+    '/api/admin/database/tables/:tableName/rows/:id',
+    {
+      preHandler: requirePermission('database:write'),
+    },
+    async (request, reply) => {
+      const { tableName, id } = request.params
+      const schemaName = request.query.schema || 'public'
+      const auth = (request as any).auth
 
-    try {
-      // 验证表名
-      const tablesResult = await db.execute(sql`
+      try {
+        // 验证表名
+        const tablesResult = await db.execute(sql`
                 SELECT tablename 
                 FROM pg_tables 
                 WHERE schemaname = ${schemaName} AND tablename = ${tableName};
             `)
-      const tables = tablesResult as any[]
+        const tables = tablesResult as any[]
 
-      if (tables.length === 0) {
-        return reply.code(404).send({
-          success: false,
-          error: '表不存在',
-        })
-      }
+        if (tables.length === 0) {
+          return reply.code(404).send({
+            success: false,
+            error: '表不存在',
+          })
+        }
 
-      await db.execute(sql`
+        await db.execute(sql`
         DELETE FROM ${sql.raw(quoteQualifiedName(schemaName, tableName))}
         WHERE id = ${id}
       `)
 
-      await db.insert(schema.adminAuditLog).values({
-        userId: auth.userId,
-        action: 'database_delete',
-        resource: tableName,
-        resourceId: String(id),
-        ipAddress: request.ip,
-        userAgent: request.headers['user-agent'],
-      }).catch((err: any) => {
-        logger.warn(err, 'audit_log_failed')
-      })
+        await db
+          .insert(schema.adminAuditLog)
+          .values({
+            userId: auth.userId,
+            action: 'database_delete',
+            resource: tableName,
+            resourceId: String(id),
+            ipAddress: request.ip,
+            userAgent: request.headers['user-agent'],
+          })
+          .catch((err: any) => {
+            logger.warn(err, 'audit_log_failed')
+          })
 
-      return { success: true }
-    }
-    catch (error: any) {
-      logger.error(error, 'database_delete_failed')
-      return reply.code(400).send({
-        success: false,
-        error: error.message,
-      })
-    }
-  })
+        return { success: true }
+      } catch (error: any) {
+        logger.error(error, 'database_delete_failed')
+        return reply.code(400).send({
+          success: false,
+          error: error.message,
+        })
+      }
+    },
+  )
 }

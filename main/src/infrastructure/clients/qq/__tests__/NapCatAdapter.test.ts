@@ -3,7 +3,12 @@ import { bunEnv } from '../../../../shared/utils/runtime.js'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 
 // Mock dependencies
-const { mockNapLinkInstance, mockLogger, mockMessageConverter, mockNapLinkConstructor } = (() => {
+const {
+  mockNapLinkInstance,
+  mockLogger,
+  mockMessageConverter,
+  mockNapLinkConstructor,
+} = (() => {
   const mockNapLink = {
     on: mock(),
     once: mock(),
@@ -175,11 +180,14 @@ describe('napCatAdapter', () => {
     reconnect: true,
   }
 
-  const waitTick = () => new Promise(resolve => setTimeout(resolve, 10))
+  const waitTick = () => new Promise((resolve) => setTimeout(resolve, 10))
 
   // Helper to trigger an event on the mock client
   const triggerClientEvent = (event: string, ...args: any[]) => {
-    const calls = [...mockNapLinkInstance.on.mock.calls, ...mockNapLinkInstance.once.mock.calls]
+    const calls = [
+      ...mockNapLinkInstance.on.mock.calls,
+      ...mockNapLinkInstance.once.mock.calls,
+    ]
     calls
       .filter((call: any) => call[0] === event)
       .forEach((call: any) => call[1](...args))
@@ -219,7 +227,10 @@ describe('napCatAdapter', () => {
 
     // Default success overrides
     mockNapLinkInstance.hydrateMessage.mockResolvedValue(undefined)
-    mockNapLinkInstance.getLoginInfo.mockResolvedValue({ user_id: 123456, nickname: 'Me' })
+    mockNapLinkInstance.getLoginInfo.mockResolvedValue({
+      user_id: 123456,
+      nickname: 'Me',
+    })
 
     await import('../index')
     const module = await import('@napgram/qq-client')
@@ -230,9 +241,18 @@ describe('napCatAdapter', () => {
 
   it('should initialize correctly', () => {
     expect(adapter.clientType).toBe('napcat')
-    expect(mockNapLinkInstance.on).toHaveBeenCalledWith('connect', expect.any(Function))
-    expect(mockNapLinkInstance.on).toHaveBeenCalledWith('disconnect', expect.any(Function))
-    expect(mockNapLinkInstance.on).toHaveBeenCalledWith('message', expect.any(Function))
+    expect(mockNapLinkInstance.on).toHaveBeenCalledWith(
+      'connect',
+      expect.any(Function),
+    )
+    expect(mockNapLinkInstance.on).toHaveBeenCalledWith(
+      'disconnect',
+      expect.any(Function),
+    )
+    expect(mockNapLinkInstance.on).toHaveBeenCalledWith(
+      'message',
+      expect.any(Function),
+    )
   })
 
   it('should pass a fixed reconnect policy to NapLink', () => {
@@ -284,14 +304,20 @@ describe('napCatAdapter', () => {
     config.logging.logger.error('error-msg', new Error('boom'))
 
     expect(mockLogger.warn).toHaveBeenCalledWith('warn-msg', { detail: 'w' })
-    expect(mockLogger.error).toHaveBeenCalledWith('error-msg', expect.any(Error))
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'error-msg',
+      expect.any(Error),
+    )
   })
 
   it('should handle connect event', () => {
     const onOnline = mock()
     adapter.on('online', onOnline)
 
-    mockNapLinkInstance.getLoginInfo.mockResolvedValue({ user_id: 123456, nickname: 'TestUser' })
+    mockNapLinkInstance.getLoginInfo.mockResolvedValue({
+      user_id: 123456,
+      nickname: 'TestUser',
+    })
 
     triggerClientEvent('connect')
 
@@ -302,7 +328,10 @@ describe('napCatAdapter', () => {
   })
 
   it('should update self info on connect', async () => {
-    mockNapLinkInstance.getLoginInfo.mockResolvedValue({ user_id: 9991, nickname: 'Updated1' })
+    mockNapLinkInstance.getLoginInfo.mockResolvedValue({
+      user_id: 9991,
+      nickname: 'Updated1',
+    })
     triggerClientEvent('connect')
 
     // Wait for async refreshSelfInfo
@@ -310,14 +339,19 @@ describe('napCatAdapter', () => {
 
     expect(adapter.uin).toBe(9991)
     expect(adapter.nickname).toBe('Updated1')
-    expect(mockLogger.info).toHaveBeenCalledWith(expect.stringContaining('Logged in as Updated1'))
+    expect(mockLogger.info).toHaveBeenCalledWith(
+      expect.stringContaining('Logged in as Updated1'),
+    )
   })
 
   it('should handle getLoginInfo failure', async () => {
     mockNapLinkInstance.getLoginInfo.mockRejectedValue(new Error('Login fail'))
     triggerClientEvent('connect')
     await new Promise(process.nextTick)
-    expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Failed to get login info'), expect.any(Error))
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      expect.stringContaining('Failed to get login info'),
+      expect.any(Error),
+    )
   })
 
   it('should handle disconnect event', () => {
@@ -331,7 +365,13 @@ describe('napCatAdapter', () => {
     const onLost = mock()
     adapter.on('connection:lost', onLost)
     triggerClientEvent('connection:lost', { timestamp: 1000, attempts: 5 })
-    expect(onLost).toHaveBeenCalledWith(expect.objectContaining({ timestamp: 1000, reason: expect.stringContaining('exceeded (5)'), attempts: 5 }))
+    expect(onLost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        timestamp: 1000,
+        reason: expect.stringContaining('exceeded (5)'),
+        attempts: 5,
+      }),
+    )
   })
 
   it('should handle connection restored', () => {
@@ -360,7 +400,10 @@ describe('napCatAdapter', () => {
       const rawMsg = {
         message: [{ type: 'text', data: { text: 'hello' } }],
       }
-      mockMessageConverter.fromNapCat.mockReturnValue({ id: 'msg1', content: 'hello' })
+      mockMessageConverter.fromNapCat.mockReturnValue({
+        id: 'msg1',
+        content: 'hello',
+      })
 
       triggerClientEvent('message', rawMsg)
       await waitTick()
@@ -392,10 +435,15 @@ describe('napCatAdapter', () => {
     })
 
     it('should handle message processing error', async () => {
-      mockNapLinkInstance.hydrateMessage.mockRejectedValue(new Error('Hydrate failed'))
+      mockNapLinkInstance.hydrateMessage.mockRejectedValue(
+        new Error('Hydrate failed'),
+      )
       triggerClientEvent('message', {})
       await waitTick()
-      expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Failed to handle message event'), expect.any(Error))
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to handle message event'),
+        expect.any(Error),
+      )
     })
   })
 
@@ -470,7 +518,11 @@ describe('napCatAdapter', () => {
       const onPoke = mock()
       adapter.on('poke', onPoke)
       // Group poke
-      triggerClientEvent('notice.notify.poke', { group_id: 50, user_id: 60, target_id: 70 })
+      triggerClientEvent('notice.notify.poke', {
+        group_id: 50,
+        user_id: 60,
+        target_id: 70,
+      })
       expect(onPoke).toHaveBeenCalledWith('50', '60', '70')
 
       // Private poke (group_id missing)
@@ -482,21 +534,32 @@ describe('napCatAdapter', () => {
       const onInputStatus = mock()
       adapter.on('input.status', onInputStatus)
 
-      triggerClientEvent('notice.notify.input_status', { user_id: 60, group_id: 50, status_text: 'typing' })
-      expect(onInputStatus).toHaveBeenCalledWith(expect.objectContaining({
-        chatId: '50',
-        chatType: 'group',
-        userId: '60',
-        typing: true,
-      }))
+      triggerClientEvent('notice.notify.input_status', {
+        user_id: 60,
+        group_id: 50,
+        status_text: 'typing',
+      })
+      expect(onInputStatus).toHaveBeenCalledWith(
+        expect.objectContaining({
+          chatId: '50',
+          chatType: 'group',
+          userId: '60',
+          typing: true,
+        }),
+      )
 
-      triggerClientEvent('notice.input_status', { user_id: 60, status_text: '' })
-      expect(onInputStatus).toHaveBeenCalledWith(expect.objectContaining({
-        chatId: '60',
-        chatType: 'private',
-        userId: '60',
-        typing: false,
-      }))
+      triggerClientEvent('notice.input_status', {
+        user_id: 60,
+        status_text: '',
+      })
+      expect(onInputStatus).toHaveBeenCalledWith(
+        expect.objectContaining({
+          chatId: '60',
+          chatType: 'private',
+          userId: '60',
+          typing: false,
+        }),
+      )
     })
   })
 
@@ -504,7 +567,12 @@ describe('napCatAdapter', () => {
     it('should handle friend request', () => {
       const onRequest = mock()
       adapter.on('request.friend', onRequest)
-      triggerClientEvent('request.friend', { flag: 'f1', user_id: 33, comment: 'hi', time: 123 })
+      triggerClientEvent('request.friend', {
+        flag: 'f1',
+        user_id: 33,
+        comment: 'hi',
+        time: 123,
+      })
       expect(onRequest).toHaveBeenCalledWith({
         flag: 'f1',
         userId: '33',
@@ -516,7 +584,14 @@ describe('napCatAdapter', () => {
     it('should handle group request', () => {
       const onRequest = mock()
       adapter.on('request.group', onRequest)
-      triggerClientEvent('request.group', { flag: 'g1', group_id: 44, user_id: 55, sub_type: 'add', comment: 'join', time: 456 })
+      triggerClientEvent('request.group', {
+        flag: 'g1',
+        group_id: 44,
+        user_id: 55,
+        sub_type: 'add',
+        comment: 'join',
+        time: 456,
+      })
       expect(onRequest).toHaveBeenCalledWith({
         flag: 'g1',
         groupId: '44',
@@ -541,11 +616,22 @@ describe('napCatAdapter', () => {
         group_id: 100,
         message: ['converted'],
       })
-      expect(receipt).toEqual(expect.objectContaining({ messageId: '12345', timestamp: expect.any(Number), success: true, seq: 12345 }))
+      expect(receipt).toEqual(
+        expect.objectContaining({
+          messageId: '12345',
+          timestamp: expect.any(Number),
+          success: true,
+          seq: 12345,
+        }),
+      )
     })
 
     it('should send private message with pre-converted segments', async () => {
-      const msg: any = { chat: { type: 'private' }, content: ['pre'], __napCatSegments: true }
+      const msg: any = {
+        chat: { type: 'private' },
+        content: ['pre'],
+        __napCatSegments: true,
+      }
       mockNapLinkInstance.sendMessage.mockResolvedValue({ message_id: 67890 })
 
       const receipt = await adapter.sendMessage('200', msg)
@@ -555,11 +641,22 @@ describe('napCatAdapter', () => {
         user_id: 200,
         message: ['pre'],
       })
-      expect(receipt).toEqual(expect.objectContaining({ messageId: '67890', timestamp: expect.any(Number), success: true, seq: 67890 }))
+      expect(receipt).toEqual(
+        expect.objectContaining({
+          messageId: '67890',
+          timestamp: expect.any(Number),
+          success: true,
+          seq: 67890,
+        }),
+      )
     })
 
     it('should enrich sent message receipts from getMessage when send result is sparse', async () => {
-      const msg: any = { chat: { type: 'private' }, content: ['pre'], __napCatSegments: true }
+      const msg: any = {
+        chat: { type: 'private' },
+        content: ['pre'],
+        __napCatSegments: true,
+      }
       mockNapLinkInstance.sendMessage.mockResolvedValue({ message_id: 67890 })
       mockNapLinkInstance.getMessage.mockResolvedValue({
         message_id: 67890,
@@ -571,21 +668,32 @@ describe('napCatAdapter', () => {
       const receipt = await adapter.sendMessage('200', msg)
 
       expect(mockNapLinkInstance.getMessage).toHaveBeenCalledWith('67890')
-      expect(receipt).toEqual(expect.objectContaining({
-        messageId: '67890',
-        seq: 67890,
-        rand: 999,
-        time: 123456,
-        senderId: '123456',
-      }))
+      expect(receipt).toEqual(
+        expect.objectContaining({
+          messageId: '67890',
+          seq: 67890,
+          rand: 999,
+          time: 123456,
+          senderId: '123456',
+        }),
+      )
     })
 
     it('should handle sendMessage error', async () => {
       // Use __napCatSegments to bypass converter and force error in sendMessage call
       mockNapLinkInstance.sendMessage.mockRejectedValue(new Error('Send fail'))
 
-      const receipt = await adapter.sendMessage('300', { chat: { type: 'private' }, content: [], __napCatSegments: true } as any)
-      expect(receipt).toEqual({ messageId: '', timestamp: expect.any(Number), success: false, error: 'Send fail' })
+      const receipt = await adapter.sendMessage('300', {
+        chat: { type: 'private' },
+        content: [],
+        __napCatSegments: true,
+      } as any)
+      expect(receipt).toEqual({
+        messageId: '',
+        timestamp: expect.any(Number),
+        success: false,
+        error: 'Send fail',
+      })
     })
 
     it('should send group forward message with configurable timeout', async () => {
@@ -593,23 +701,34 @@ describe('napCatAdapter', () => {
       bunEnv.NAPCAT_FORWARD_TIMEOUT_MS = '900000'
 
       try {
-        mockNapLinkInstance.sendGroupForwardMessage.mockResolvedValue({ message_id: 111 })
+        mockNapLinkInstance.sendGroupForwardMessage.mockResolvedValue({
+          message_id: 111,
+        })
         const receipt = await adapter.sendGroupForwardMsg('400', [])
-        expect(mockNapLinkInstance.sendGroupForwardMessage).toHaveBeenCalledWith('400', [], {
+        expect(
+          mockNapLinkInstance.sendGroupForwardMessage,
+        ).toHaveBeenCalledWith('400', [], {
           timeout: 900000,
           retries: 0,
         })
-        expect(receipt).toEqual(expect.objectContaining({ messageId: '111', timestamp: expect.any(Number), success: true, seq: 111 }))
+        expect(receipt).toEqual(
+          expect.objectContaining({
+            messageId: '111',
+            timestamp: expect.any(Number),
+            success: true,
+            seq: 111,
+          }),
+        )
 
-        mockNapLinkInstance.sendGroupForwardMessage.mockRejectedValue(new Error('Fail'))
+        mockNapLinkInstance.sendGroupForwardMessage.mockRejectedValue(
+          new Error('Fail'),
+        )
         const receipt2 = await adapter.sendGroupForwardMsg('400', [])
         expect(receipt2.success).toBe(false)
-      }
-      finally {
+      } finally {
         if (previousTimeout === undefined) {
           delete bunEnv.NAPCAT_FORWARD_TIMEOUT_MS
-        }
-        else {
+        } else {
           bunEnv.NAPCAT_FORWARD_TIMEOUT_MS = previousTimeout
         }
       }
@@ -626,7 +745,9 @@ describe('napCatAdapter', () => {
 
       const res = await adapter.getMessage('666')
       expect(mockNapLinkInstance.getMessage).toHaveBeenCalledWith('666')
-      expect(mockMessageConverter.fromNapCat).toHaveBeenCalledWith({ raw: 'msg' })
+      expect(mockMessageConverter.fromNapCat).toHaveBeenCalledWith({
+        raw: 'msg',
+      })
       expect(res).toEqual({ id: 'mapped' })
 
       mockNapLinkInstance.getMessage.mockRejectedValue(new Error('Not found'))
@@ -654,7 +775,9 @@ describe('napCatAdapter', () => {
           message_type: 'private',
         },
       ]
-      mockNapLinkInstance.getForwardMessage.mockResolvedValue({ messages: nodes })
+      mockNapLinkInstance.getForwardMessage.mockResolvedValue({
+        messages: nodes,
+      })
       const expected = napCatForwardMultiple(nodes as any)
 
       const res = await adapter.getForwardMsg('888')
@@ -702,7 +825,10 @@ describe('napCatAdapter', () => {
     })
 
     it('should get friend info', async () => {
-      mockNapLinkInstance.getStrangerInfo.mockResolvedValue({ user_id: 3, nickname: 'n3' })
+      mockNapLinkInstance.getStrangerInfo.mockResolvedValue({
+        user_id: 3,
+        nickname: 'n3',
+      })
       const info = await adapter.getFriendInfo('3')
       expect(info).toEqual({ id: '3', name: 'n3' })
 
@@ -711,7 +837,10 @@ describe('napCatAdapter', () => {
     })
 
     it('should get group info', async () => {
-      mockNapLinkInstance.getGroupInfo.mockResolvedValue({ group_id: 11, group_name: 'g11' })
+      mockNapLinkInstance.getGroupInfo.mockResolvedValue({
+        group_id: 11,
+        group_name: 'g11',
+      })
       const info = await adapter.getGroupInfo('11')
       expect(info).toEqual({ id: '11', type: 'group', name: 'g11' })
 
@@ -721,7 +850,10 @@ describe('napCatAdapter', () => {
 
     it('should pass through basic API calls', async () => {
       await adapter.getGroupMemberInfo('1', '2')
-      expect(mockNapLinkInstance.getGroupMemberInfo).toHaveBeenCalledWith('1', '2')
+      expect(mockNapLinkInstance.getGroupMemberInfo).toHaveBeenCalledWith(
+        '1',
+        '2',
+      )
 
       await adapter.getUserInfo('3')
       expect(mockNapLinkInstance.getStrangerInfo).toHaveBeenCalledWith('3')
@@ -736,43 +868,78 @@ describe('napCatAdapter', () => {
       expect(mockNapLinkInstance.disconnect).toHaveBeenCalled()
 
       await adapter.callApi('method', { a: 1 })
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('method', { a: 1 })
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('method', {
+        a: 1,
+      })
     })
 
     it('should handle ban/kick user', async () => {
       await adapter.banUser('g', 'u', 100)
-      expect(mockNapLinkInstance.setGroupBan).toHaveBeenCalledWith('g', 'u', 100)
+      expect(mockNapLinkInstance.setGroupBan).toHaveBeenCalledWith(
+        'g',
+        'u',
+        100,
+      )
 
       await adapter.unbanUser('g', 'u')
       expect(mockNapLinkInstance.unsetGroupBan).toHaveBeenCalledWith('g', 'u')
 
       await adapter.kickUser('g', 'u', true)
-      expect(mockNapLinkInstance.setGroupKick).toHaveBeenCalledWith('g', 'u', true)
+      expect(mockNapLinkInstance.setGroupKick).toHaveBeenCalledWith(
+        'g',
+        'u',
+        true,
+      )
 
       await adapter.setGroupCard('g', 'u', 'card')
-      expect(mockNapLinkInstance.setGroupCard).toHaveBeenCalledWith('g', 'u', 'card')
+      expect(mockNapLinkInstance.setGroupCard).toHaveBeenCalledWith(
+        'g',
+        'u',
+        'card',
+      )
     })
 
     it('should handle advanced group config', async () => {
       await adapter.setGroupWholeBan('g', true)
-      expect(mockNapLinkInstance.setGroupWholeBan).toHaveBeenCalledWith('g', true)
+      expect(mockNapLinkInstance.setGroupWholeBan).toHaveBeenCalledWith(
+        'g',
+        true,
+      )
 
       await adapter.setGroupAdmin('g', 'u', true)
-      expect(mockNapLinkInstance.setGroupAdmin).toHaveBeenCalledWith('g', 'u', true)
+      expect(mockNapLinkInstance.setGroupAdmin).toHaveBeenCalledWith(
+        'g',
+        'u',
+        true,
+      )
 
       await adapter.setGroupName('g', 'name')
       expect(mockNapLinkInstance.setGroupName).toHaveBeenCalledWith('g', 'name')
 
       await adapter.setGroupSpecialTitle('g', 'u', 'title', 10)
-      expect(mockNapLinkInstance.setGroupSpecialTitle).toHaveBeenCalledWith('g', 'u', 'title', 10)
+      expect(mockNapLinkInstance.setGroupSpecialTitle).toHaveBeenCalledWith(
+        'g',
+        'u',
+        'title',
+        10,
+      )
     })
 
     it('should handle requests', async () => {
       await adapter.handleFriendRequest('f', true, 'rem')
-      expect(mockNapLinkInstance.handleFriendRequest).toHaveBeenCalledWith('f', true, 'rem')
+      expect(mockNapLinkInstance.handleFriendRequest).toHaveBeenCalledWith(
+        'f',
+        true,
+        'rem',
+      )
 
       await adapter.handleGroupRequest('g', 'add', false, 'reason')
-      expect(mockNapLinkInstance.handleGroupRequest).toHaveBeenCalledWith('g', 'add', false, 'reason')
+      expect(mockNapLinkInstance.handleGroupRequest).toHaveBeenCalledWith(
+        'g',
+        'add',
+        false,
+        'reason',
+      )
     })
 
     it('should send like and get honor', async () => {
@@ -780,7 +947,10 @@ describe('napCatAdapter', () => {
       expect(mockNapLinkInstance.sendLike).toHaveBeenCalledWith('u', 5)
 
       await adapter.getGroupHonorInfo('g', 'all')
-      expect(mockNapLinkInstance.getGroupHonorInfo).toHaveBeenCalledWith('g', 'all')
+      expect(mockNapLinkInstance.getGroupHonorInfo).toHaveBeenCalledWith(
+        'g',
+        'all',
+      )
     })
     it('should delegate all API methods', async () => {
       const methods = [
@@ -874,10 +1044,10 @@ describe('napCatAdapter', () => {
 
       for (const method of methods) {
         // Ensure mock exists
-        expect(mockNapLinkInstance.api).toHaveProperty(method);
+        expect(mockNapLinkInstance.api).toHaveProperty(method)
 
         // Mock return value
-        (mockNapLinkInstance.api as any)[method].mockResolvedValue('success')
+        ;(mockNapLinkInstance.api as any)[method].mockResolvedValue('success')
 
         // Call adapter method (safely cast to any)
         const res = await (adapter as any)[method]('arg')
@@ -915,56 +1085,88 @@ describe('napCatAdapter', () => {
     })
 
     it('should handle setGroupWholeBan error', async () => {
-      mockNapLinkInstance.setGroupWholeBan.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.setGroupWholeBan('g', true)).rejects.toThrow('设置全员禁言失败: upstream')
+      mockNapLinkInstance.setGroupWholeBan.mockRejectedValue(
+        new Error('upstream'),
+      )
+      await expect(adapter.setGroupWholeBan('g', true)).rejects.toThrow(
+        '设置全员禁言失败: upstream',
+      )
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
     it('should handle setGroupAdmin error', async () => {
       mockNapLinkInstance.setGroupAdmin.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.setGroupAdmin('g', 'u', true)).rejects.toThrow('设置管理员失败: upstream')
+      await expect(adapter.setGroupAdmin('g', 'u', true)).rejects.toThrow(
+        '设置管理员失败: upstream',
+      )
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
     it('should handle setGroupName error', async () => {
       mockNapLinkInstance.setGroupName.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.setGroupName('g', 'n')).rejects.toThrow('修改群名失败: upstream')
+      await expect(adapter.setGroupName('g', 'n')).rejects.toThrow(
+        '修改群名失败: upstream',
+      )
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
     it('should handle setGroupSpecialTitle error', async () => {
-      mockNapLinkInstance.setGroupSpecialTitle.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.setGroupSpecialTitle('g', 'u', 't')).rejects.toThrow('设置专属头衔失败: upstream')
+      mockNapLinkInstance.setGroupSpecialTitle.mockRejectedValue(
+        new Error('upstream'),
+      )
+      await expect(adapter.setGroupSpecialTitle('g', 'u', 't')).rejects.toThrow(
+        '设置专属头衔失败: upstream',
+      )
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
     it('should handle handleFriendRequest error', async () => {
-      mockNapLinkInstance.handleFriendRequest.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.handleFriendRequest('f', true)).rejects.toThrow('处理好友申请失败: upstream')
+      mockNapLinkInstance.handleFriendRequest.mockRejectedValue(
+        new Error('upstream'),
+      )
+      await expect(adapter.handleFriendRequest('f', true)).rejects.toThrow(
+        '处理好友申请失败: upstream',
+      )
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
     it('should handle handleGroupRequest error', async () => {
-      mockNapLinkInstance.handleGroupRequest.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.handleGroupRequest('g', 'add', true)).rejects.toThrow('处理加群申请失败: upstream')
+      mockNapLinkInstance.handleGroupRequest.mockRejectedValue(
+        new Error('upstream'),
+      )
+      await expect(
+        adapter.handleGroupRequest('g', 'add', true),
+      ).rejects.toThrow('处理加群申请失败: upstream')
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
     it('should handle sendLike error', async () => {
       mockNapLinkInstance.sendLike.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.sendLike('u', 1)).rejects.toThrow('点赞失败: upstream')
+      await expect(adapter.sendLike('u', 1)).rejects.toThrow(
+        '点赞失败: upstream',
+      )
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
     it('should validate sendLike times', async () => {
-      await expect(adapter.sendLike('u', 0)).rejects.toThrow('点赞次数必须在1-10之间')
-      await expect(adapter.sendLike('u', 11)).rejects.toThrow('点赞次数必须在1-10之间')
+      await expect(adapter.sendLike('u', 0)).rejects.toThrow(
+        '点赞次数必须在1-10之间',
+      )
+      await expect(adapter.sendLike('u', 11)).rejects.toThrow(
+        '点赞次数必须在1-10之间',
+      )
     })
 
     it('should handle getGroupHonorInfo error', async () => {
-      mockNapLinkInstance.getGroupHonorInfo.mockRejectedValue(new Error('upstream'))
-      await expect(adapter.getGroupHonorInfo('g')).rejects.toThrow('获取群荣誉信息失败: upstream')
-      await expect(adapter.getGroupHonorInfo('g')).rejects.toThrow('获取群荣誉信息失败: upstream')
+      mockNapLinkInstance.getGroupHonorInfo.mockRejectedValue(
+        new Error('upstream'),
+      )
+      await expect(adapter.getGroupHonorInfo('g')).rejects.toThrow(
+        '获取群荣誉信息失败: upstream',
+      )
+      await expect(adapter.getGroupHonorInfo('g')).rejects.toThrow(
+        '获取群荣誉信息失败: upstream',
+      )
       expect(mockLogger.error).toHaveBeenCalled()
     })
   })
@@ -974,8 +1176,14 @@ describe('napCatAdapter', () => {
     const fallbacks: Record<string, [string, any]> = {
       getGroupShutList: ['get_group_shut_list', { group_id: 'g' }],
       sendPrivateForwardMessage: ['send_private_forward_msg', { u: 1 }],
-      forwardFriendSingleMsg: ['forward_friend_single_msg', { user_id: 'u', message_id: 'm' }],
-      forwardGroupSingleMsg: ['forward_group_single_msg', { group_id: 'g', message_id: 'm' }],
+      forwardFriendSingleMsg: [
+        'forward_friend_single_msg',
+        { user_id: 'u', message_id: 'm' },
+      ],
+      forwardGroupSingleMsg: [
+        'forward_group_single_msg',
+        { group_id: 'g', message_id: 'm' },
+      ],
       sendForwardMsg: ['send_forward_msg', { f: 1 }],
       sendGroupNotice: ['_send_group_notice', { n: 1 }],
       getGroupNotice: ['_get_group_notice', { group_id: 'g' }],
@@ -985,8 +1193,14 @@ describe('napCatAdapter', () => {
       sendGroupArkShare: ['send_group_ark_share', { group_id: 'g' }],
       getMiniAppArk: ['get_mini_app_ark', { m: 1 }],
       getAiCharacters: ['get_ai_characters', { group_id: 'g', chat_type: 1 }],
-      getAiRecord: ['get_ai_record', { group_id: 'g', character: 'c', text: 't' }],
-      sendGroupAiRecord: ['send_group_ai_record', { group_id: 'g', character: 'c', text: 't' }],
+      getAiRecord: [
+        'get_ai_record',
+        { group_id: 'g', character: 'c', text: 't' },
+      ],
+      sendGroupAiRecord: [
+        'send_group_ai_record',
+        { group_id: 'g', character: 'c', text: 't' },
+      ],
       setGroupSign: ['set_group_sign', { group_id: 'g' }],
       sendGroupSign: ['send_group_sign', { group_id: 'g' }],
       getClientkey: ['get_clientkey', undefined], // no args
@@ -1008,37 +1222,41 @@ describe('napCatAdapter', () => {
           // Construct args based on method signature
           // This is a bit hacky, we try to pass reasonable args
           // If method matches key in fallbacks map
-          if (method === 'getGroupShutList' || method === 'getGroupNotice' || method === 'sendGroupArkShare' || method === 'setGroupSign' || method === 'sendGroupSign') {
+          if (
+            method === 'getGroupShutList' ||
+            method === 'getGroupNotice' ||
+            method === 'sendGroupArkShare' ||
+            method === 'setGroupSign' ||
+            method === 'sendGroupSign'
+          ) {
             await (adapter as any)[method]('g')
-          }
-          else if (method === 'forwardFriendSingleMsg') {
+          } else if (method === 'forwardFriendSingleMsg') {
             await (adapter as any)[method]('u', 'm')
-          }
-          else if (method === 'forwardGroupSingleMsg') {
+          } else if (method === 'forwardGroupSingleMsg') {
             await (adapter as any)[method]('g', 'm')
-          }
-          else if (method === 'getAiCharacters') {
+          } else if (method === 'getAiCharacters') {
             await (adapter as any)[method]('g') // chatType default 1
-          }
-          else if (method === 'getAiRecord' || method === 'sendGroupAiRecord') {
+          } else if (
+            method === 'getAiRecord' ||
+            method === 'sendGroupAiRecord'
+          ) {
             await (adapter as any)[method]('g', 'c', 't')
-          }
-          else if (method === 'getClientkey') {
+          } else if (method === 'getClientkey') {
             await (adapter as any)[method]()
-          }
-          else {
+          } else {
             // Params object
             await (adapter as any)[method](args)
           }
 
           if (args) {
-            expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(apiName, expect.objectContaining(args))
-          }
-          else {
+            expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+              apiName,
+              expect.objectContaining(args),
+            )
+          } else {
             expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(apiName)
           }
-        }
-        catch (e) {
+        } catch (e) {
           throw new Error(`Fallback test failed for ${method}: ${e}`)
         }
       }
@@ -1048,300 +1266,403 @@ describe('napCatAdapter', () => {
     })
 
     it('should fallback for delGroupNotice', async () => {
-      (mockNapLinkInstance.api as any).delGroupNotice = undefined
+      ;(mockNapLinkInstance.api as any).delGroupNotice = undefined
       await adapter.delGroupNotice('g', '123')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('_del_group_notice', { group_id: 'g', notice_id: 123 });
-      (mockNapLinkInstance.api as any).delGroupNotice = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        '_del_group_notice',
+        { group_id: 'g', notice_id: 123 },
+      )
+      ;(mockNapLinkInstance.api as any).delGroupNotice = mock()
     })
 
     it('should fallback for setOnlineStatus', async () => {
-      (mockNapLinkInstance.api as any).setOnlineStatus = undefined
+      ;(mockNapLinkInstance.api as any).setOnlineStatus = undefined
       await adapter.setOnlineStatus(1, 2, 3)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('set_online_status', { status: 1, ext_status: 2, battery_status: 3 });
-      (mockNapLinkInstance.api as any).setOnlineStatus = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'set_online_status',
+        { status: 1, ext_status: 2, battery_status: 3 },
+      )
+      ;(mockNapLinkInstance.api as any).setOnlineStatus = mock()
     })
 
     it('should fallback for setDiyOnlineStatus', async () => {
-      (mockNapLinkInstance.api as any).setDiyOnlineStatus = undefined
+      ;(mockNapLinkInstance.api as any).setDiyOnlineStatus = undefined
       await adapter.setDiyOnlineStatus(1, 'w', 2)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('set_diy_online_status', { face_id: 1, wording: 'w', face_type: 2 });
-      (mockNapLinkInstance.api as any).setDiyOnlineStatus = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'set_diy_online_status',
+        { face_id: 1, wording: 'w', face_type: 2 },
+      )
+      ;(mockNapLinkInstance.api as any).setDiyOnlineStatus = mock()
     })
 
     it('should fallback for setGroupRemark', async () => {
-      (mockNapLinkInstance.api as any).setGroupRemark = undefined
+      ;(mockNapLinkInstance.api as any).setGroupRemark = undefined
       await adapter.setGroupRemark('g', 'remark')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('set_group_remark', { group_id: 'g', remark: 'remark' });
-      (mockNapLinkInstance.api as any).setGroupRemark = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'set_group_remark',
+        { group_id: 'g', remark: 'remark' },
+      )
+      ;(mockNapLinkInstance.api as any).setGroupRemark = mock()
     })
 
     it('should fallback for getGroupInfoEx', async () => {
-      (mockNapLinkInstance.api as any).getGroupInfoEx = undefined
+      ;(mockNapLinkInstance.api as any).getGroupInfoEx = undefined
       await adapter.getGroupInfoEx('g')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_group_info_ex', { group_id: 'g' });
-      (mockNapLinkInstance.api as any).getGroupInfoEx = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_group_info_ex',
+        { group_id: 'g' },
+      )
+      ;(mockNapLinkInstance.api as any).getGroupInfoEx = mock()
     })
 
     it('should fallback for getGroupDetailInfo', async () => {
-      (mockNapLinkInstance.api as any).getGroupDetailInfo = undefined
+      ;(mockNapLinkInstance.api as any).getGroupDetailInfo = undefined
       await adapter.getGroupDetailInfo('g')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_group_detail_info', { group_id: 'g' });
-      (mockNapLinkInstance.api as any).getGroupDetailInfo = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_group_detail_info',
+        { group_id: 'g' },
+      )
+      ;(mockNapLinkInstance.api as any).getGroupDetailInfo = mock()
     })
 
     it('should fallback for getGroupIgnoredNotifies', async () => {
-      (mockNapLinkInstance.api as any).getGroupIgnoredNotifies = undefined
+      ;(mockNapLinkInstance.api as any).getGroupIgnoredNotifies = undefined
       await adapter.getGroupIgnoredNotifies()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_group_ignored_notifies');
-      (mockNapLinkInstance.api as any).getGroupIgnoredNotifies = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_group_ignored_notifies',
+      )
+      ;(mockNapLinkInstance.api as any).getGroupIgnoredNotifies = mock()
     })
 
     it('should fallback for getRkeyEx', async () => {
-      (mockNapLinkInstance.api as any).getRkeyEx = undefined
+      ;(mockNapLinkInstance.api as any).getRkeyEx = undefined
       await adapter.getRkeyEx()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_rkey');
-      (mockNapLinkInstance.api as any).getRkeyEx = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_rkey')
+      ;(mockNapLinkInstance.api as any).getRkeyEx = mock()
     })
 
     it('should fallback for getRkeyServer', async () => {
-      (mockNapLinkInstance.api as any).getRkeyServer = undefined
+      ;(mockNapLinkInstance.api as any).getRkeyServer = undefined
       await adapter.getRkeyServer()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_rkey_server');
-      (mockNapLinkInstance.api as any).getRkeyServer = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_rkey_server',
+      )
+      ;(mockNapLinkInstance.api as any).getRkeyServer = mock()
     })
 
     it('should fallback for getRkey', async () => {
-      (mockNapLinkInstance.api as any).getRkey = undefined
+      ;(mockNapLinkInstance.api as any).getRkey = undefined
       await adapter.getRkey()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('nc_get_rkey');
-      (mockNapLinkInstance.api as any).getRkey = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('nc_get_rkey')
+      ;(mockNapLinkInstance.api as any).getRkey = mock()
     })
 
     it('should fallback for setFriendRemark', async () => {
-      (mockNapLinkInstance.api as any).setFriendRemark = undefined
+      ;(mockNapLinkInstance.api as any).setFriendRemark = undefined
       await adapter.setFriendRemark('u', 'remark')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('set_friend_remark', { user_id: 'u', remark: 'remark' });
-      (mockNapLinkInstance.api as any).setFriendRemark = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'set_friend_remark',
+        { user_id: 'u', remark: 'remark' },
+      )
+      ;(mockNapLinkInstance.api as any).setFriendRemark = mock()
     })
 
     it('should fallback for deleteFriend', async () => {
-      (mockNapLinkInstance.api as any).deleteFriend = undefined
+      ;(mockNapLinkInstance.api as any).deleteFriend = undefined
       await adapter.deleteFriend('u')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('delete_friend', { user_id: 'u' });
-      (mockNapLinkInstance.api as any).deleteFriend = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'delete_friend',
+        { user_id: 'u' },
+      )
+      ;(mockNapLinkInstance.api as any).deleteFriend = mock()
     })
 
     it('should fallback for getUnidirectionalFriendList', async () => {
-      (mockNapLinkInstance.api as any).getUnidirectionalFriendList = undefined
+      ;(mockNapLinkInstance.api as any).getUnidirectionalFriendList = undefined
       await adapter.getUnidirectionalFriendList()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_unidirectional_friend_list');
-      (mockNapLinkInstance.api as any).getUnidirectionalFriendList = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_unidirectional_friend_list',
+      )
+      ;(mockNapLinkInstance.api as any).getUnidirectionalFriendList = mock()
     })
 
     it('should fallback for handleQuickOperation', async () => {
-      (mockNapLinkInstance.api as any).handleQuickOperation = undefined
+      ;(mockNapLinkInstance.api as any).handleQuickOperation = undefined
       await adapter.handleQuickOperation({ ctx: 'test' }, { op: 'approve' })
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('.handle_quick_operation', { context: { ctx: 'test' }, operation: { op: 'approve' } });
-      (mockNapLinkInstance.api as any).handleQuickOperation = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        '.handle_quick_operation',
+        { context: { ctx: 'test' }, operation: { op: 'approve' } },
+      )
+      ;(mockNapLinkInstance.api as any).handleQuickOperation = mock()
     })
 
     it('should fallback for getModelShow', async () => {
-      (mockNapLinkInstance.api as any).getModelShow = undefined
+      ;(mockNapLinkInstance.api as any).getModelShow = undefined
       await adapter.getModelShow('model1')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('_get_model_show', { model: 'model1' });
-      (mockNapLinkInstance.api as any).getModelShow = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        '_get_model_show',
+        { model: 'model1' },
+      )
+      ;(mockNapLinkInstance.api as any).getModelShow = mock()
     })
 
     it('should fallback for setModelShow', async () => {
-      (mockNapLinkInstance.api as any).setModelShow = undefined
+      ;(mockNapLinkInstance.api as any).setModelShow = undefined
       await adapter.setModelShow('model1', 'show1')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('_set_model_show', { model: 'model1', model_show: 'show1' });
-      (mockNapLinkInstance.api as any).setModelShow = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        '_set_model_show',
+        { model: 'model1', model_show: 'show1' },
+      )
+      ;(mockNapLinkInstance.api as any).setModelShow = mock()
     })
 
     it('should fallback for getPacketStatus', async () => {
-      (mockNapLinkInstance.api as any).getPacketStatus = undefined
+      ;(mockNapLinkInstance.api as any).getPacketStatus = undefined
       await adapter.getPacketStatus()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('nc_get_packet_status');
-      (mockNapLinkInstance.api as any).getPacketStatus = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'nc_get_packet_status',
+      )
+      ;(mockNapLinkInstance.api as any).getPacketStatus = mock()
     })
 
     it('should fallback for setInputStatus', async () => {
-      (mockNapLinkInstance.api as any).setInputStatus = undefined
+      ;(mockNapLinkInstance.api as any).setInputStatus = undefined
       await adapter.setInputStatus('u', 1)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('set_input_status', { user_id: 'u', event_type: 1, eventType: 1 });
-      (mockNapLinkInstance.api as any).setInputStatus = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'set_input_status',
+        { user_id: 'u', event_type: 1, eventType: 1 },
+      )
+      ;(mockNapLinkInstance.api as any).setInputStatus = mock()
     })
 
     it('should fallback for ocrImage', async () => {
-      (mockNapLinkInstance.api as any).ocrImage = undefined
+      ;(mockNapLinkInstance.api as any).ocrImage = undefined
       await adapter.ocrImage('img.jpg', false)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('ocr_image', { image: 'img.jpg' });
-      (mockNapLinkInstance.api as any).ocrImage = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('ocr_image', {
+        image: 'img.jpg',
+      })
+      ;(mockNapLinkInstance.api as any).ocrImage = mock()
     })
 
     it('should fallback for translateEn2zh', async () => {
-      (mockNapLinkInstance.api as any).translateEn2zh = undefined
+      ;(mockNapLinkInstance.api as any).translateEn2zh = undefined
       await adapter.translateEn2zh(['hello', 'world'])
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('translate_en2zh', { words: ['hello', 'world'] });
-      (mockNapLinkInstance.api as any).translateEn2zh = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'translate_en2zh',
+        { words: ['hello', 'world'] },
+      )
+      ;(mockNapLinkInstance.api as any).translateEn2zh = mock()
     })
 
     it('should fallback for checkUrlSafely', async () => {
-      (mockNapLinkInstance.api as any).checkUrlSafely = undefined
+      ;(mockNapLinkInstance.api as any).checkUrlSafely = undefined
       await adapter.checkUrlSafely('https://example.com')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('check_url_safely', { url: 'https://example.com' });
-      (mockNapLinkInstance.api as any).checkUrlSafely = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'check_url_safely',
+        { url: 'https://example.com' },
+      )
+      ;(mockNapLinkInstance.api as any).checkUrlSafely = mock()
     })
 
     it('should fallback for canSendRecord', async () => {
-      (mockNapLinkInstance.api as any).canSendRecord = undefined
+      ;(mockNapLinkInstance.api as any).canSendRecord = undefined
       await adapter.canSendRecord()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('can_send_record');
-      (mockNapLinkInstance.api as any).canSendRecord = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'can_send_record',
+      )
+      ;(mockNapLinkInstance.api as any).canSendRecord = mock()
     })
 
     it('should fallback for getCookies', async () => {
-      (mockNapLinkInstance.api as any).getCookies = undefined
+      ;(mockNapLinkInstance.api as any).getCookies = undefined
       await adapter.getCookies('example.com')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_cookies', { domain: 'example.com' });
-      (mockNapLinkInstance.api as any).getCookies = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_cookies', {
+        domain: 'example.com',
+      })
+      ;(mockNapLinkInstance.api as any).getCookies = mock()
     })
 
     it('should fallback for getCsrfToken', async () => {
-      (mockNapLinkInstance.api as any).getCsrfToken = undefined
+      ;(mockNapLinkInstance.api as any).getCsrfToken = undefined
       await adapter.getCsrfToken()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_csrf_token');
-      (mockNapLinkInstance.api as any).getCsrfToken = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_csrf_token')
+      ;(mockNapLinkInstance.api as any).getCsrfToken = mock()
     })
 
     it('should fallback for getCredentials', async () => {
-      (mockNapLinkInstance.api as any).getCredentials = undefined
+      ;(mockNapLinkInstance.api as any).getCredentials = undefined
       await adapter.getCredentials('example.com')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_credentials', { domain: 'example.com' });
-      (mockNapLinkInstance.api as any).getCredentials = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_credentials',
+        { domain: 'example.com' },
+      )
+      ;(mockNapLinkInstance.api as any).getCredentials = mock()
     })
 
     it('should fallback for getOnlineClients', async () => {
-      (mockNapLinkInstance.api as any).getOnlineClients = undefined
+      ;(mockNapLinkInstance.api as any).getOnlineClients = undefined
       await adapter.getOnlineClients(true)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_online_clients', { no_cache: true });
-      (mockNapLinkInstance.api as any).getOnlineClients = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_online_clients',
+        { no_cache: true },
+      )
+      ;(mockNapLinkInstance.api as any).getOnlineClients = mock()
     })
 
     it('should fallback for getRobotUinRange', async () => {
-      (mockNapLinkInstance.api as any).getRobotUinRange = undefined
+      ;(mockNapLinkInstance.api as any).getRobotUinRange = undefined
       await adapter.getRobotUinRange()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_robot_uin_range');
-      (mockNapLinkInstance.api as any).getRobotUinRange = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_robot_uin_range',
+      )
+      ;(mockNapLinkInstance.api as any).getRobotUinRange = mock()
     })
 
     it('should fallback for canSendImage', async () => {
-      (mockNapLinkInstance.api as any).canSendImage = undefined
+      ;(mockNapLinkInstance.api as any).canSendImage = undefined
       await adapter.canSendImage()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('can_send_image');
-      (mockNapLinkInstance.api as any).canSendImage = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('can_send_image')
+      ;(mockNapLinkInstance.api as any).canSendImage = mock()
     })
 
     it('should throw error for cleanStreamTempFile when not available', async () => {
-      (mockNapLinkInstance.api as any).cleanStreamTempFile = undefined
-      await expect(adapter.cleanStreamTempFile()).rejects.toThrow('cleanStreamTempFile is not available');
-      (mockNapLinkInstance.api as any).cleanStreamTempFile = mock()
+      ;(mockNapLinkInstance.api as any).cleanStreamTempFile = undefined
+      await expect(adapter.cleanStreamTempFile()).rejects.toThrow(
+        'cleanStreamTempFile is not available',
+      )
+      ;(mockNapLinkInstance.api as any).cleanStreamTempFile = mock()
     })
 
     it('should fallback for getRecentContact', async () => {
-      (mockNapLinkInstance.api as any).getRecentContact = undefined
+      ;(mockNapLinkInstance.api as any).getRecentContact = undefined
       await adapter.getRecentContact(10)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_recent_contact', { count: 10 });
-      (mockNapLinkInstance.api as any).getRecentContact = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_recent_contact',
+        { count: 10 },
+      )
+      ;(mockNapLinkInstance.api as any).getRecentContact = mock()
     })
 
     it('should throw error for downloadFileStreamToFile when not available', async () => {
-      (mockNapLinkInstance.api as any).downloadFileStreamToFile = undefined
-      await expect(adapter.downloadFileStreamToFile('file123')).rejects.toThrow('downloadFileStreamToFile is not available');
-      (mockNapLinkInstance.api as any).downloadFileStreamToFile = mock()
+      ;(mockNapLinkInstance.api as any).downloadFileStreamToFile = undefined
+      await expect(adapter.downloadFileStreamToFile('file123')).rejects.toThrow(
+        'downloadFileStreamToFile is not available',
+      )
+      ;(mockNapLinkInstance.api as any).downloadFileStreamToFile = mock()
     })
 
     it('should throw error for downloadFileImageStreamToFile when not available', async () => {
-      (mockNapLinkInstance.api as any).downloadFileImageStreamToFile = undefined
-      await expect(adapter.downloadFileImageStreamToFile('img123')).rejects.toThrow('downloadFileImageStreamToFile is not available');
-      (mockNapLinkInstance.api as any).downloadFileImageStreamToFile = mock()
+      ;(mockNapLinkInstance.api as any).downloadFileImageStreamToFile =
+        undefined
+      await expect(
+        adapter.downloadFileImageStreamToFile('img123'),
+      ).rejects.toThrow('downloadFileImageStreamToFile is not available')
+      ;(mockNapLinkInstance.api as any).downloadFileImageStreamToFile = mock()
     })
 
     it('should throw error for downloadFileRecordStreamToFile when not available', async () => {
-      (mockNapLinkInstance.api as any).downloadFileRecordStreamToFile = undefined
-      await expect(adapter.downloadFileRecordStreamToFile('rec123')).rejects.toThrow('downloadFileRecordStreamToFile is not available');
-      (mockNapLinkInstance.api as any).downloadFileRecordStreamToFile = mock()
+      ;(mockNapLinkInstance.api as any).downloadFileRecordStreamToFile =
+        undefined
+      await expect(
+        adapter.downloadFileRecordStreamToFile('rec123'),
+      ).rejects.toThrow('downloadFileRecordStreamToFile is not available')
+      ;(mockNapLinkInstance.api as any).downloadFileRecordStreamToFile = mock()
     })
 
     it('should fallback for markPrivateMsgAsRead', async () => {
-      (mockNapLinkInstance.api as any).markPrivateMsgAsRead = undefined
+      ;(mockNapLinkInstance.api as any).markPrivateMsgAsRead = undefined
       await adapter.markPrivateMsgAsRead('u123')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('mark_private_msg_as_read', { user_id: 'u123' });
-      (mockNapLinkInstance.api as any).markPrivateMsgAsRead = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'mark_private_msg_as_read',
+        { user_id: 'u123' },
+      )
+      ;(mockNapLinkInstance.api as any).markPrivateMsgAsRead = mock()
     })
 
     it('should fallback for markAllMsgAsRead', async () => {
-      (mockNapLinkInstance.api as any).markAllMsgAsRead = undefined
+      ;(mockNapLinkInstance.api as any).markAllMsgAsRead = undefined
       await adapter.markAllMsgAsRead()
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('_mark_all_as_read');
-      (mockNapLinkInstance.api as any).markAllMsgAsRead = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        '_mark_all_as_read',
+      )
+      ;(mockNapLinkInstance.api as any).markAllMsgAsRead = mock()
     })
 
     it('should fallback for getGroupMsgHistory', async () => {
-      (mockNapLinkInstance.api as any).getGroupMsgHistory = undefined
+      ;(mockNapLinkInstance.api as any).getGroupMsgHistory = undefined
       const params = { group_id: 'g123', message_seq: 100, count: 20 }
       await adapter.getGroupMsgHistory(params)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_group_msg_history', params);
-      (mockNapLinkInstance.api as any).getGroupMsgHistory = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_group_msg_history',
+        params,
+      )
+      ;(mockNapLinkInstance.api as any).getGroupMsgHistory = mock()
     })
 
     it('should fallback for getFriendMsgHistory', async () => {
-      (mockNapLinkInstance.api as any).getFriendMsgHistory = undefined
+      ;(mockNapLinkInstance.api as any).getFriendMsgHistory = undefined
       const params = { user_id: 'u123', message_seq: 100, count: 20 }
       await adapter.getFriendMsgHistory(params)
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('get_friend_msg_history', params);
-      (mockNapLinkInstance.api as any).getFriendMsgHistory = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'get_friend_msg_history',
+        params,
+      )
+      ;(mockNapLinkInstance.api as any).getFriendMsgHistory = mock()
     })
 
     it('should fallback for sendGroupPoke', async () => {
-      (mockNapLinkInstance.api as any).sendGroupPoke = undefined
+      ;(mockNapLinkInstance.api as any).sendGroupPoke = undefined
       await adapter.sendGroupPoke('g123', 'u456')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('group_poke', { group_id: 'g123', user_id: 'u456' });
-      (mockNapLinkInstance.api as any).sendGroupPoke = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('group_poke', {
+        group_id: 'g123',
+        user_id: 'u456',
+      })
+      ;(mockNapLinkInstance.api as any).sendGroupPoke = mock()
     })
 
     it('should fallback for sendFriendPoke', async () => {
-      (mockNapLinkInstance.api as any).sendFriendPoke = undefined
+      ;(mockNapLinkInstance.api as any).sendFriendPoke = undefined
       await adapter.sendFriendPoke('u123')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('friend_poke', { user_id: 'u123' });
-      (mockNapLinkInstance.api as any).sendFriendPoke = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('friend_poke', {
+        user_id: 'u123',
+      })
+      ;(mockNapLinkInstance.api as any).sendFriendPoke = mock()
     })
 
     it('should fallback for sendPoke with groupId', async () => {
-      (mockNapLinkInstance.api as any).sendPoke = undefined
+      ;(mockNapLinkInstance.api as any).sendPoke = undefined
       await adapter.sendPoke('u123', 'g456')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('send_poke', { group_id: 'g456', target_id: 'u123' });
-      (mockNapLinkInstance.api as any).sendPoke = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('send_poke', {
+        group_id: 'g456',
+        target_id: 'u123',
+      })
+      ;(mockNapLinkInstance.api as any).sendPoke = mock()
     })
 
     it('should fallback for markGroupMsgAsRead', async () => {
-      (mockNapLinkInstance.api as any).markGroupMsgAsRead = undefined
+      ;(mockNapLinkInstance.api as any).markGroupMsgAsRead = undefined
       await adapter.markGroupMsgAsRead('g123')
-      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith('mark_group_msg_as_read', { group_id: 'g123' });
-      (mockNapLinkInstance.api as any).markGroupMsgAsRead = mock()
+      expect(mockNapLinkInstance.callApi).toHaveBeenCalledWith(
+        'mark_group_msg_as_read',
+        { group_id: 'g123' },
+      )
+      ;(mockNapLinkInstance.api as any).markGroupMsgAsRead = mock()
     })
   })
 
   describe('edge Cases', () => {
     it('should handle getGroupMemberInfo error', async () => {
-      mockNapLinkInstance.getGroupMemberInfo.mockRejectedValueOnce(new Error('Not found'))
+      mockNapLinkInstance.getGroupMemberInfo.mockRejectedValueOnce(
+        new Error('Not found'),
+      )
       const result = await adapter.getGroupMemberInfo('g123', 'u456')
       expect(result).toBeNull()
     })
 
     it('should handle getUserInfo error', async () => {
-      mockNapLinkInstance.getStrangerInfo.mockRejectedValueOnce(new Error('Not found'))
+      mockNapLinkInstance.getStrangerInfo.mockRejectedValueOnce(
+        new Error('Not found'),
+      )
       const result = await adapter.getUserInfo('u123')
       expect(result).toBeNull()
     })

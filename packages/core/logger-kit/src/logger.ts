@@ -10,17 +10,32 @@ interface BunLoggerRuntime {
   file(path: string): { writer(): BunLoggerWriter }
   stdout: { write(data: string): unknown }
   stderr: { write(data: string): unknown }
-  inspect(value: unknown, options?: { depth?: number, colors?: boolean, breakLength?: number, compact?: boolean }): string
-  spawnSync(command: string[], options?: { stdin?: string | Uint8Array, stdout?: 'pipe', stderr?: 'pipe' }): {
+  inspect(
+    value: unknown,
+    options?: {
+      depth?: number
+      colors?: boolean
+      breakLength?: number
+      compact?: boolean
+    },
+  ): string
+  spawnSync(
+    command: string[],
+    options?: { stdin?: string | Uint8Array; stdout?: 'pipe'; stderr?: 'pipe' },
+  ): {
     exitCode: number
     stdout?: Uint8Array
   }
 }
 
-const bunRuntime = (globalThis as typeof globalThis & { Bun: BunLoggerRuntime }).Bun
+const bunRuntime = (globalThis as typeof globalThis & { Bun: BunLoggerRuntime })
+  .Bun
 const decoder = new TextDecoder()
 
-function runBun(command: string[], options?: { stdin?: string | Uint8Array, stdout?: 'pipe', stderr?: 'pipe' }) {
+function runBun(
+  command: string[],
+  options?: { stdin?: string | Uint8Array; stdout?: 'pipe'; stderr?: 'pipe' },
+) {
   return bunRuntime.spawnSync(command, options)
 }
 
@@ -40,13 +55,17 @@ const bunFileIO = {
   },
   mkdirSync(filePath: string) {
     const result = runBun(['mkdir', '-p', filePath])
-    if (result.exitCode !== 0) throw new Error(`Failed to create directory: ${filePath}`)
+    if (result.exitCode !== 0)
+      throw new Error(`Failed to create directory: ${filePath}`)
   },
   readdirSync(filePath: string) {
     // busybox find (Alpine images) has no -printf; list full paths and
     // reduce to basenames here instead.
-    const result = runBun(['find', filePath, '-maxdepth', '1', '-type', 'f'], { stdout: 'pipe' })
-    if (result.exitCode !== 0) throw new Error(`Failed to list directory: ${filePath}`)
+    const result = runBun(['find', filePath, '-maxdepth', '1', '-type', 'f'], {
+      stdout: 'pipe',
+    })
+    if (result.exitCode !== 0)
+      throw new Error(`Failed to list directory: ${filePath}`)
     return decoder
       .decode(result.stdout ?? new Uint8Array())
       .trim()
@@ -56,20 +75,25 @@ const bunFileIO = {
   },
   statSync(filePath: string) {
     const result = runBun(['stat', '-c', '%Y', filePath], { stdout: 'pipe' })
-    if (result.exitCode !== 0) throw new Error(`Failed to stat file: ${filePath}`)
-    return { mtimeMs: Number(decoder.decode(result.stdout ?? new Uint8Array()).trim()) * 1000 }
+    if (result.exitCode !== 0)
+      throw new Error(`Failed to stat file: ${filePath}`)
+    return {
+      mtimeMs:
+        Number(decoder.decode(result.stdout ?? new Uint8Array()).trim()) * 1000,
+    }
   },
   unlinkSync(filePath: string) {
     const result = runBun(['rm', '-f', filePath])
-    if (result.exitCode !== 0) throw new Error(`Failed to remove file: ${filePath}`)
+    if (result.exitCode !== 0)
+      throw new Error(`Failed to remove file: ${filePath}`)
   },
   createWriteStream(filePath: string) {
     return bunRuntime.file(filePath).writer()
   },
 }
 
-
-type LogLevel = 'silly' | 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal'
+type LogLevel =
+  'silly' | 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal'
 type EnvLogLevel = Exclude<LogLevel, 'silly'> | 'mark' | 'off'
 
 const levelId: Record<LogLevel | 'mark' | 'off', number> = {
@@ -86,7 +110,18 @@ const levelId: Record<LogLevel | 'mark' | 'off', number> = {
 
 function normalizeLevel(level: string | undefined): EnvLogLevel {
   const normalized = (level || '').toLowerCase()
-  if (['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'mark', 'off'].includes(normalized)) {
+  if (
+    [
+      'trace',
+      'debug',
+      'info',
+      'warn',
+      'error',
+      'fatal',
+      'mark',
+      'off',
+    ].includes(normalized)
+  ) {
     return normalized as EnvLogLevel
   }
   return 'info'
@@ -123,8 +158,7 @@ if (fileLoggingRequested) {
     if (!bunFileIO.existsSync(logDir)) {
       bunFileIO.mkdirSync(logDir)
     }
-  }
-  catch {
+  } catch {
     fileLoggingEnabled = false
   }
 }
@@ -149,14 +183,13 @@ function cleanupOldLogs() {
 
         if (ageDays > retentionDays) {
           bunFileIO.unlinkSync(filePath)
-          bunRuntime.stdout.write(`[Logger] Cleaned up old log file: ${file} (Age: ${ageDays.toFixed(1)} days)\n`)
+          bunRuntime.stdout.write(
+            `[Logger] Cleaned up old log file: ${file} (Age: ${ageDays.toFixed(1)} days)\n`,
+          )
         }
-      }
-      catch {
-      }
+      } catch {}
     }
-  }
-  catch (error) {
+  } catch (error) {
     bunRuntime.stderr.write(`[Logger] Failed to cleanup logs: ${error}\n`)
   }
 }
@@ -171,8 +204,7 @@ let currentDate = dateFormatter.format(new Date())
 if (fileLoggingEnabled) {
   try {
     fileStream = bunFileIO.createWriteStream(buildDatedFile(currentDate))
-  }
-  catch {
+  } catch {
     fileLoggingEnabled = false
     fileStream = null
   }
@@ -188,8 +220,7 @@ export function rotateIfNeeded() {
   try {
     fileStream = bunFileIO.createWriteStream(buildDatedFile(currentDate))
     cleanupOldLogs()
-  }
-  catch {
+  } catch {
     fileLoggingEnabled = false
     fileStream = null
   }
@@ -198,16 +229,28 @@ export function rotateIfNeeded() {
 export function redactSensitiveLogText(value: string): string {
   return value
     .replace(/(\bBearer\s+)[A-Za-z0-9._~+/=-]+/gi, '$1[REDACTED]')
-    .replace(/([?&](?:access_token|auth_token|api_token|admin_token|token|password|secret)=)[^&#\s]+/gi, '$1[REDACTED]')
-    .replace(/(\b(?:access_token|auth_token|api_token|admin_token|token|password|secret)\b(?:\s*\([^)]*\))?\s*[:=]\s*['"]?)[^'"\s,;&}]+/gi, '$1[REDACTED]')
+    .replace(
+      /([?&](?:access_token|auth_token|api_token|admin_token|token|password|secret)=)[^&#\s]+/gi,
+      '$1[REDACTED]',
+    )
+    .replace(
+      /(\b(?:access_token|auth_token|api_token|admin_token|token|password|secret)\b(?:\s*\([^)]*\))?\s*[:=]\s*['"]?)[^'"\s,;&}]+/gi,
+      '$1[REDACTED]',
+    )
 }
 
 function formatArgs(args: unknown[]) {
   return args.map((arg) => {
-    if (typeof arg === 'string')
-      return redactSensitiveLogText(arg)
+    if (typeof arg === 'string') return redactSensitiveLogText(arg)
 
-    return redactSensitiveLogText(bunRuntime.inspect(arg, { depth: 4, colors: false, breakLength: Number.POSITIVE_INFINITY, compact: true }))
+    return redactSensitiveLogText(
+      bunRuntime.inspect(arg, {
+        depth: 4,
+        colors: false,
+        breakLength: Number.POSITIVE_INFINITY,
+        compact: true,
+      }),
+    )
   })
 }
 
@@ -322,7 +365,9 @@ function writeConsole(level: LogLevel, name: string, args: unknown[]) {
   const color = getLoggerColor(name)
   const levelLabel = level.toUpperCase().padEnd(5)
   const prefix = `${color}[${name}]${resetColor}`
-  bunRuntime.stdout.write(`${ts} ${levelLabel} ${prefix} ${formatArgs(args).join(' ')}\n`)
+  bunRuntime.stdout.write(
+    `${ts} ${levelLabel} ${prefix} ${formatArgs(args).join(' ')}\n`,
+  )
 }
 
 export function setConsoleLogLevel(level: string) {

@@ -37,7 +37,11 @@ describe('authMiddleware', () => {
   })
 
   it('propagates the role into the request auth context', async () => {
-    verifyToken.mockResolvedValue({ type: 'session', userId: 7, role: 'moderator' })
+    verifyToken.mockResolvedValue({
+      type: 'session',
+      userId: 7,
+      role: 'moderator',
+    })
     const { authMiddleware } = await import('../authMiddleware.js')
     const request = {
       headers: { authorization: 'Bearer session-token' },
@@ -52,7 +56,19 @@ describe('authMiddleware', () => {
     } as any
 
     await expect(authMiddleware(request, reply)).resolves.toBe(true)
-    expect(request.auth).toMatchObject({ userId: 7, role: 'moderator', token: 'session-token' })
-    expect(logAudit).toHaveBeenCalledWith(7, 'api:GET:/api/admin/messages', undefined, undefined, undefined, '127.0.0.1', undefined)
+    expect(request.auth).toMatchObject({
+      userId: 7,
+      role: 'moderator',
+      token: 'session-token',
+    })
+    expect(logAudit).toHaveBeenCalledWith(
+      7,
+      'api:GET:/api/admin/messages',
+      undefined,
+      undefined,
+      undefined,
+      '127.0.0.1',
+      undefined,
+    )
   })
 })

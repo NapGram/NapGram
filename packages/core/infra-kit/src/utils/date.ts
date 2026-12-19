@@ -1,4 +1,7 @@
-export function formatDate(ts: number | Date, formatStr: string = 'yyyy-MM-dd HH:mm') {
+export function formatDate(
+  ts: number | Date,
+  formatStr: string = 'yyyy-MM-dd HH:mm',
+) {
   const date = typeof ts === 'number' ? new Date(ts) : ts
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')

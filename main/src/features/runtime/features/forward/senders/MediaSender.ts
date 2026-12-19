@@ -17,7 +17,7 @@ export class MediaSender {
   constructor(
     private readonly fileNormalizer: FileNormalizer,
     private readonly richHeaderBuilder: RichHeaderBuilder,
-  ) { }
+  ) {}
 
   /**
    * Send multiple images/videos as a Telegram Media Group
@@ -42,10 +42,18 @@ export class MediaSender {
     richHeaderUsed?: boolean,
     richHeaderUrl?: string,
     qqMsgId?: string,
-    sendMediaToTG?: (chat: any, header: string, content: MessageContent, replyToMsgId?: number, pair?: any, richHeaderUsed?: boolean, richHeaderUrl?: string, qqMsgId?: string) => Promise<any>,
+    sendMediaToTG?: (
+      chat: any,
+      header: string,
+      content: MessageContent,
+      replyToMsgId?: number,
+      pair?: any,
+      richHeaderUsed?: boolean,
+      richHeaderUrl?: string,
+      qqMsgId?: string,
+    ) => Promise<any>,
   ) {
-    if (mediaItems.length === 0)
-      return null
+    if (mediaItems.length === 0) return null
 
     // Single media: use existing sendMediaToTG
     if (mediaItems.length === 1 && sendMediaToTG) {
@@ -67,34 +75,51 @@ export class MediaSender {
     // Send separate Rich Header message before Media Group
     if (richHeaderUsed && richHeaderUrl) {
       const actionText = '发来一组图文消息：'
-      const { text, params } = this.richHeaderBuilder.applyRichHeader(actionText, richHeaderUrl)
+      const { text, params } = this.richHeaderBuilder.applyRichHeader(
+        actionText,
+        richHeaderUrl,
+      )
 
       try {
-        await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId)))
+        await chat.sendMessage(
+          text,
+          telegramSend.applyTelegramReplyTo(
+            params,
+            this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId),
+          ),
+        )
         this.logger.info('[Forward] Sent Rich Header before Media Group')
         richHeaderUsed = false // Mark as consumed
-      }
-      catch (e) {
+      } catch (e) {
         this.logger.warn(e, 'Failed to send Rich Header before Media Group:')
       }
     }
 
     const mediaInputs: any[] = []
-    const ttlSeconds = env.TG_MEDIA_TTL_SECONDS && env.TG_MEDIA_TTL_SECONDS > 0 ? env.TG_MEDIA_TTL_SECONDS : undefined
+    const ttlSeconds =
+      env.TG_MEDIA_TTL_SECONDS && env.TG_MEDIA_TTL_SECONDS > 0
+        ? env.TG_MEDIA_TTL_SECONDS
+        : undefined
     const ttlAllowedTypes = new Set(['photo', 'video', 'voice', 'animation'])
 
     for (const media of mediaItems) {
       try {
         // Note: resolveMediaInput would need to be called from parent
         // For now, we assume fileSrc is already prepared
-        const fileName = (media as any).data.fileName
-          || (typeof (media as any).data.file === 'string'
+        const fileName =
+          (media as any).data.fileName ||
+          (typeof (media as any).data.file === 'string'
             ? (media as any).data.file
-            : media.type === 'video' ? 'video.mp4' : 'image.jpg')
+            : media.type === 'video'
+              ? 'video.mp4'
+              : 'image.jpg')
 
         // This is a simplified version - in practice, you'd need to pass the resolved file
         const fileSrc = (media as any).data.file || (media as any).data.url
-        let normalized = await this.fileNormalizer.normalizeInputFile(fileSrc, fileName)
+        let normalized = await this.fileNormalizer.normalizeInputFile(
+          fileSrc,
+          fileName,
+        )
 
         if (!normalized) {
           this.logger.warn(`Skipping media in group: normalization failed`)
@@ -102,10 +127,12 @@ export class MediaSender {
         }
 
         if (media.type === 'image') {
-          normalized = await this.fileNormalizer.ensureTelegramPhotoCompatible(normalized)
+          normalized =
+            await this.fileNormalizer.ensureTelegramPhotoCompatible(normalized)
         }
         const isGif = this.fileNormalizer.isGifMedia(normalized)
-        const inputType = media.type === 'video' ? 'video' : (isGif ? 'animation' : 'photo')
+        const inputType =
+          media.type === 'video' ? 'video' : isGif ? 'animation' : 'photo'
         const input: any = {
           type: inputType,
           file: normalized.data,
@@ -115,8 +142,7 @@ export class MediaSender {
           input.ttlSeconds = ttlSeconds
         }
         mediaInputs.push(input)
-      }
-      catch (err) {
+      } catch (err) {
         this.logger.warn(err, `Failed to process media item in group:`)
       }
     }
@@ -144,30 +170,42 @@ export class MediaSender {
     }
 
     // Build send parameters
-    const sendParams: any = telegramSend.applyTelegramReplyTo({}, this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId))
+    const sendParams: any = telegramSend.applyTelegramReplyTo(
+      {},
+      this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId),
+    )
 
     try {
       let sentMessages: any
       try {
-        sentMessages = await chat.client.sendMediaGroup(chat.id, mediaInputs, sendParams)
-      }
-      catch (err) {
+        sentMessages = await chat.client.sendMediaGroup(
+          chat.id,
+          mediaInputs,
+          sendParams,
+        )
+      } catch (err) {
         if (ttlSeconds) {
-          this.logger.warn(err, 'sendMediaGroup failed with ttlSeconds, retrying without ttlSeconds')
+          this.logger.warn(
+            err,
+            'sendMediaGroup failed with ttlSeconds, retrying without ttlSeconds',
+          )
           for (const item of mediaInputs) {
-            if (item && typeof item === 'object')
-              delete item.ttlSeconds
+            if (item && typeof item === 'object') delete item.ttlSeconds
           }
-          sentMessages = await chat.client.sendMediaGroup(chat.id, mediaInputs, sendParams)
-        }
-        else {
+          sentMessages = await chat.client.sendMediaGroup(
+            chat.id,
+            mediaInputs,
+            sendParams,
+          )
+        } else {
           throw err
         }
       }
-      this.logger.debug(`[Forward] QQ message ${qqMsgId || ''} -> TG Media Group (${sentMessages.length} items)${fullCaption ? ' with caption' : ''}`)
+      this.logger.debug(
+        `[Forward] QQ message ${qqMsgId || ''} -> TG Media Group (${sentMessages.length} items)${fullCaption ? ' with caption' : ''}`,
+      )
       return sentMessages[0] // Return first message for consistency
-    }
-    catch (err) {
+    } catch (err) {
       this.logger.error(err, 'Failed to send Media Group:')
       return null
     }
@@ -176,13 +214,23 @@ export class MediaSender {
   /**
    * Send location or venue to Telegram
    */
-  async sendLocationToTG(chat: any, content: MessageContent, replyTo?: number, messageThreadId?: number, header?: string, _richHeaderUsed?: boolean, _richHeaderUrl?: string) {
+  async sendLocationToTG(
+    chat: any,
+    content: MessageContent,
+    replyTo?: number,
+    messageThreadId?: number,
+    header?: string,
+    _richHeaderUsed?: boolean,
+    _richHeaderUrl?: string,
+  ) {
     const loc = (content as any).data || {}
     if (loc.latitude == null || loc.longitude == null) {
       return null
     }
 
-    const isVenue = Boolean((loc.title && loc.title.trim()) || (loc.address && loc.address.trim()))
+    const isVenue = Boolean(
+      (loc.title && loc.title.trim()) || (loc.address && loc.address.trim()),
+    )
     const mediaInput = isVenue
       ? {
           type: 'venue',
@@ -199,11 +247,13 @@ export class MediaSender {
         }
 
     const captionText = header && header.trim() ? header : undefined
-    const sendParams: any = telegramSend.applyTelegramReplyTo({
-      caption: captionText,
-    }, replyTo ?? messageThreadId)
-    if (!captionText)
-      delete sendParams.caption
+    const sendParams: any = telegramSend.applyTelegramReplyTo(
+      {
+        caption: captionText,
+      },
+      replyTo ?? messageThreadId,
+    )
+    if (!captionText) delete sendParams.caption
 
     return await chat.client.sendMedia(chat.id, mediaInput, sendParams)
   }
@@ -211,7 +261,16 @@ export class MediaSender {
   /**
    * Send dice/emoji to Telegram
    */
-  async sendDiceToTG(chat: any, content: MessageContent, replyTo?: number, messageThreadId?: number, header?: string, richHeaderUsed?: boolean, richHeaderUrl?: string, _pair?: any) {
+  async sendDiceToTG(
+    chat: any,
+    content: MessageContent,
+    replyTo?: number,
+    messageThreadId?: number,
+    header?: string,
+    richHeaderUsed?: boolean,
+    richHeaderUrl?: string,
+    _pair?: any,
+  ) {
     const dice = (content as any).data || {}
     const emoji = dice.emoji || '🎲'
     const value = dice.value
@@ -226,11 +285,20 @@ export class MediaSender {
       }
       const choice = value && rpsMap[value] ? rpsMap[value] : `${emoji}`
       const text = `发来一个石头剪刀布：${choice}`
-      const { text: msgText, params } = this.richHeaderBuilder.applyRichHeader(header ? `${header}${text}` : text, richHeaderUsed ? richHeaderUrl : undefined)
-      return await chat.sendMessage(msgText, telegramSend.applyTelegramReplyTo(params, replyTo ?? messageThreadId))
+      const { text: msgText, params } = this.richHeaderBuilder.applyRichHeader(
+        header ? `${header}${text}` : text,
+        richHeaderUsed ? richHeaderUrl : undefined,
+      )
+      return await chat.sendMessage(
+        msgText,
+        telegramSend.applyTelegramReplyTo(params, replyTo ?? messageThreadId),
+      )
     }
 
-    const params: any = telegramSend.applyTelegramReplyTo({}, replyTo ?? messageThreadId)
+    const params: any = telegramSend.applyTelegramReplyTo(
+      {},
+      replyTo ?? messageThreadId,
+    )
 
     return await chat.client.sendMedia(chat.id, { type: 'dice', emoji }, params)
   }

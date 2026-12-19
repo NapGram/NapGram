@@ -59,27 +59,37 @@ describe('QQClientRouter', () => {
 
   it('delegates isOnline to official alone when napcat is absent', async () => {
     official.isOnline.mockResolvedValue(false)
-    await expect(new QQClientRouter(undefined, official).isOnline()).resolves.toBe(false)
+    await expect(
+      new QQClientRouter(undefined, official).isOnline(),
+    ).resolves.toBe(false)
   })
 
   it('short-circuits isOnline when napcat is online', async () => {
-    await expect(new QQClientRouter(napcat, official).isOnline()).resolves.toBe(true)
+    await expect(new QQClientRouter(napcat, official).isOnline()).resolves.toBe(
+      true,
+    )
     expect(official.isOnline).not.toHaveBeenCalled()
   })
 
   it('consults official when napcat is offline', async () => {
     napcat.isOnline.mockResolvedValue(false)
-    await expect(new QQClientRouter(napcat, official).isOnline()).resolves.toBe(true)
+    await expect(new QQClientRouter(napcat, official).isOnline()).resolves.toBe(
+      true,
+    )
     expect(official.isOnline).toHaveBeenCalledTimes(1)
 
     official.isOnline.mockResolvedValue(false)
-    await expect(new QQClientRouter(napcat, official).isOnline()).resolves.toBe(false)
+    await expect(new QQClientRouter(napcat, official).isOnline()).resolves.toBe(
+      false,
+    )
   })
 
   it('routes channel chats to the official client', async () => {
     const router = new QQClientRouter(napcat, official)
     await router.sendMessage('555', { chat: { type: 'channel' } } as any)
-    expect(official.sendMessage).toHaveBeenCalledWith('555', { chat: { type: 'channel' } })
+    expect(official.sendMessage).toHaveBeenCalledWith('555', {
+      chat: { type: 'channel' },
+    })
     expect(napcat.sendMessage).not.toHaveBeenCalled()
   })
 
@@ -98,7 +108,9 @@ describe('QQClientRouter', () => {
 
   it('rejects sends without any client', async () => {
     const router = new QQClientRouter()
-    await expect(router.sendMessage('1', {} as any)).rejects.toThrow('QQ 客户端未初始化')
+    await expect(router.sendMessage('1', {} as any)).rejects.toThrow(
+      'QQ 客户端未初始化',
+    )
   })
 
   it('always sends group forwards through napcat', async () => {
@@ -115,7 +127,9 @@ describe('QQClientRouter', () => {
   })
 
   it('rejects group forwards without any client', async () => {
-    await expect(new QQClientRouter().sendGroupForwardMsg('1', [])).rejects.toThrow('QQ 客户端未初始化')
+    await expect(
+      new QQClientRouter().sendGroupForwardMsg('1', []),
+    ).rejects.toThrow('QQ 客户端未初始化')
   })
 
   it('recalls through official when it holds the channel context', async () => {
@@ -134,20 +148,26 @@ describe('QQClientRouter', () => {
   })
 
   it('rejects recalls without any client', async () => {
-    await expect(new QQClientRouter().recallMessage('x')).rejects.toThrow('QQ 客户端未初始化')
+    await expect(new QQClientRouter().recallMessage('x')).rejects.toThrow(
+      'QQ 客户端未初始化',
+    )
   })
 
   it('returns the primary message without consulting official', async () => {
     napcat.getMessage.mockResolvedValue({ messageId: 'primary' })
     const router = new QQClientRouter(napcat, official)
-    await expect(router.getMessage('a')).resolves.toEqual({ messageId: 'primary' })
+    await expect(router.getMessage('a')).resolves.toEqual({
+      messageId: 'primary',
+    })
     expect(official.getMessage).not.toHaveBeenCalled()
   })
 
   it('falls back to official when the primary has no message', async () => {
     official.getMessage.mockResolvedValue({ messageId: 'official' })
     const router = new QQClientRouter(napcat, official)
-    await expect(router.getMessage('a')).resolves.toEqual({ messageId: 'official' })
+    await expect(router.getMessage('a')).resolves.toEqual({
+      messageId: 'official',
+    })
   })
 
   it('returns null from getMessage without clients', async () => {

@@ -1,7 +1,19 @@
-import type { AudioContent, FileContent, ImageContent, MessageContent, UnifiedMessage, VideoContent } from '@napgram/message-kit'
+import type {
+  AudioContent,
+  FileContent,
+  ImageContent,
+  MessageContent,
+  UnifiedMessage,
+  VideoContent,
+} from '@napgram/message-kit'
 import type { Instance } from '../../../runtime-types.js'
 import type { MediaFeature } from '../../MediaFeature.js'
-import { bytesEqual, bytesFromUtf8, bytesToUtf8, concatBytes } from '../../../../../shared/utils/binary.js'
+import {
+  bytesEqual,
+  bytesFromUtf8,
+  bytesToUtf8,
+  concatBytes,
+} from '../../../../../shared/utils/binary.js'
 import { basename, joinPath } from '../../../../../shared/utils/path.js'
 import { fileTypeFromBuffer } from 'file-type'
 import { env } from '../../../capabilities/env.js'
@@ -16,133 +28,188 @@ export class ForwardMediaPreparer {
   constructor(
     private readonly instance: Instance,
     private readonly media?: MediaFeature,
-    private readonly contentRenderer: (content: MessageContent) => string = renderContent,
+    private readonly contentRenderer: (
+      content: MessageContent,
+    ) => string = renderContent,
     private readonly fileIO = runtimeFileIO,
-  ) { }
+  ) {}
 
   /**
    * 为 QQ 侧填充媒体字节或 URL，提升兼容性。
    */
   async prepareMediaForQQ(msg: UnifiedMessage) {
-    if (!this.media)
-      return
+    if (!this.media) return
 
-    await Promise.all(msg.content.map(async (content) => {
-      try {
-        if (content.type === 'image') {
-          // Skip file conversion for stickers - let toNapCat handle TGS conversion
-          if ((content.data as any).isSticker) {
-            this.logger.debug('Skipping file conversion for sticker, will be handled by toNapCat')
-            // Keep the buffer/object as-is for toNapCat to process
-            return
-          }
-          content.data.file = await this.ensureFilePath(
-            await this.ensureBufferOrPath(content as ImageContent, { prefer: 'url', ext: '.jpg', prefix: 'tg-image' }),
-            '.jpg',
-          )
-        }
-        else if (content.type === 'video') {
-          content.data.file = await this.ensureFilePath(
-            await this.ensureBufferOrPath(content as VideoContent, { prefer: 'url', ext: '.mp4', prefix: 'tg-video' }),
-            '.mp4',
-            false,
-          )
-        }
-        else if (content.type === 'audio') {
-          const oggPath = await this.ensureFilePath(
-            await this.ensureBufferOrPath(content as AudioContent, { forceDownload: true, prefer: 'path', ext: '.ogg', prefix: 'tg-audio' }),
-            '.ogg',
-            true,
-          )
-          if (oggPath) {
-            try {
-              const silkBuffer = await silk.encode(oggPath)
-              const header = bytesFromUtf8('#!SILK_V3')
-              const prefixedHeader = bytesFromUtf8('\x02#!SILK_V3')
+    await Promise.all(
+      msg.content.map(async (content) => {
+        try {
+          if (content.type === 'image') {
+            // Skip file conversion for stickers - let toNapCat handle TGS conversion
+            if ((content.data as any).isSticker) {
+              this.logger.debug(
+                'Skipping file conversion for sticker, will be handled by toNapCat',
+              )
+              // Keep the buffer/object as-is for toNapCat to process
+              return
+            }
+            content.data.file = await this.ensureFilePath(
+              await this.ensureBufferOrPath(content as ImageContent, {
+                prefer: 'url',
+                ext: '.jpg',
+                prefix: 'tg-image',
+              }),
+              '.jpg',
+            )
+          } else if (content.type === 'video') {
+            content.data.file = await this.ensureFilePath(
+              await this.ensureBufferOrPath(content as VideoContent, {
+                prefer: 'url',
+                ext: '.mp4',
+                prefix: 'tg-video',
+              }),
+              '.mp4',
+              false,
+            )
+          } else if (content.type === 'audio') {
+            const oggPath = await this.ensureFilePath(
+              await this.ensureBufferOrPath(content as AudioContent, {
+                forceDownload: true,
+                prefer: 'path',
+                ext: '.ogg',
+                prefix: 'tg-audio',
+              }),
+              '.ogg',
+              true,
+            )
+            if (oggPath) {
+              try {
+                const silkBuffer = await silk.encode(oggPath)
+                const header = bytesFromUtf8('#!SILK_V3')
+                const prefixedHeader = bytesFromUtf8('\x02#!SILK_V3')
 
-              let finalBuffer = silkBuffer
-              const hasPrefixedHeader = bytesEqual(finalBuffer.subarray(0, prefixedHeader.length), prefixedHeader)
-              const hasHeader = bytesEqual(finalBuffer.subarray(0, header.length), header)
+                let finalBuffer = silkBuffer
+                const hasPrefixedHeader = bytesEqual(
+                  finalBuffer.subarray(0, prefixedHeader.length),
+                  prefixedHeader,
+                )
+                const hasHeader = bytesEqual(
+                  finalBuffer.subarray(0, header.length),
+                  header,
+                )
 
-              // Ensure single prefixed header: if only "#!SILK_V3", add the \x02 prefix; if missing entirely, prepend full header.
-              if (!hasPrefixedHeader) {
-                finalBuffer = hasHeader
-                  ? concatBytes(bytesFromUtf8('\x02'), finalBuffer)
-                  : concatBytes(prefixedHeader, finalBuffer)
+                // Ensure single prefixed header: if only "#!SILK_V3", add the \x02 prefix; if missing entirely, prepend full header.
+                if (!hasPrefixedHeader) {
+                  finalBuffer = hasHeader
+                    ? concatBytes(bytesFromUtf8('\x02'), finalBuffer)
+                    : concatBytes(prefixedHeader, finalBuffer)
+                }
+
+                this.logger.debug(
+                  `Encoded silk buffer size: ${finalBuffer.length} (with prefixedHeader=${hasPrefixedHeader || hasHeader})`,
+                )
+                content.data.file = await this.ensureFilePath(
+                  finalBuffer,
+                  '.silk',
+                  false,
+                )
+              } catch (err) {
+                this.logger.warn(
+                  err,
+                  'Audio silk encode failed, fallback to file',
+                )
+                content.type = 'file'
+                content.data = {
+                  file: oggPath,
+                  filename: basename(oggPath),
+                } as any
               }
-
-              this.logger.debug(`Encoded silk buffer size: ${finalBuffer.length} (with prefixedHeader=${hasPrefixedHeader || hasHeader})`)
-              content.data.file = await this.ensureFilePath(finalBuffer, '.silk', false)
+            } else {
+              content.data.file = undefined
             }
-            catch (err) {
-              this.logger.warn(err, 'Audio silk encode failed, fallback to file')
-              content.type = 'file'
-              content.data = {
-                file: oggPath,
-                filename: basename(oggPath),
-              } as any
-            }
+          } else if (content.type === 'file') {
+            const file = content as FileContent
+            content.data.file = await this.ensureFilePath(
+              await this.ensureBufferOrPath(file, {
+                prefer: 'url',
+                filename: file.data.filename,
+                prefix: 'tg-file',
+              }),
+              undefined,
+            )
           }
-          else {
-            content.data.file = undefined
-          }
-        }
-        else if (content.type === 'file') {
-          const file = content as FileContent
-          content.data.file = await this.ensureFilePath(
-            await this.ensureBufferOrPath(file, { prefer: 'url', filename: file.data.filename, prefix: 'tg-file' }),
-            undefined,
+        } catch (err) {
+          this.logger.warn(
+            err,
+            'Prepare media for QQ failed, skip media content:',
           )
+          content.type = 'text'
+          ;(content as any).data = { text: this.contentRenderer(content) }
         }
-      }
-      catch (err) {
-        this.logger.warn(err, 'Prepare media for QQ failed, skip media content:')
-        content.type = 'text';
-        (content as any).data = { text: this.contentRenderer(content) }
-      }
-    }))
+      }),
+    )
   }
 
   async ensureBufferOrPath(
     content: ImageContent | VideoContent | AudioContent | FileContent,
-    options?: { forceDownload?: boolean, prefer?: 'buffer' | 'path' | 'url', ext?: string, filename?: string, prefix?: string },
+    options?: {
+      forceDownload?: boolean
+      prefer?: 'buffer' | 'path' | 'url'
+      ext?: string
+      filename?: string
+      prefix?: string
+    },
   ): Promise<Uint8Array | string | undefined> {
     const forceDownload = options?.forceDownload
     const prefer = options?.prefer || 'buffer'
-    this.logger.debug(`[ensureBufferOrPath] Start - content.type: ${content.type}, forceDownload: ${forceDownload}, prefer: ${prefer}`)
-    this.logger.debug(`[ensureBufferOrPath] content.data keys: ${Object.keys(content.data).join(', ')}`)
+    this.logger.debug(
+      `[ensureBufferOrPath] Start - content.type: ${content.type}, forceDownload: ${forceDownload}, prefer: ${prefer}`,
+    )
+    this.logger.debug(
+      `[ensureBufferOrPath] content.data keys: ${Object.keys(content.data).join(', ')}`,
+    )
 
     if (content.data.file) {
-      this.logger.debug(`[ensureBufferOrPath] content.data.file type: ${typeof content.data.file}, isBuffer: ${content.data.file instanceof Uint8Array}`)
+      this.logger.debug(
+        `[ensureBufferOrPath] content.data.file type: ${typeof content.data.file}, isBuffer: ${content.data.file instanceof Uint8Array}`,
+      )
 
-      if (content.data.file instanceof Uint8Array)
-        return content.data.file
+      if (content.data.file instanceof Uint8Array) return content.data.file
       if (typeof content.data.file === 'string') {
         if (!forceDownload && !/^https?:\/\//.test(content.data.file)) {
           try {
-            this.logger.debug(`Processing media:\n${JSON.stringify(content, null, 2)}`)
+            this.logger.debug(
+              `Processing media:\n${JSON.stringify(content, null, 2)}`,
+            )
             await this.fileIO.access(content.data.file)
             this.logger.debug(`Media file exists locally: ${content.data.file}`)
             return content.data.file
-          }
-          catch {
-            this.logger.debug(`Local media file not found or accessible, falling back to download: ${content.data.file}`)
+          } catch {
+            this.logger.debug(
+              `Local media file not found or accessible, falling back to download: ${content.data.file}`,
+            )
           }
         }
-        this.logger.debug(`[ensureBufferOrPath] Attempting URL download from: ${content.data.file}`)
+        this.logger.debug(
+          `[ensureBufferOrPath] Attempting URL download from: ${content.data.file}`,
+        )
         try {
           const result = await this.media?.downloadMedia(content.data.file)
-          this.logger.debug(`[ensureBufferOrPath] URL download result: ${result ? `buffer(${result.length})` : 'undefined'}`)
+          this.logger.debug(
+            `[ensureBufferOrPath] URL download result: ${result ? `buffer(${result.length})` : 'undefined'}`,
+          )
           return result
-        }
-        catch (e) {
+        } catch (e) {
           this.logger.warn(e, 'Failed to download media by url')
         }
       }
-      this.logger.debug(`[ensureBufferOrPath] Attempting TG object download. file object keys: ${Object.keys(content.data.file).join(', ')}`)
+      this.logger.debug(
+        `[ensureBufferOrPath] Attempting TG object download. file object keys: ${Object.keys(content.data.file).join(', ')}`,
+      )
       try {
         const mediaObj = content.data.file as any
-        this.logger.debug(`[ensureBufferOrPath] TG Media object structure: ${JSON.stringify(mediaObj, null, 2).substring(0, 500)}`)
+        this.logger.debug(
+          `[ensureBufferOrPath] TG Media object structure: ${JSON.stringify(mediaObj, null, 2).substring(0, 500)}`,
+        )
 
         if (prefer === 'buffer') {
           const buffer = await this.instance.tgBot.downloadMedia(mediaObj)
@@ -155,38 +222,55 @@ export class ForwardMediaPreparer {
           return buffer as Uint8Array
         }
 
-        const urlOrPath = await this.instance.tgBot.downloadMediaToTempFile(mediaObj, {
-          prefix: options?.prefix,
-          filename: options?.filename,
-          ext: options?.ext,
-          returnType: prefer === 'path' ? 'path' : 'url',
-        })
-        this.logger.debug(`[ensureBufferOrPath] TG download to temp success: ${urlOrPath}`)
+        const urlOrPath = await this.instance.tgBot.downloadMediaToTempFile(
+          mediaObj,
+          {
+            prefix: options?.prefix,
+            filename: options?.filename,
+            ext: options?.ext,
+            returnType: prefer === 'path' ? 'path' : 'url',
+          },
+        )
+        this.logger.debug(
+          `[ensureBufferOrPath] TG download to temp success: ${urlOrPath}`,
+        )
         return urlOrPath
-      }
-      catch (e) {
+      } catch (e) {
         this.logger.error(e, 'Failed to download media from TG object:')
-        this.logger.error(`[ensureBufferOrPath] TG download error details: ${e instanceof Error ? e.message : String(e)}`)
+        this.logger.error(
+          `[ensureBufferOrPath] TG download error details: ${e instanceof Error ? e.message : String(e)}`,
+        )
       }
     }
     if (content.data.url && this.media) {
-      this.logger.debug(`[ensureBufferOrPath] Attempting download from content.data.url: ${content.data.url}`)
+      this.logger.debug(
+        `[ensureBufferOrPath] Attempting download from content.data.url: ${content.data.url}`,
+      )
       try {
         const result = await this.media.downloadMedia(content.data.url)
-        this.logger.debug(`[ensureBufferOrPath] URL download from data.url result: ${result ? `buffer(${result.length})` : 'undefined'}`)
+        this.logger.debug(
+          `[ensureBufferOrPath] URL download from data.url result: ${result ? `buffer(${result.length})` : 'undefined'}`,
+        )
         return result
-      }
-      catch (e) {
-        this.logger.error(e, '[ensureBufferOrPath] Failed to download from data.url:')
+      } catch (e) {
+        this.logger.error(
+          e,
+          '[ensureBufferOrPath] Failed to download from data.url:',
+        )
       }
     }
-    this.logger.warn('[ensureBufferOrPath] All download attempts failed, returning undefined')
+    this.logger.warn(
+      '[ensureBufferOrPath] All download attempts failed, returning undefined',
+    )
     return undefined
   }
 
-  async ensureFilePath(file: Uint8Array | string | undefined, ext?: string, forceLocal?: boolean) {
-    if (!file)
-      return undefined
+  async ensureFilePath(
+    file: Uint8Array | string | undefined,
+    ext?: string,
+    forceLocal?: boolean,
+  ) {
+    if (!file) return undefined
     if (file instanceof Uint8Array) {
       const filename = `${Date.now()}-${Math.random().toString(36).substring(7)}${ext || ''}`
       const tempDir = joinPath(env.DATA_DIR, 'temp')
@@ -208,7 +292,10 @@ export class ForwardMediaPreparer {
     return file
   }
 
-  async prepareAudioSource(audioContent: AudioContent, processedFile?: Uint8Array | string) {
+  async prepareAudioSource(
+    audioContent: AudioContent,
+    processedFile?: Uint8Array | string,
+  ) {
     let source: Uint8Array | string | undefined = processedFile
 
     if (!source && typeof audioContent.data.file === 'string') {
@@ -218,9 +305,7 @@ export class ForwardMediaPreparer {
         try {
           await this.fileIO.access(wavPath)
           candidate = wavPath
-        }
-        catch {
-        }
+        } catch {}
       }
       if (await this.waitFileStable(candidate)) {
         source = candidate
@@ -237,12 +322,10 @@ export class ForwardMediaPreparer {
       let buffer: Uint8Array | undefined
       if (source instanceof Uint8Array) {
         buffer = source
-      }
-      else {
+      } else {
         try {
           buffer = new Uint8Array(await this.fileIO.readBytes(source))
-        }
-        catch {
+        } catch {
           buffer = undefined
         }
       }
@@ -257,14 +340,21 @@ export class ForwardMediaPreparer {
     }
 
     if (!source) {
-      source = await this.ensureBufferOrPath(audioContent, { forceDownload: true, prefer: 'path', prefix: 'tg-audio' })
+      source = await this.ensureBufferOrPath(audioContent, {
+        forceDownload: true,
+        prefer: 'path',
+        prefix: 'tg-audio',
+      })
     }
     return source
   }
 
-  private async waitFileStable(filePath: string, attempts = 3, intervalMs = 150) {
-    if (!filePath)
-      return false
+  private async waitFileStable(
+    filePath: string,
+    attempts = 3,
+    intervalMs = 150,
+  ) {
+    if (!filePath) return false
     let lastSize = -1
     for (let i = 0; i < attempts; i++) {
       try {
@@ -273,21 +363,20 @@ export class ForwardMediaPreparer {
           return true
         }
         lastSize = stat.size
-      }
-      catch {
-      }
-      await new Promise(r => setTimeout(r, intervalMs))
+      } catch {}
+      await new Promise((r) => setTimeout(r, intervalMs))
     }
     try {
       await this.fileIO.access(filePath)
       return true
-    }
-    catch {
+    } catch {
       return false
     }
   }
 
-  async convertAudioToOgg(source: Uint8Array | string): Promise<{ voicePath?: string, fallbackPath?: string }> {
+  async convertAudioToOgg(
+    source: Uint8Array | string,
+  ): Promise<{ voicePath?: string; fallbackPath?: string }> {
     const tempDir = joinPath(env.DATA_DIR, 'temp')
     await this.fileIO.mkdir(tempDir, { recursive: true })
 
@@ -297,22 +386,29 @@ export class ForwardMediaPreparer {
     if (typeof source === 'string') {
       inputPath = source
       inputBuffer = new Uint8Array(await this.fileIO.readBytes(inputPath))
-    }
-    else {
+    } else {
       inputBuffer = source
-      inputPath = joinPath(tempDir, `audio-${Date.now()}-${Math.random().toString(16).slice(2)}.amr`)
+      inputPath = joinPath(
+        tempDir,
+        `audio-${Date.now()}-${Math.random().toString(16).slice(2)}.amr`,
+      )
       await this.fileIO.write(inputPath, source)
     }
 
-    const outputPath = joinPath(tempDir, `audio-${Date.now()}-${Math.random().toString(16).slice(2)}.ogg`)
+    const outputPath = joinPath(
+      tempDir,
+      `audio-${Date.now()}-${Math.random().toString(16).slice(2)}.ogg`,
+    )
 
     try {
-      if (inputBuffer.length >= 10 && bytesToUtf8(inputBuffer.subarray(0, 10)).includes('SILK_V3')) {
+      if (
+        inputBuffer.length >= 10 &&
+        bytesToUtf8(inputBuffer.subarray(0, 10)).includes('SILK_V3')
+      ) {
         await silk.decode(inputBuffer, outputPath)
         return { voicePath: outputPath }
       }
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.warn(e, 'SILK decode failed (pre-ffmpeg):')
     }
 
@@ -336,23 +432,22 @@ export class ForwardMediaPreparer {
 
     try {
       return { voicePath: await tryConvert(inputPath) }
-    }
-    catch (firstErr) {
-      this.logger.warn(firstErr, 'ffmpeg convert audio failed, try wav fallback or send raw')
+    } catch (firstErr) {
+      this.logger.warn(
+        firstErr,
+        'ffmpeg convert audio failed, try wav fallback or send raw',
+      )
       if (typeof source === 'string') {
         const wavPath = `${inputPath}.wav`
         try {
           await this.fileIO.access(wavPath)
           return { voicePath: await tryConvert(wavPath) }
-        }
-        catch {
-        }
+        } catch {}
       }
       try {
         await silk.decode(inputBuffer, outputPath)
         return { voicePath: outputPath }
-      }
-      catch (silkErr) {
+      } catch (silkErr) {
         this.logger.warn(silkErr, 'Silk decode fallback failed')
       }
       return { fallbackPath: inputPath }

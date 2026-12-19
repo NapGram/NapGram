@@ -101,7 +101,12 @@ function createMockContext(qqClient: IQQClient, tgBot: any): CommandContext {
 }
 
 // Helper to create UnifiedMessage
-function createMessage(text: string, senderId: string = '999999', chatId: string = '777777', platform: 'telegram' | 'qq' = 'telegram'): UnifiedMessage {
+function createMessage(
+  text: string,
+  senderId: string = '999999',
+  chatId: string = '777777',
+  platform: 'telegram' | 'qq' = 'telegram',
+): UnifiedMessage {
   return {
     id: '12345',
     platform,
@@ -145,7 +150,8 @@ describe('forwardControlCommandHandler', () => {
       forwardMode: null,
     }
 
-    mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+    mockContext.instance.forwardPairs.findByTG =
+      mock().mockReturnValue(mockPair)
     db.update.mockClear()
   })
 

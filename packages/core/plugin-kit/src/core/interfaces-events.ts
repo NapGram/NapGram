@@ -100,8 +100,8 @@ export interface NoticeEvent {
   raw: any
 }
 
-export type NoticeType
-  = | 'group-member-increase'
+export type NoticeType =
+  | 'group-member-increase'
   | 'group-member-decrease'
   | 'group-admin'
   | 'group-ban'
@@ -119,15 +119,16 @@ export interface InstanceStatusEvent {
   timestamp: number
 }
 
-export type InstanceStatus = 'starting' | 'running' | 'stopping' | 'stopped' | 'error'
+export type InstanceStatus =
+  'starting' | 'running' | 'stopping' | 'stopped' | 'error'
 
 export interface PluginReloadEvent {
   pluginId: string
   timestamp: number
 }
 
-export type MessageSegment
-  = | TextSegment
+export type MessageSegment =
+  | TextSegment
   | AtSegment
   | ReplySegment
   | ImageSegment
@@ -240,8 +241,16 @@ export type {
 }
 
 export type MessageEventHandler = (event: MessageEvent) => void | Promise<void>
-export type FriendRequestEventHandler = (event: FriendRequestEvent) => void | Promise<void>
-export type GroupRequestEventHandler = (event: GroupRequestEvent) => void | Promise<void>
+export type FriendRequestEventHandler = (
+  event: FriendRequestEvent,
+) => void | Promise<void>
+export type GroupRequestEventHandler = (
+  event: GroupRequestEvent,
+) => void | Promise<void>
 export type NoticeEventHandler = (event: NoticeEvent) => void | Promise<void>
-export type InstanceStatusEventHandler = (event: InstanceStatusEvent) => void | Promise<void>
-export type PluginReloadEventHandler = (event: PluginReloadEvent) => void | Promise<void>
+export type InstanceStatusEventHandler = (
+  event: InstanceStatusEvent,
+) => void | Promise<void>
+export type PluginReloadEventHandler = (
+  event: PluginReloadEvent,
+) => void | Promise<void>

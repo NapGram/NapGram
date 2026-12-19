@@ -16,9 +16,12 @@ type BunCryptoRuntime = {
 }
 
 function detectBunCrypto(): BunCryptoRuntime {
-  const runtime = (globalThis as typeof globalThis & { Bun?: BunCryptoRuntime }).Bun
+  const runtime = (globalThis as typeof globalThis & { Bun?: BunCryptoRuntime })
+    .Bun
   if (!runtime?.CryptoHasher) {
-    throw new Error('Bun.CryptoHasher is unavailable; run this adapter under Bun')
+    throw new Error(
+      'Bun.CryptoHasher is unavailable; run this adapter under Bun',
+    )
   }
   return runtime
 }
@@ -26,7 +29,11 @@ function detectBunCrypto(): BunCryptoRuntime {
 function toRuntimeInput(input: RuntimeHashInput): string | Uint8Array {
   if (typeof input === 'string') return input
   if (input instanceof ArrayBuffer) return new Uint8Array(input)
-  return new Uint8Array(input.buffer as ArrayBuffer, input.byteOffset, input.byteLength)
+  return new Uint8Array(
+    input.buffer as ArrayBuffer,
+    input.byteOffset,
+    input.byteLength,
+  )
 }
 
 export function createHashWithRuntime(algorithm: string): RuntimeHasher {

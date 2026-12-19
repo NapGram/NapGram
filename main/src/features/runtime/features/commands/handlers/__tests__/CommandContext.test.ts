@@ -2,7 +2,9 @@ import type { UnifiedMessage } from '@napgram/message-kit'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { CommandContext } from '../CommandContext.js'
 
-function createMessage(platform: 'telegram' | 'qq' = 'telegram'): UnifiedMessage {
+function createMessage(
+  platform: 'telegram' | 'qq' = 'telegram',
+): UnifiedMessage {
   return {
     id: '12345',
     platform,

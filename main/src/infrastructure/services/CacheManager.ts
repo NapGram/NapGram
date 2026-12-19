@@ -82,8 +82,7 @@ export class CacheManager<T = any> {
 
   has(key: string): boolean {
     const item = this.cache.get(key)
-    if (!item)
-      return false
+    if (!item) return false
 
     if (item.expires < Date.now()) {
       this.cache.delete(key)

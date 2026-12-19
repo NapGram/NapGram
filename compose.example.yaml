@@ -9,169 +9,169 @@ services:
     # 容器名：方便 docker ps / logs 识别
     container_name: napgram
     # 运行用户：通常设置为与 NapCat 相同的 UID，避免挂载目录权限问题
-    user: "1000"
+    user: '1000'
     ports:
       # 映射宿主机端口 -> 容器 LISTEN_PORT
-      - "8080:8080"
+      - '8080:8080'
     environment:
       # -----------------------------------------------------------------------------
       # 必填：Telegram Bot
       # -----------------------------------------------------------------------------
       # Telegram 应用 API ID（在 my.telegram.org 获取）
-      TG_API_ID: "123456"
+      TG_API_ID: '123456'
       # Telegram 应用 API Hash（在 my.telegram.org 获取）
-      TG_API_HASH: "replace_me"
+      TG_API_HASH: 'replace_me'
       # 机器人 Token（@BotFather 获取）
-      TG_BOT_TOKEN: "replace_me"
+      TG_BOT_TOKEN: 'replace_me'
 
       # -----------------------------------------------------------------------------
       # 必填：Web / 管理
       # -----------------------------------------------------------------------------
       # 服务监听端口（需与 ports 映射一致）
-      LISTEN_PORT: "8080"
+      LISTEN_PORT: '8080'
       # 对外访问的 Web 地址（用于生成链接、跨服务回调等）
-      WEB_ENDPOINT: "http://localhost:8080"
+      WEB_ENDPOINT: 'http://localhost:8080'
       # 富头像/预览链接的版本号（用于强制刷新缓存）
-      RICH_HEADER_VERSION: "2"
+      RICH_HEADER_VERSION: '2'
       # 管理后台访问 Token（请设置为强随机字符串）
-      ADMIN_TOKEN: "replace_me"
+      ADMIN_TOKEN: 'replace_me'
 
       # -----------------------------------------------------------------------------
       # 存储路径（可选；不改则用默认值）
       # -----------------------------------------------------------------------------
       # 数据目录（数据库迁移、插件数据、日志等默认都在此）
-      DATA_DIR: "/app/data"
+      DATA_DIR: '/app/data'
       # 缓存目录（临时文件、媒体缓存等）
-      CACHE_DIR: "/app/data/cache"
+      CACHE_DIR: '/app/data/cache'
 
       # -----------------------------------------------------------------------------
       # 日志（可选）
       # -----------------------------------------------------------------------------
       # 应用日志等级：debug/info/warn/error
-      LOG_LEVEL: "info"
+      LOG_LEVEL: 'info'
       # 文件日志等级：用于写入 LOG_FILE 的日志阈值
-      LOG_FILE_LEVEL: "debug"
-      LOG_RETENTION_DAYS: "30" # 日志保留天数，默认30天
+      LOG_FILE_LEVEL: 'debug'
+      LOG_RETENTION_DAYS: '30' # 日志保留天数，默认30天
       # 文件日志路径（确保目录可写）
-      LOG_FILE: "/app/data/logs/app.log"
+      LOG_FILE: '/app/data/logs/app.log'
       # OICQ 相关日志等级（QQ 侧）
-      OICQ_LOG_LEVEL: "warn"
+      OICQ_LOG_LEVEL: 'warn'
       # Telegram 相关日志等级
-      TG_LOG_LEVEL: "warn"
+      TG_LOG_LEVEL: 'warn'
 
       # -----------------------------------------------------------------------------
       # Telegram 连接（可选）
       # -----------------------------------------------------------------------------
       # 连接方式：tcp 或 websocket
-      TG_CONNECTION: "tcp"
+      TG_CONNECTION: 'tcp'
       # 首次连接指定 DC ID（用于网络不稳定或需要固定入口）
-      TG_INITIAL_DCID: "" # 例如 "5"
+      TG_INITIAL_DCID: '' # 例如 "5"
       # 首次连接指定 DC IP（与 TG_INITIAL_DCID 配套）
-      TG_INITIAL_SERVER: "" # 例如 "91.108.56.174"
+      TG_INITIAL_SERVER: '' # 例如 "91.108.56.174"
       # 是否使用测试 DC（true/false）
-      TG_USE_TEST_DC: "false"
+      TG_USE_TEST_DC: 'false'
       # 是否启用 IPv6（true/false）
-      IPV6: "false"
+      IPV6: 'false'
 
       # -----------------------------------------------------------------------------
       # 管理员（可选）
       # -----------------------------------------------------------------------------
       # 管理 QQ 号（可填多个，以逗号分隔）
-      ADMIN_QQ: ""
+      ADMIN_QQ: ''
       # 管理 Telegram 用户 ID（可填多个，以逗号分隔）
-      ADMIN_TG: ""
+      ADMIN_TG: ''
 
       # -----------------------------------------------------------------------------
       # 代理（可选）
       # -----------------------------------------------------------------------------
       # 代理 URL（优先级高于 PROXY_IP/PROXY_PORT）
       # 例如：socks5://user:pass@host:7891 或 http://user:pass@host:8080
-      PROXY_URL: ""
+      PROXY_URL: ''
       # 代理类型（仅在使用 PROXY_IP/PROXY_PORT 时生效）
-      PROXY_TYPE: "socks5"
+      PROXY_TYPE: 'socks5'
       # 优先级：PROXY_URL/PROXY > PROXY_IP/PROXY_PORT
       # 代理服务器 IP/域名
-      PROXY_IP: ""
+      PROXY_IP: ''
       # 代理端口
-      PROXY_PORT: ""
+      PROXY_PORT: ''
       # 代理认证用户名（如无可留空）
-      PROXY_USERNAME: ""
+      PROXY_USERNAME: ''
       # 代理认证密码（如无可留空）
-      PROXY_PASSWORD: ""
+      PROXY_PASSWORD: ''
 
       # -----------------------------------------------------------------------------
       # NapCat / 签名（可选）
       # -----------------------------------------------------------------------------
       # NapCat WebSocket 地址（用于连接 QQ）
-      NAPCAT_WS_URL: "ws://napcat:3001"
-      NAPCAT_WS_TOKEN: ""
+      NAPCAT_WS_URL: 'ws://napcat:3001'
+      NAPCAT_WS_TOKEN: ''
       # 合并转发超时时间（毫秒）；多 APK 文件较大时可在 .env 中覆盖
-      NAPCAT_FORWARD_TIMEOUT_MS: "600000"
+      NAPCAT_FORWARD_TIMEOUT_MS: '600000'
       # 签名服务地址（某些平台/协议需要）
-      SIGN_API: ""
+      SIGN_API: ''
       # 签名服务版本标识（按服务方要求填写）
-      SIGN_VER: ""
+      SIGN_VER: ''
 
       # -----------------------------------------------------------------------------
       # 外部工具（可选）
       # -----------------------------------------------------------------------------
       # ffmpeg 可执行文件路径（留空则使用系统 PATH）
-      FFMPEG_PATH: ""
+      FFMPEG_PATH: ''
       # ffprobe 可执行文件路径（留空则使用系统 PATH）
-      FFPROBE_PATH: ""
+      FFPROBE_PATH: ''
       # TGS 转 GIF 的命令或脚本名（默认 tgs_to_gif）
-      TGS_TO_GIF: "tgs_to_gif"
+      TGS_TO_GIF: 'tgs_to_gif'
 
       # -----------------------------------------------------------------------------
       # UI（可选：本地 dist 或反代）
       # -----------------------------------------------------------------------------
       # UI 静态文件目录（容器内路径）
-      UI_PATH: "/app/public"
+      UI_PATH: '/app/public'
       # UI 反向代理地址（如前端独立部署）
-      UI_PROXY: ""
+      UI_PROXY: ''
       # 内部 Web 地址（容器间访问时使用）
-      INTERNAL_WEB_ENDPOINT: ""
+      INTERNAL_WEB_ENDPOINT: ''
 
       # -----------------------------------------------------------------------------
       # 功能开关（可选）
       # -----------------------------------------------------------------------------
       # 禁用“文件上传提示”类消息（true/false）
-      DISABLE_FILE_UPLOAD_TIP: "false"
+      DISABLE_FILE_UPLOAD_TIP: 'false'
       # 图片摘要/识别策略（留空使用默认策略）
-      IMAGE_SUMMARY: ""
+      IMAGE_SUMMARY: ''
       # 是否启用功能管理器（true/false）
-      ENABLE_FEATURE_MANAGER: "false"
+      ENABLE_FEATURE_MANAGER: 'false'
       # 错误收集开关（默认 1 启用；不愿上报错误/隐私合规考虑可改为 0）
-      ERROR_REPORTING: "1"
+      ERROR_REPORTING: '1'
       # 昵称显示模式（具体取值参考文档）
-      SHOW_NICKNAME_MODE: "11"
+      SHOW_NICKNAME_MODE: '11'
       # 转发模式（具体取值参考文档）
-      FORWARD_MODE: "11"
+      FORWARD_MODE: '11'
       # 是否启用自动撤回（true/false）
-      ENABLE_AUTO_RECALL: "true"
+      ENABLE_AUTO_RECALL: 'true'
       # 系统消息（如工作模式提示）自动撤回延迟（秒），0 = 禁用
-      SYSTEM_MESSAGE_RECALL_SECONDS: "60"
+      SYSTEM_MESSAGE_RECALL_SECONDS: '60'
       # 是否启用离线通知（true/false）
-      ENABLE_OFFLINE_NOTIFICATION: "true"
+      ENABLE_OFFLINE_NOTIFICATION: 'true'
       # 离线通知冷却时间（毫秒）
-      OFFLINE_NOTIFICATION_COOLDOWN: "3600000"
+      OFFLINE_NOTIFICATION_COOLDOWN: '3600000'
 
       # -----------------------------------------------------------------------------
       # 构建信息（可选；不改则用默认值）
       # -----------------------------------------------------------------------------
       # 展示在管理页面中的构建信息
-      REPO: "${REPO:-NapGram/NapGram}"
-      REF: "${REF:-refs/heads/main}"
-      COMMIT: "${COMMIT:-dev-local}"
+      REPO: '${REPO:-NapGram/NapGram}'
+      REF: '${REF:-refs/heads/main}'
+      COMMIT: '${COMMIT:-dev-local}'
 
       # -----------------------------------------------------------------------------
       # 数据库连接（Drizzle 使用；需与下方 postgres 服务凭据一致）
       # -----------------------------------------------------------------------------
       # PostgreSQL 连接串（注意用户名/密码/库名需与 postgres 服务一致）
-      DATABASE_URL: "postgres://napgram_user:secure_password_here@postgres:5432/napgram"
+      DATABASE_URL: 'postgres://napgram_user:secure_password_here@postgres:5432/napgram'
 
       # 时区（可选；影响日志与定时任务）
-      TZ: "Asia/Shanghai"
+      TZ: 'Asia/Shanghai'
     volumes:
       # 数据持久化目录（宿主机路径 -> 容器 DATA_DIR）
       - ./data:/app/data

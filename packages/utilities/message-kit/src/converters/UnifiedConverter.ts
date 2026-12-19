@@ -3,7 +3,8 @@ import { runtimeFileIO } from '@napgram/runtime-kit'
 import { env } from '../shared-runtime.js'
 import { BaseConverter } from './BaseConverter.js'
 
-const joinPath = (...parts: string[]) => parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
+const joinPath = (...parts: string[]) =>
+  parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
 
 export class UnifiedConverter extends BaseConverter {
   /**
@@ -71,7 +72,12 @@ export class UnifiedConverter extends BaseConverter {
           {
             let file = content.data.url || content.data.file
             if (file instanceof Uint8Array) {
-              file = await this.saveUint8ArrayToTemp(file, 'file', '', content.data.filename)
+              file = await this.saveUint8ArrayToTemp(
+                file,
+                'file',
+                '',
+                content.data.filename,
+              )
             }
             segments.push({
               type: 'file',
@@ -85,10 +91,18 @@ export class UnifiedConverter extends BaseConverter {
 
         case 'at':
           {
-            const raw = String(content.data?.userId ?? content.data?.targetId ?? content.data?.qq ?? content.data?.user ?? '').trim()
+            const raw = String(
+              content.data?.userId ??
+                content.data?.targetId ??
+                content.data?.qq ??
+                content.data?.user ??
+                '',
+            ).trim()
             // NapCat/QQ only supports numeric uin mentions; non-numeric falls back to plain text.
             if (!/^\d+$/.test(raw)) {
-              const name = String(content.data?.userName ?? content.data?.name ?? raw).trim()
+              const name = String(
+                content.data?.userName ?? content.data?.name ?? raw,
+              ).trim()
               const text = name.startsWith('@') ? name : `@${name}`
               segments.push({ type: 'text', data: { text } })
               break
@@ -143,13 +157,20 @@ export class UnifiedConverter extends BaseConverter {
     return result
   }
 
-  private async saveUint8ArrayToTemp(buffer: Uint8Array, type: 'image' | 'video' | 'audio' | 'file', ext: string, filename?: string): Promise<string> {
+  private async saveUint8ArrayToTemp(
+    buffer: Uint8Array,
+    type: 'image' | 'video' | 'audio' | 'file',
+    ext: string,
+    filename?: string,
+  ): Promise<string> {
     // 尝试使用 NapCat 共享目录 (假设 NapCat 容器内路径也是 /app/.config/QQ)
     const sharedRoot = '/app/.config/QQ'
     const napcatTempDir = joinPath(sharedRoot, 'NapCat', 'temp')
     const sharedDir = joinPath(sharedRoot, 'temp_napgram_share')
     const sharedRootExists = await runtimeFileIO.exists(sharedRoot)
-    const name = filename || `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}${ext}`
+    const name =
+      filename ||
+      `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}${ext}`
     this.logger.debug('Forward media buffer', {
       type,
       ext,
@@ -168,8 +189,7 @@ export class UnifiedConverter extends BaseConverter {
           await runtimeFileIO.write(filePath, buffer)
           this.logger.debug('Saved forward media to shared path', { filePath })
           return filePath
-        }
-        catch (e) {
+        } catch (e) {
           this.logger.warn(e, `Failed to write to shared dir ${dir}:`)
         }
       }

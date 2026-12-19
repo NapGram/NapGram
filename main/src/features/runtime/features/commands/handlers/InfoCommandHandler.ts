@@ -5,7 +5,10 @@ import { md } from '@mtcute/markdown-parser'
 import { env } from '../../../capabilities/env.js'
 import { telegramMessage } from '../../../../../shared/utils/index.js'
 import { getLogger } from '../../../capabilities/logging.js'
-import { findPairByTGWithChatType, formatQqChatTypeLabel } from '../utils/ForwardPairChatType.js'
+import {
+  findPairByTGWithChatType,
+  formatQqChatTypeLabel,
+} from '../utils/ForwardPairChatType.js'
 
 const logger = getLogger('InfoCommandHandler')
 
@@ -14,7 +17,7 @@ const logger = getLogger('InfoCommandHandler')
  * 显示当前聊天的绑定信息和消息详情
  */
 export class InfoCommandHandler {
-  constructor(private readonly context: CommandContext) { }
+  constructor(private readonly context: CommandContext) {}
 
   async execute(msg: UnifiedMessage, args: string[]): Promise<void> {
     // 只在 Telegram 端处理
@@ -27,10 +30,19 @@ export class InfoCommandHandler {
 
     // 查找绑定关系
     const forwardMap = this.context.instance.forwardPairs as ForwardMap
-    const pair = await findPairByTGWithChatType(forwardMap, chatId, threadId, true)
+    const pair = await findPairByTGWithChatType(
+      forwardMap,
+      chatId,
+      threadId,
+      true,
+    )
 
     if (!pair) {
-      await this.context.replyTG(chatId, '❌ 当前聊天未绑定任何 QQ 聊天', threadId)
+      await this.context.replyTG(
+        chatId,
+        '❌ 当前聊天未绑定任何 QQ 聊天',
+        threadId,
+      )
       return
     }
 

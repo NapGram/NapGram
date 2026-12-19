@@ -10,10 +10,12 @@ mock.module('../../../../../../shared/utils/index.js', () => ({
   },
 }))
 mock.module('@napgram/db-kit', async () => ({
-    db: {
+  db: {
     query: { message: { findFirst: mock(), findMany: mock() } },
   },
-  schema: { message: { tgChatId: 1, tgMsgId: 2, instanceId: 3, seq: 4, qqRoomId: 5 } },
+  schema: {
+    message: { tgChatId: 1, tgMsgId: 2, instanceId: 3, seq: 4, qqRoomId: 5 },
+  },
   eq: mock(),
   and: mock(),
   lt: mock(),
@@ -21,11 +23,16 @@ mock.module('@napgram/db-kit', async () => ({
 }))
 
 mock.module('@napgram/logger-kit', async () => ({
-    getLogger: mock().mockReturnValue({ info: mock(), warn: mock(), error: mock(), debug: mock() }),
+  getLogger: mock().mockReturnValue({
+    info: mock(),
+    warn: mock(),
+    error: mock(),
+    debug: mock(),
+  }),
 }))
 
 mock.module('@napgram/env-kit', async () => ({
-    env: { ENABLE_AUTO_RECALL: true },
+  env: { ENABLE_AUTO_RECALL: true },
 }))
 
 describe('recall cascade', () => {
@@ -35,7 +42,9 @@ describe('recall cascade', () => {
       permissionChecker: { isAdmin: mock().mockReturnValue(true) },
       instance: { id: 1 },
       tgBot: {
-        getChat: mock().mockResolvedValue({ deleteMessages: mock().mockResolvedValue(true) }),
+        getChat: mock().mockResolvedValue({
+          deleteMessages: mock().mockResolvedValue(true),
+        }),
         client: { call: mock().mockResolvedValue([{ id: 1000 }]) },
       },
       qqClient: { recallMessage: mock().mockResolvedValue(true) },

@@ -28,24 +28,36 @@ function createMockQQClient(overrides: Record<string, any> = {}) {
 describe('enableQQMediaDownloadDiagnostics', () => {
   it('wraps downloadFile with error logging', async () => {
     const log = createMockLog()
-    const rawDownloadFile = mock().mockRejectedValue(new Error('file not found'))
+    const rawDownloadFile = mock().mockRejectedValue(
+      new Error('file not found'),
+    )
     const qq = createMockQQClient({ downloadFile: rawDownloadFile })
 
     enableQQMediaDownloadDiagnostics(qq, log)
 
-    await expect(qq.downloadFile('http://example.com/file')).rejects.toThrow('file not found')
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('download_file file not found'))
+    await expect(qq.downloadFile('http://example.com/file')).rejects.toThrow(
+      'file not found',
+    )
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('download_file file not found'),
+    )
   })
 
   it('logs generic downloadFile errors', async () => {
     const log = createMockLog()
-    const rawDownloadFile = mock().mockRejectedValue(new Error('network timeout'))
+    const rawDownloadFile = mock().mockRejectedValue(
+      new Error('network timeout'),
+    )
     const qq = createMockQQClient({ downloadFile: rawDownloadFile })
 
     enableQQMediaDownloadDiagnostics(qq, log)
 
-    await expect(qq.downloadFile('http://example.com/file')).rejects.toThrow('network timeout')
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('download_file failed'))
+    await expect(qq.downloadFile('http://example.com/file')).rejects.toThrow(
+      'network timeout',
+    )
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('download_file failed'),
+    )
   })
 
   it('passes through successful downloadFile calls', async () => {
@@ -67,8 +79,12 @@ describe('enableQQMediaDownloadDiagnostics', () => {
 
     enableQQMediaDownloadDiagnostics(qq, log)
 
-    await expect(qq.downloadFileStreamToFile('fileId123')).rejects.toThrow('stream failed')
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('downloadFileStreamToFile failed'))
+    await expect(qq.downloadFileStreamToFile('fileId123')).rejects.toThrow(
+      'stream failed',
+    )
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('downloadFileStreamToFile failed'),
+    )
   })
 
   it('warns when downloadFileStreamToFile returns no path', async () => {
@@ -80,47 +96,71 @@ describe('enableQQMediaDownloadDiagnostics', () => {
 
     const result = await qq.downloadFileStreamToFile('fileId123')
     expect(result).toEqual({ info: {} })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('returned without local path'))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('returned without local path'),
+    )
   })
 
   it('uses stream-first strategy in getFile', async () => {
     const log = createMockLog()
     const rawGetFile = mock()
-    const rawStream = mock().mockResolvedValue({ path: '/tmp/file.jpg', info: { size: 100 } })
-    const qq = createMockQQClient({ getFile: rawGetFile, downloadFileStreamToFile: rawStream })
+    const rawStream = mock().mockResolvedValue({
+      path: '/tmp/file.jpg',
+      info: { size: 100 },
+    })
+    const qq = createMockQQClient({
+      getFile: rawGetFile,
+      downloadFileStreamToFile: rawStream,
+    })
 
     enableQQMediaDownloadDiagnostics(qq, log)
 
     const result = await qq.getFile('fileId456')
-    expect(result).toEqual({ info: { size: 100 }, file: '/tmp/file.jpg', path: '/tmp/file.jpg' })
+    expect(result).toEqual({
+      info: { size: 100 },
+      file: '/tmp/file.jpg',
+      path: '/tmp/file.jpg',
+    })
     expect(rawGetFile).not.toHaveBeenCalled()
-    expect(log.debug).toHaveBeenCalledWith(expect.stringContaining('stream-first getFile success'))
+    expect(log.debug).toHaveBeenCalledWith(
+      expect.stringContaining('stream-first getFile success'),
+    )
   })
 
   it('falls back to rawGetFile when stream returns no local path', async () => {
     const log = createMockLog()
     const rawGetFile = mock().mockResolvedValue({ url: 'http://cdn/file' })
     const rawStream = mock().mockResolvedValue({ path: null })
-    const qq = createMockQQClient({ getFile: rawGetFile, downloadFileStreamToFile: rawStream })
+    const qq = createMockQQClient({
+      getFile: rawGetFile,
+      downloadFileStreamToFile: rawStream,
+    })
 
     enableQQMediaDownloadDiagnostics(qq, log)
 
     const result = await qq.getFile('fileId789')
     expect(result).toEqual({ url: 'http://cdn/file' })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('stream-first getFile no local path'))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('stream-first getFile no local path'),
+    )
   })
 
   it('falls back to rawGetFile when stream throws', async () => {
     const log = createMockLog()
     const rawGetFile = mock().mockResolvedValue({ url: 'http://cdn/file' })
     const rawStream = mock().mockRejectedValue(new Error('stream broken'))
-    const qq = createMockQQClient({ getFile: rawGetFile, downloadFileStreamToFile: rawStream })
+    const qq = createMockQQClient({
+      getFile: rawGetFile,
+      downloadFileStreamToFile: rawStream,
+    })
 
     enableQQMediaDownloadDiagnostics(qq, log)
 
     const result = await qq.getFile('fileId000')
     expect(result).toEqual({ url: 'http://cdn/file' })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('stream-first getFile failed'))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('stream-first getFile failed'),
+    )
   })
 
   it('warns when rawGetFile returns empty', async () => {
@@ -132,7 +172,9 @@ describe('enableQQMediaDownloadDiagnostics', () => {
 
     const result = await qq.getFile('emptyFile')
     expect(result).toBeNull()
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('get_file returned empty'))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('get_file returned empty'),
+    )
   })
 
   it('skips wrapping if already wrapped', () => {

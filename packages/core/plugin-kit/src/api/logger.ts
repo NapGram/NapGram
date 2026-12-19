@@ -20,29 +20,25 @@ export function createPluginLogger(pluginId: string): PluginLogger {
     debug(message: any, ...args: any[]) {
       if (typeof message === 'string')
         logger.debug(`[${pluginId}] ${message}`, ...args)
-      else
-        logger.debug(`[${pluginId}]`, message, ...args)
+      else logger.debug(`[${pluginId}]`, message, ...args)
     },
 
     info(message: any, ...args: any[]) {
       if (typeof message === 'string')
         logger.info(`[${pluginId}] ${message}`, ...args)
-      else
-        logger.info(`[${pluginId}]`, message, ...args)
+      else logger.info(`[${pluginId}]`, message, ...args)
     },
 
     warn(message: any, ...args: any[]) {
       if (typeof message === 'string')
         logger.warn(`[${pluginId}] ${message}`, ...args)
-      else
-        logger.warn(`[${pluginId}]`, message, ...args)
+      else logger.warn(`[${pluginId}]`, message, ...args)
     },
 
     error(message: any, ...args: any[]) {
       if (typeof message === 'string')
         logger.error(`[${pluginId}] ${message}`, ...args)
-      else
-        logger.error(`[${pluginId}]`, message, ...args)
+      else logger.error(`[${pluginId}]`, message, ...args)
     },
   }
 }

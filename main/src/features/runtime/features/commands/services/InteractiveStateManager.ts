@@ -18,7 +18,12 @@ export class InteractiveStateManager {
   /**
    * 设置绑定状态
    */
-  setBindingState(chatId: string, userId: string, threadId?: bigint, qqChatType: QqChatType = 'group') {
+  setBindingState(
+    chatId: string,
+    userId: string,
+    threadId?: bigint,
+    qqChatType: QqChatType = 'group',
+  ) {
     const key = `${chatId}:${userId}`
     this.bindingStates.set(key, {
       threadId,

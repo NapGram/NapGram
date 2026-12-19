@@ -61,12 +61,18 @@ export class ForwardMap {
   }
 
   static async load(instanceId: number) {
-    const rows = await db.select().from(schema.forwardPair).where(eq(schema.forwardPair.instanceId, instanceId))
+    const rows = await db
+      .select()
+      .from(schema.forwardPair)
+      .where(eq(schema.forwardPair.instanceId, instanceId))
     return new ForwardMap(rows as ForwardPairRecord[], instanceId)
   }
 
   async reload() {
-    const rows = await db.select().from(schema.forwardPair).where(eq(schema.forwardPair.instanceId, this.instanceId))
+    const rows = await db
+      .select()
+      .from(schema.forwardPair)
+      .where(eq(schema.forwardPair.instanceId, this.instanceId))
 
     this.byQQ.clear()
     this.byTG.clear()
@@ -79,16 +85,29 @@ export class ForwardMap {
 
   find(target: any) {
     if (!target) return null
-    if (typeof target === 'object' && 'type' in target && 'id' in target) return this.findByQQ(target as QqChatTarget)
-    if (typeof target === 'object' && 'uin' in target) return this.findByQQ({ type: 'private', id: (target as any).uin })
-    if (typeof target === 'object' && 'gid' in target) return this.findByQQ({ type: 'group', id: (target as any).gid })
-    if (typeof target === 'object' && 'chat' in target && (target as any).chat?.id) {
+    if (typeof target === 'object' && 'type' in target && 'id' in target)
+      return this.findByQQ(target as QqChatTarget)
+    if (typeof target === 'object' && 'uin' in target)
+      return this.findByQQ({ type: 'private', id: (target as any).uin })
+    if (typeof target === 'object' && 'gid' in target)
+      return this.findByQQ({ type: 'group', id: (target as any).gid })
+    if (
+      typeof target === 'object' &&
+      'chat' in target &&
+      (target as any).chat?.id
+    ) {
       return this.findByQQ({
-        type: (target as any).chat.type === 'private' ? 'private' : (target as any).chat.type === 'channel' ? 'channel' : 'group',
+        type:
+          (target as any).chat.type === 'private'
+            ? 'private'
+            : (target as any).chat.type === 'channel'
+              ? 'channel'
+              : 'group',
         id: (target as any).chat.id,
       })
     }
-    if (typeof target === 'object' && 'id' in target) return this.findByTG((target as any).id)
+    if (typeof target === 'object' && 'id' in target)
+      return this.findByTG((target as any).id)
     return this.findByQQ(target) || this.findByTG(target) || null
   }
 
@@ -97,9 +116,14 @@ export class ForwardMap {
     tgChatId?: string | number | bigint,
     tgThreadId?: bigint,
   ) {
-    const input = typeof qqRoomIdOrInput === 'object'
-      ? qqRoomIdOrInput
-      : { qqRoomId: qqRoomIdOrInput, tgChatId: tgChatId as string | number | bigint, tgThreadId }
+    const input =
+      typeof qqRoomIdOrInput === 'object'
+        ? qqRoomIdOrInput
+        : {
+            qqRoomId: qqRoomIdOrInput,
+            tgChatId: tgChatId as string | number | bigint,
+            tgThreadId,
+          }
     if (input.tgChatId === undefined || input.tgChatId === null) {
       throw new Error('tgChatId is required')
     }
@@ -110,9 +134,16 @@ export class ForwardMap {
     })
     const normalizedThreadId = input.tgThreadId ?? null
     const existingByQQ = this.findByQQ(qqTarget)
-    const existingByTG = this.findByTG(input.tgChatId, input.tgThreadId ?? undefined, false)
+    const existingByTG = this.findByTG(
+      input.tgChatId,
+      input.tgThreadId ?? undefined,
+      false,
+    )
 
-    if (existingByTG && (!existingByQQ || existingByTG.id !== existingByQQ.id)) {
+    if (
+      existingByTG &&
+      (!existingByQQ || existingByTG.id !== existingByQQ.id)
+    ) {
       return existingByTG
     }
 
@@ -120,21 +151,35 @@ export class ForwardMap {
       const updateData = {
         tgChatId: BigInt(input.tgChatId),
         tgThreadId: normalizedThreadId,
-        ...(input.qqDisplayName !== undefined ? { qqDisplayName: input.qqDisplayName } : {}),
-        ...(input.tgProvisionedByUserSessionId !== undefined ? { tgProvisionedByUserSessionId: input.tgProvisionedByUserSessionId } : {}),
-        ...(input.autoCreated !== undefined ? { autoCreated: input.autoCreated } : {}),
-        ...(input.forwardMode !== undefined ? { forwardMode: input.forwardMode } : {}),
-        ...(input.nicknameMode !== undefined ? { nicknameMode: input.nicknameMode } : {}),
-        ...(input.commandPolicy !== undefined ? { commandPolicy: input.commandPolicy } : {}),
+        ...(input.qqDisplayName !== undefined
+          ? { qqDisplayName: input.qqDisplayName }
+          : {}),
+        ...(input.tgProvisionedByUserSessionId !== undefined
+          ? { tgProvisionedByUserSessionId: input.tgProvisionedByUserSessionId }
+          : {}),
+        ...(input.autoCreated !== undefined
+          ? { autoCreated: input.autoCreated }
+          : {}),
+        ...(input.forwardMode !== undefined
+          ? { forwardMode: input.forwardMode }
+          : {}),
+        ...(input.nicknameMode !== undefined
+          ? { nicknameMode: input.nicknameMode }
+          : {}),
+        ...(input.commandPolicy !== undefined
+          ? { commandPolicy: input.commandPolicy }
+          : {}),
       }
-      const onlyTargetUnchanged = Object.keys(updateData).length === 2
-        && existingByQQ.tgChatId === BigInt(input.tgChatId)
-        && (existingByQQ.tgThreadId ?? null) === normalizedThreadId
+      const onlyTargetUnchanged =
+        Object.keys(updateData).length === 2 &&
+        existingByQQ.tgChatId === BigInt(input.tgChatId) &&
+        (existingByQQ.tgThreadId ?? null) === normalizedThreadId
       if (onlyTargetUnchanged) {
         return existingByQQ
       }
 
-      const updatedArr = await db.update(schema.forwardPair)
+      const updatedArr = await db
+        .update(schema.forwardPair)
         .set(updateData)
         .where(eq(schema.forwardPair.id, existingByQQ.id))
         .returning()
@@ -143,14 +188,16 @@ export class ForwardMap {
       return rec
     }
 
-    const rowArr = await db.insert(schema.forwardPair)
+    const rowArr = await db
+      .insert(schema.forwardPair)
       .values({
         qqChatType: qqTarget.type,
         qqRoomId: BigInt(qqTarget.id),
         qqDisplayName: input.qqDisplayName ?? null,
         tgChatId: BigInt(input.tgChatId),
         tgThreadId: normalizedThreadId,
-        tgProvisionedByUserSessionId: input.tgProvisionedByUserSessionId ?? null,
+        tgProvisionedByUserSessionId:
+          input.tgProvisionedByUserSessionId ?? null,
         autoCreated: input.autoCreated ?? false,
         instanceId: this.instanceId,
         forwardMode: input.forwardMode ?? null,
@@ -175,18 +222,28 @@ export class ForwardMap {
 
   async initMapInstance(): Promise<void> {}
 
-  findByQQ(target: string | number | bigint | QqChatTarget): ForwardPairRecord | undefined {
+  findByQQ(
+    target: string | number | bigint | QqChatTarget,
+  ): ForwardPairRecord | undefined {
     const qqTarget = this.normalizeQqTarget(target)
     return this.byQQ.get(this.getQqKey(qqTarget.type, qqTarget.id))
   }
 
-  findByTG(tgChatId: string | number | bigint, tgThreadId?: bigint, allowFallback = true): ForwardPairRecord | undefined {
+  findByTG(
+    tgChatId: string | number | bigint,
+    tgThreadId?: bigint,
+    allowFallback = true,
+  ): ForwardPairRecord | undefined {
     const key = this.getTgKey(tgChatId, tgThreadId)
     const exact = this.byTG.get(key)
 
     if (!exact && this.byTG.size > 0) {
-      logger.debug(`[ForwardMap] findByTG failed. Key: "${key}", Total keys: ${this.byTG.size}`)
-      logger.debug(`[ForwardMap] Available keys: ${Array.from(this.byTG.keys()).join(', ')}`)
+      logger.debug(
+        `[ForwardMap] findByTG failed. Key: "${key}", Total keys: ${this.byTG.size}`,
+      )
+      logger.debug(
+        `[ForwardMap] Available keys: ${Array.from(this.byTG.keys()).join(', ')}`,
+      )
     }
 
     if (exact) return exact
@@ -197,17 +254,30 @@ export class ForwardMap {
     return Array.from(this.byQQ.values())
   }
 
-  private getTgKey(tgChatId: string | number | bigint, tgThreadId?: bigint | null) {
+  private getTgKey(
+    tgChatId: string | number | bigint,
+    tgThreadId?: bigint | null,
+  ) {
     return tgThreadId ? `${tgChatId}:${tgThreadId}` : String(tgChatId)
   }
 
-  private getQqKey(type: QqChatType = 'group', qqRoomId: string | number | bigint) {
+  private getQqKey(
+    type: QqChatType = 'group',
+    qqRoomId: string | number | bigint,
+  ) {
     return `${type}:${this.normalizeQqRoomId(type, qqRoomId)}`
   }
 
-  private normalizeQqTarget(target: string | number | bigint | QqChatTarget): Required<QqChatTarget> {
+  private normalizeQqTarget(
+    target: string | number | bigint | QqChatTarget,
+  ): Required<QqChatTarget> {
     if (typeof target === 'object') {
-      const type = target.type === 'private' ? 'private' : target.type === 'channel' ? 'channel' : 'group'
+      const type =
+        target.type === 'private'
+          ? 'private'
+          : target.type === 'channel'
+            ? 'channel'
+            : 'group'
       return {
         type,
         id: this.normalizeQqRoomId(type, target.id),
@@ -219,13 +289,21 @@ export class ForwardMap {
     }
   }
 
-  private normalizeQqRoomId(type: QqChatType, qqRoomId: string | number | bigint) {
+  private normalizeQqRoomId(
+    type: QqChatType,
+    qqRoomId: string | number | bigint,
+  ) {
     const raw = BigInt(qqRoomId)
     return type === 'group' && raw < BigInt(0) ? -raw : raw
   }
 
   private normalizePairRecord(pair: ForwardPairRecord): ForwardPairRecord {
-    const type = pair.qqChatType === 'private' ? 'private' : pair.qqChatType === 'channel' ? 'channel' : 'group'
+    const type =
+      pair.qqChatType === 'private'
+        ? 'private'
+        : pair.qqChatType === 'channel'
+          ? 'channel'
+          : 'group'
     return {
       ...pair,
       qqChatType: type,

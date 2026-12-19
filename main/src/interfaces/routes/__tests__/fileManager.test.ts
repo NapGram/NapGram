@@ -5,7 +5,7 @@ import { registerFileManagerRoutes } from '../fileManager.js'
 
 mock.module('@napgram/auth-kit', () => ({
   authMiddleware: mock(async (req, _reply) => {
-    (req as any).auth = { type: 'token', role: 'admin' }
+    ;(req as any).auth = { type: 'token', role: 'admin' }
   }),
   requirePermission: mock(() => async (req: any) => {
     req.auth = { type: 'access', role: 'super_admin' }
@@ -44,8 +44,7 @@ describe('fileManager Routes', () => {
   beforeEach(async () => {
     // mockReset clears both call history and leaked implementations from
     // earlier rejection tests; clearAllMocks alone would not.
-    for (const ioMock of Object.values(ioMocks))
-      ioMock.mockReset()
+    for (const ioMock of Object.values(ioMocks)) ioMock.mockReset()
     app = Fastify()
     registerFileManagerRoutes(app)
     await app.ready()
@@ -92,18 +91,29 @@ describe('fileManager Routes', () => {
     ioMocks.stat.mockImplementation(async (p: string) => {
       if (p.endsWith('sub'))
         return fakeStats({ isDirectory: true, mode: 0o755 })
-      if (p.endsWith('broken'))
-        throw new Error('stat boom')
+      if (p.endsWith('broken')) throw new Error('stat boom')
       return fakeStats({ size: 3 })
     })
 
-    const response = await app.inject({ method: 'GET', url: '/api/files/list?path=/' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/list?path=/',
+    })
     expect(response.statusCode).toBe(200)
     const body = JSON.parse(response.payload)
     expect(body.success).toBe(true)
     expect(body.files).toHaveLength(2)
-    expect(body.files[0]).toMatchObject({ name: 'a.txt', type: 'file', size: 3, permissions: '0644' })
-    expect(body.files[1]).toMatchObject({ name: 'sub', type: 'directory', permissions: '0755' })
+    expect(body.files[0]).toMatchObject({
+      name: 'a.txt',
+      type: 'file',
+      size: 3,
+      permissions: '0644',
+    })
+    expect(body.files[1]).toMatchObject({
+      name: 'sub',
+      type: 'directory',
+      permissions: '0755',
+    })
   })
 
   it('requires a path for list', async () => {
@@ -113,7 +123,10 @@ describe('fileManager Routes', () => {
 
   it('returns 500 when readdir fails', async () => {
     ioMocks.readdir.mockRejectedValue(new Error('nope'))
-    const response = await app.inject({ method: 'GET', url: '/api/files/list?path=/' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/list?path=/',
+    })
     expect(response.statusCode).toBe(500)
     expect(JSON.parse(response.payload).error).toBe('nope')
   })
@@ -122,10 +135,18 @@ describe('fileManager Routes', () => {
     ioMocks.stat.mockResolvedValue(fakeStats({ size: 5 }))
     ioMocks.readText.mockResolvedValue('hello')
 
-    const response = await app.inject({ method: 'GET', url: '/api/files/read?path=notes.txt' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/read?path=notes.txt',
+    })
     expect(response.statusCode).toBe(200)
     const body = JSON.parse(response.payload)
-    expect(body).toMatchObject({ success: true, content: 'hello', encoding: 'utf-8', size: 5 })
+    expect(body).toMatchObject({
+      success: true,
+      content: 'hello',
+      encoding: 'utf-8',
+      size: 5,
+    })
   })
 
   it('requires a path for read', async () => {
@@ -135,20 +156,29 @@ describe('fileManager Routes', () => {
 
   it('refuses to read directories', async () => {
     ioMocks.stat.mockResolvedValue(fakeStats({ isDirectory: true }))
-    const response = await app.inject({ method: 'GET', url: '/api/files/read?path=dir' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/read?path=dir',
+    })
     expect(response.statusCode).toBe(400)
     expect(JSON.parse(response.payload).error).toBe('Cannot read directory')
   })
 
   it('rejects oversized reads', async () => {
     ioMocks.stat.mockResolvedValue(fakeStats({ size: 11 * 1024 * 1024 }))
-    const response = await app.inject({ method: 'GET', url: '/api/files/read?path=big.bin' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/read?path=big.bin',
+    })
     expect(response.statusCode).toBe(413)
   })
 
   it('returns 500 when read fails', async () => {
     ioMocks.stat.mockRejectedValue(new Error('missing'))
-    const response = await app.inject({ method: 'GET', url: '/api/files/read?path=x' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/read?path=x',
+    })
     expect(response.statusCode).toBe(500)
     expect(JSON.parse(response.payload).error).toBe('missing')
   })
@@ -161,7 +191,10 @@ describe('fileManager Routes', () => {
     })
     expect(response.statusCode).toBe(200)
     expect(JSON.parse(response.payload).success).toBe(true)
-    expect(ioMocks.write).toHaveBeenCalledWith(expect.stringContaining('a.txt'), 'data')
+    expect(ioMocks.write).toHaveBeenCalledWith(
+      expect.stringContaining('a.txt'),
+      'data',
+    )
   })
 
   it('requires path and content for write', async () => {
@@ -201,7 +234,10 @@ describe('fileManager Routes', () => {
       payload: { path: 'newdir', type: 'directory' },
     })
     expect(response.statusCode).toBe(200)
-    expect(ioMocks.mkdir).toHaveBeenCalledWith(expect.stringContaining('newdir'), { recursive: true })
+    expect(ioMocks.mkdir).toHaveBeenCalledWith(
+      expect.stringContaining('newdir'),
+      { recursive: true },
+    )
 
     response = await app.inject({
       method: 'POST',
@@ -209,7 +245,10 @@ describe('fileManager Routes', () => {
       payload: { path: 'sub/file.txt', type: 'file', content: 'x' },
     })
     expect(response.statusCode).toBe(200)
-    expect(ioMocks.write).toHaveBeenCalledWith(expect.stringContaining('file.txt'), 'x')
+    expect(ioMocks.write).toHaveBeenCalledWith(
+      expect.stringContaining('file.txt'),
+      'x',
+    )
   })
 
   it('requires path and type for create', async () => {
@@ -240,7 +279,10 @@ describe('fileManager Routes', () => {
       payload: { path: 'dir', recursive: true },
     })
     expect(response.statusCode).toBe(200)
-    expect(ioMocks.remove).toHaveBeenCalledWith(expect.stringContaining('dir'), { recursive: true, force: true })
+    expect(ioMocks.remove).toHaveBeenCalledWith(
+      expect.stringContaining('dir'),
+      { recursive: true, force: true },
+    )
 
     ioMocks.stat.mockResolvedValueOnce(fakeStats())
     response = await app.inject({
@@ -249,11 +291,17 @@ describe('fileManager Routes', () => {
       payload: { path: 'file.txt' },
     })
     expect(response.statusCode).toBe(200)
-    expect(ioMocks.unlink).toHaveBeenCalledWith(expect.stringContaining('file.txt'))
+    expect(ioMocks.unlink).toHaveBeenCalledWith(
+      expect.stringContaining('file.txt'),
+    )
   })
 
   it('requires a path for delete', async () => {
-    const response = await app.inject({ method: 'DELETE', url: '/api/files/delete', payload: {} })
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/api/files/delete',
+      payload: {},
+    })
     expect(response.statusCode).toBe(400)
   })
 
@@ -321,26 +369,44 @@ describe('fileManager Routes', () => {
     ioMocks.stat.mockResolvedValue(fakeStats({ size: 4 }))
     ioMocks.readBytes.mockResolvedValue(new Uint8Array([1, 2, 3, 4]))
 
-    const response = await app.inject({ method: 'GET', url: '/api/files/download?path=report.bin' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/download?path=report.bin',
+    })
     expect(response.statusCode).toBe(200)
-    expect(response.headers['content-disposition']).toContain('attachment; filename="report.bin"')
-    expect(response.headers['content-type']).toContain('application/octet-stream')
-    expect(new Uint8Array(response.rawPayload)).toEqual(new Uint8Array([1, 2, 3, 4]))
+    expect(response.headers['content-disposition']).toContain(
+      'attachment; filename="report.bin"',
+    )
+    expect(response.headers['content-type']).toContain(
+      'application/octet-stream',
+    )
+    expect(new Uint8Array(response.rawPayload)).toEqual(
+      new Uint8Array([1, 2, 3, 4]),
+    )
   })
 
   it('refuses to download directories', async () => {
     ioMocks.stat.mockResolvedValue(fakeStats({ isDirectory: true }))
-    const response = await app.inject({ method: 'GET', url: '/api/files/download?path=dir' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/files/download?path=dir',
+    })
     expect(response.statusCode).toBe(400)
     expect(JSON.parse(response.payload).error).toContain('ZIP not implemented')
   })
 
   it('requires a path for download and surfaces failures', async () => {
-    let response = await app.inject({ method: 'GET', url: '/api/files/download' })
+    let response = await app.inject({
+      method: 'GET',
+      url: '/api/files/download',
+    })
     expect(response.statusCode).toBe(400)
 
     ioMocks.stat.mockRejectedValue(new Error('not found'))
-    response = await app.inject({ method: 'GET', url: '/api/files/download?path=x' })
+    response = await app.inject({
+      method: 'GET',
+      url: '/api/files/download?path=x',
+    })
     expect(response.statusCode).toBe(500)
     expect(JSON.parse(response.payload).error).toBe('not found')
   })
@@ -370,7 +436,10 @@ describe('fileManager Routes', () => {
     expect(parsed.path).toContain('hello.txt')
     expect(parsed.size).toBe(11)
     expect(ioMocks.write).toHaveBeenCalledTimes(1)
-    expect(ioMocks.mkdir).toHaveBeenCalledWith(expect.stringContaining('uploads'), { recursive: true })
+    expect(ioMocks.mkdir).toHaveBeenCalledWith(
+      expect.stringContaining('uploads'),
+      { recursive: true },
+    )
   })
 
   it('rejects uploads with unsafe file names', async () => {

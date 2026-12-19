@@ -1,4 +1,12 @@
-import { describe, expect, it, beforeEach, afterEach, mock, jest } from 'bun:test'
+import {
+  describe,
+  expect,
+  it,
+  beforeEach,
+  afterEach,
+  mock,
+  jest,
+} from 'bun:test'
 
 // Mock runtime
 mock.module('../runtime.js', () => {
@@ -19,8 +27,22 @@ mock.module('../runtime.js', () => {
   return {
     db: chain,
     schema: {
-      qqRequest: { instanceId: 'iid', status: 's', createdAt: 'c', type: 't', id: 'id', flag: 'f' },
-      automationRule: { instanceId: 'iid', enabled: 'e', target: 't', priority: 'p', id: 'id', matchCount: 'mc' },
+      qqRequest: {
+        instanceId: 'iid',
+        status: 's',
+        createdAt: 'c',
+        type: 't',
+        id: 'id',
+        flag: 'f',
+      },
+      automationRule: {
+        instanceId: 'iid',
+        enabled: 'e',
+        target: 't',
+        priority: 'p',
+        id: 'id',
+        matchCount: 'mc',
+      },
       requestStatistics: { instanceId: 'iid' },
     },
     eq: mock(() => ({})),
@@ -29,7 +51,13 @@ mock.module('../runtime.js', () => {
     lt: mock(() => ({})),
     desc: mock(() => ({})),
     sql: mock(() => ({})),
-    getLogger: mock().mockReturnValue({ trace: mock(), debug: mock(), info: mock(), warn: mock(), error: mock() }),
+    getLogger: mock().mockReturnValue({
+      trace: mock(),
+      debug: mock(),
+      info: mock(),
+      warn: mock(),
+      error: mock(),
+    }),
   }
 })
 
@@ -48,7 +76,8 @@ describe('RequestAutomationService', () => {
       rejectGroupRequest: mock().mockResolvedValue(undefined),
     }
 
-    const { RequestAutomationService } = await import('../RequestAutomationService.js')
+    const { RequestAutomationService } =
+      await import('../RequestAutomationService.js')
     service = new RequestAutomationService(1, mockGateway)
   })
 

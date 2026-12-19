@@ -1,5 +1,16 @@
 import { describe, expect, it, mock } from 'bun:test'
-import { fetchFile, getAvatar, getAvatarUrl, getBigFaceUrl, getImageUrlByMd5, hasSupportedImageExt, isContainsUrl, isValidQQ, isValidRoomId, isValidUrl } from '../urls.js'
+import {
+  fetchFile,
+  getAvatar,
+  getAvatarUrl,
+  getBigFaceUrl,
+  getImageUrlByMd5,
+  hasSupportedImageExt,
+  isContainsUrl,
+  isValidQQ,
+  isValidRoomId,
+  isValidUrl,
+} from '../urls.js'
 
 // Mock global fetch
 const fetchMock = mock()
@@ -15,10 +26,14 @@ describe('urls utility', () => {
     expect(getAvatarUrl(-456)).toContain('/456/456/')
 
     // Friend object
-    expect(getAvatarUrl({ uin: 789, userId: '789', nick: 'n', remark: 'r' } as any)).toContain('nk=789')
+    expect(
+      getAvatarUrl({ uin: 789, userId: '789', nick: 'n', remark: 'r' } as any),
+    ).toContain('nk=789')
 
     // Group object
-    expect(getAvatarUrl({ gid: 101, groupCode: 101, groupName: 'g' } as any)).toContain('/101/101/')
+    expect(
+      getAvatarUrl({ gid: 101, groupCode: 101, groupName: 'g' } as any),
+    ).toContain('/101/101/')
 
     // Empty
     expect(getAvatarUrl(0)).toBe('')
@@ -26,7 +41,9 @@ describe('urls utility', () => {
 
   it('should get other urls', () => {
     expect(getImageUrlByMd5('abc')).toContain('ABC')
-    expect(getBigFaceUrl('12345678901234567890123456789012')).toContain('/12/12345678901234567890123456789012')
+    expect(getBigFaceUrl('12345678901234567890123456789012')).toContain(
+      '/12/12345678901234567890123456789012',
+    )
   })
 
   it('should check url strings', () => {

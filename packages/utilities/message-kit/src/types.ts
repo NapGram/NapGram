@@ -5,20 +5,20 @@
  * 这是整个重构的核心，所有平台的消息都会转换为这个统一格式
  */
 
-export type MessageContentType
-  = | 'text'
-    | 'image'
-    | 'video'
-    | 'audio'
-    | 'file'
-    | 'sticker'
-    | 'location'
-    | 'dice'
-    | 'forward'
-    | 'reply'
-    | 'at'
-    | 'face'
-    | 'markdown'
+export type MessageContentType =
+  | 'text'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'file'
+  | 'sticker'
+  | 'location'
+  | 'dice'
+  | 'forward'
+  | 'reply'
+  | 'at'
+  | 'face'
+  | 'markdown'
 
 export interface MessageContent {
   type: MessageContentType

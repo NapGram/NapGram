@@ -8,4 +8,12 @@ import {
   upsertPluginConfig,
 } from './plugin-store.js'
 
-export { env, getLogger, getGlobalRuntime, readPluginsConfig, upsertPluginConfig, patchPluginConfig, removePluginConfig }
+export {
+  env,
+  getLogger,
+  getGlobalRuntime,
+  readPluginsConfig,
+  upsertPluginConfig,
+  patchPluginConfig,
+  removePluginConfig,
+}

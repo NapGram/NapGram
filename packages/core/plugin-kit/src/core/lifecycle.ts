@@ -99,14 +99,16 @@ export class PluginLifecycleManager {
       logger.info({ id: instance.id, duration }, 'Plugin installed')
 
       return { success: true, duration }
-    }
-    catch (error) {
+    } catch (error) {
       deactivatePluginWebRoutes(instance.id)
       instance.state = PluginState.Error
       instance.error = error as Error
 
       const duration = Date.now() - startTime
-      logger.error({ error, id: instance.id, duration }, 'Plugin installation failed')
+      logger.error(
+        { error, id: instance.id, duration },
+        'Plugin installation failed',
+      )
 
       return { success: false, error: error as Error, duration }
     }
@@ -152,17 +154,18 @@ export class PluginLifecycleManager {
       logger.info({ id: instance.id, duration }, 'Plugin uninstalled')
 
       return { success: true, duration }
-    }
-    catch (error) {
+    } catch (error) {
       instance.state = PluginState.Error
       instance.error = error as Error
 
       const duration = Date.now() - startTime
-      logger.error({ error, id: instance.id, duration }, 'Plugin uninstallation failed')
+      logger.error(
+        { error, id: instance.id, duration },
+        'Plugin uninstallation failed',
+      )
 
       return { success: false, error: error as Error, duration }
-    }
-    finally {
+    } finally {
       deactivatePluginWebRoutes(instance.id)
     }
   }
@@ -174,7 +177,10 @@ export class PluginLifecycleManager {
    * @param newConfig 新配置（可选）
    * @returns 生命周期结果
    */
-  async reload(instance: PluginInstance, newConfig?: any): Promise<LifecycleResult> {
+  async reload(
+    instance: PluginInstance,
+    newConfig?: any,
+  ): Promise<LifecycleResult> {
     const startTime = Date.now()
 
     logger.info({ id: instance.id }, 'Reloading plugin')
@@ -186,8 +192,7 @@ export class PluginLifecycleManager {
       // 调用插件的 reload 方法（如果有）
       if (instance.plugin.reload) {
         await instance.plugin.reload()
-      }
-      else {
+      } else {
         // 如果插件没有 reload 方法，使用卸载-重装
         await this.uninstall(instance)
 
@@ -213,8 +218,7 @@ export class PluginLifecycleManager {
       logger.info({ id: instance.id, duration }, 'Plugin reloaded')
 
       return { success: true, duration }
-    }
-    catch (error) {
+    } catch (error) {
       instance.state = PluginState.Error
       instance.error = error as Error
 
@@ -233,18 +237,17 @@ export class PluginLifecycleManager {
    */
   async installAll(instances: PluginInstance[]): Promise<{
     succeeded: string[]
-    failed: Array<{ id: string, error: Error }>
+    failed: Array<{ id: string; error: Error }>
   }> {
     const succeeded: string[] = []
-    const failed: Array<{ id: string, error: Error }> = []
+    const failed: Array<{ id: string; error: Error }> = []
 
     for (const instance of instances) {
       const result = await this.install(instance)
 
       if (result.success) {
         succeeded.push(instance.id)
-      }
-      else if (result.error) {
+      } else if (result.error) {
         failed.push({ id: instance.id, error: result.error })
       }
     }
@@ -265,10 +268,10 @@ export class PluginLifecycleManager {
    */
   async uninstallAll(instances: PluginInstance[]): Promise<{
     succeeded: string[]
-    failed: Array<{ id: string, error: Error }>
+    failed: Array<{ id: string; error: Error }>
   }> {
     const succeeded: string[] = []
-    const failed: Array<{ id: string, error: Error }> = []
+    const failed: Array<{ id: string; error: Error }> = []
 
     // 逆序卸载（后安装的先卸载）
     const reversed = [...instances].reverse()
@@ -278,8 +281,7 @@ export class PluginLifecycleManager {
 
       if (result.success) {
         succeeded.push(instance.id)
-      }
-      else if (result.error) {
+      } else if (result.error) {
         failed.push({ id: instance.id, error: result.error })
       }
     }
@@ -316,9 +318,11 @@ export class PluginLifecycleManager {
   } {
     return {
       total: instances.length,
-      installed: instances.filter(i => i.state === PluginState.Installed).length,
-      error: instances.filter(i => i.state === PluginState.Error).length,
-      uninstalled: instances.filter(i => i.state === PluginState.Uninstalled).length,
+      installed: instances.filter((i) => i.state === PluginState.Installed)
+        .length,
+      error: instances.filter((i) => i.state === PluginState.Error).length,
+      uninstalled: instances.filter((i) => i.state === PluginState.Uninstalled)
+        .length,
     }
   }
 }

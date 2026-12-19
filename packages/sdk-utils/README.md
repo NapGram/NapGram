@@ -20,38 +20,38 @@ import {
   prepareForwardMessagesForQQ,
   parseUserId,
   sleep,
-  randomChoice
-} from '@napgram/sdk-utils';
+  randomChoice,
+} from '@napgram/sdk-utils'
 
 // Extract plain text from message segments
-const text = extractPlainText(event.message.segments);
+const text = extractPlainText(event.message.segments)
 
 // Create message segments
 const segments = [
   makeReply(event.message.id),
   makeAt(event.sender.userId),
   makeText(' Hello!'),
-  makeImage('https://example.com/image.png')
-];
+  makeImage('https://example.com/image.png'),
+]
 
-await event.send(segments);
+await event.send(segments)
 
 // Parse IDs
-const { platform, id } = parseUserId('qq:u:123456');
+const { platform, id } = parseUserId('qq:u:123456')
 
 // Utilities
-await sleep(1000);
-const choice = randomChoice(['a', 'b', 'c']);
+await sleep(1000)
+const choice = randomChoice(['a', 'b', 'c'])
 
 // Prepare forward messages for QQ (download remote media to local temp files)
-const preparedForward = await prepareForwardMessagesForQQ(forwardMessages);
-await event.send([{ type: 'forward', data: { messages: preparedForward } }]);
+const preparedForward = await prepareForwardMessagesForQQ(forwardMessages)
+await event.send([{ type: 'forward', data: { messages: preparedForward } }])
 ```
 
 ## Subpath Exports
 
 ```typescript
-import { sendPoke } from '@napgram/sdk-utils/qq-helpers';
+import { sendPoke } from '@napgram/sdk-utils/qq-helpers'
 ```
 
 ## API Reference

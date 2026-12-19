@@ -24,8 +24,9 @@ export class GatewayRuntime {
   static ensureStarted(port = 8765) {
     if (!this.server) {
       this.server = new GatewayServer(port, {
-        resolveExecutor: instanceId => this.executors.get(instanceId),
-        resolvePairs: instanceId => (this.pairsProvider.get(instanceId)?.() as any[]) || [],
+        resolveExecutor: (instanceId) => this.executors.get(instanceId),
+        resolvePairs: (instanceId) =>
+          (this.pairsProvider.get(instanceId)?.() as any[]) || [],
       })
       this.publisher = new EventPublisher(this.server)
       logger.info(`Gateway runtime started (port=${port})`)
@@ -33,7 +34,12 @@ export class GatewayRuntime {
     return { server: this.server, publisher: this.publisher! }
   }
 
-  static registerInstance(instanceId: number, qqClient: IQQClient, tgBot: Telegram, forwardPairs?: GatewayPairsProvider) {
+  static registerInstance(
+    instanceId: number,
+    qqClient: IQQClient,
+    tgBot: Telegram,
+    forwardPairs?: GatewayPairsProvider,
+  ) {
     const { server, publisher } = this.ensureStarted()
     const executor = new ActionExecutor(qqClient, tgBot)
     this.executors.set(instanceId, executor)

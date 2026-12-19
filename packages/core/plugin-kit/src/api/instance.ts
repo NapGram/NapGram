@@ -42,13 +42,12 @@ export class InstanceAPIImpl implements InstanceAPI {
       const instances = this.instancesResolver()
 
       // 转换为 InstanceInfo 格式
-      const result = instances.map(instance => this.toInstanceInfo(instance))
+      const result = instances.map((instance) => this.toInstanceInfo(instance))
 
       logger.debug({ count: result.length }, 'Instances listed')
 
       return result
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error }, 'Failed to list instances')
       throw error
     }
@@ -66,7 +65,7 @@ export class InstanceAPIImpl implements InstanceAPI {
       }
 
       const instances = this.instancesResolver()
-      const instance = instances.find(i => Number(i.id ?? 0) === instanceId)
+      const instance = instances.find((i) => Number(i.id ?? 0) === instanceId)
 
       if (!instance) {
         logger.debug({ instanceId }, 'Instance not found')
@@ -74,8 +73,7 @@ export class InstanceAPIImpl implements InstanceAPI {
       }
 
       return this.toInstanceInfo(instance)
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, instanceId }, 'Failed to get instance')
       throw error
     }
@@ -93,7 +91,7 @@ export class InstanceAPIImpl implements InstanceAPI {
       }
 
       const instances = this.instancesResolver()
-      const instance = instances.find(i => Number(i.id ?? 0) === instanceId)
+      const instance = instances.find((i) => Number(i.id ?? 0) === instanceId)
 
       if (!instance) {
         throw new Error(`Instance ${instanceId} not found`)
@@ -105,8 +103,7 @@ export class InstanceAPIImpl implements InstanceAPI {
       logger.debug({ instanceId, status }, 'Instance status retrieved')
 
       return status
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, instanceId }, 'Failed to get instance status')
       throw error
     }
@@ -128,7 +125,8 @@ export class InstanceAPIImpl implements InstanceAPI {
       hasQqClient: Boolean(instance.qqClient),
       hasTgBot: Boolean(instance.tgBot),
       hasTgUserBot: Boolean(instance.tgUserBot?.isOnline),
-      userSessionId: instance.userSessionId ?? personalMode?.userSessionId ?? null,
+      userSessionId:
+        instance.userSessionId ?? personalMode?.userSessionId ?? null,
       userBotStatus: instance.userBotStatus ?? personalMode?.userBotStatus,
       personalMode,
       qqAccount: instance.qqClient?.uin?.toString(),
@@ -137,7 +135,9 @@ export class InstanceAPIImpl implements InstanceAPI {
     }
   }
 
-  private extractOwnerTgId(instance: PluginRuntimeInstance): string | undefined {
+  private extractOwnerTgId(
+    instance: PluginRuntimeInstance,
+  ): string | undefined {
     const rawOwner = instance.ownerTgId ?? instance.owner
     if (rawOwner === undefined || rawOwner === null || rawOwner === '') {
       return undefined
@@ -146,7 +146,9 @@ export class InstanceAPIImpl implements InstanceAPI {
     return String(rawOwner)
   }
 
-  private extractPersonalModeDiagnostics(instance: PluginRuntimeInstance): InstanceInfo['personalMode'] {
+  private extractPersonalModeDiagnostics(
+    instance: PluginRuntimeInstance,
+  ): InstanceInfo['personalMode'] {
     if (typeof instance.getPersonalModeDiagnostics === 'function') {
       return instance.getPersonalModeDiagnostics()
     }
@@ -155,7 +157,9 @@ export class InstanceAPIImpl implements InstanceAPI {
     const userBotRequired = workMode === 'personal'
     const userSessionId = instance.userSessionId ?? null
     const userBotStatus = userBotRequired
-      ? (userSessionId ? (instance.userBotStatus ?? 'stopped') : 'not-configured')
+      ? userSessionId
+        ? (instance.userBotStatus ?? 'stopped')
+        : 'not-configured'
       : 'disabled'
 
     return {
@@ -167,7 +171,10 @@ export class InstanceAPIImpl implements InstanceAPI {
       canAutoProvisionPairs: userBotStatus === 'running',
       manualPairingAvailable: Boolean(instance.tgBot && instance.qqClient),
       ...(userBotRequired && !userSessionId
-        ? { reason: 'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用' }
+        ? {
+            reason:
+              'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用',
+          }
         : {}),
     }
   }
@@ -210,6 +217,8 @@ export class InstanceAPIImpl implements InstanceAPI {
 /**
  * 创建实例 API
  */
-export function createInstanceAPI(instancesResolver?: PluginInstancesResolver): InstanceAPI {
+export function createInstanceAPI(
+  instancesResolver?: PluginInstancesResolver,
+): InstanceAPI {
   return new InstanceAPIImpl(instancesResolver)
 }

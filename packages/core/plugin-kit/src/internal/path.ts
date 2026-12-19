@@ -7,26 +7,24 @@ export interface PluginKitBunRuntime {
   pathToFileURL(input: string): URL
 }
 
-export const bunRuntime = (globalThis as typeof globalThis & { Bun: PluginKitBunRuntime }).Bun
+export const bunRuntime = (
+  globalThis as typeof globalThis & { Bun: PluginKitBunRuntime }
+).Bun
 
 export function normalizePath(input: string): string {
   const absolute = input.startsWith(separator)
   const parts: string[] = []
   for (const part of input.replaceAll('\\', separator).split(separator)) {
-    if (!part || part === '.')
-      continue
+    if (!part || part === '.') continue
     if (part === '..') {
-      if (parts.length && parts[parts.length - 1] !== '..')
-        parts.pop()
-      else if (!absolute)
-        parts.push(part)
+      if (parts.length && parts[parts.length - 1] !== '..') parts.pop()
+      else if (!absolute) parts.push(part)
       continue
     }
     parts.push(part)
   }
   const result = parts.join(separator)
-  if (absolute)
-    return result ? `${separator}${result}` : separator
+  if (absolute) return result ? `${separator}${result}` : separator
   return result || '.'
 }
 
@@ -34,11 +32,9 @@ export function resolvePath(...parts: string[]): string {
   let combined = ''
   for (let i = parts.length - 1; i >= 0; i--) {
     const part = parts[i]
-    if (!part)
-      continue
+    if (!part) continue
     combined = combined ? `${part}${separator}${combined}` : part
-    if (part.startsWith(separator))
-      break
+    if (part.startsWith(separator)) break
   }
   if (!combined.startsWith(separator))
     combined = `${bunRuntime.cwd}${separator}${combined}`
@@ -52,17 +48,14 @@ export function joinPath(...parts: string[]): string {
 
 export function dirname(input: string): string {
   const normalized = normalizePath(input)
-  if (normalized === separator)
-    return separator
+  if (normalized === separator) return separator
   const index = normalized.lastIndexOf(separator)
-  if (index < 0)
-    return '.'
+  if (index < 0) return '.'
   return index === 0 ? separator : normalized.slice(0, index)
 }
 
 export function basename(input: string, suffix?: string): string {
-  if (!input)
-    return ''
+  if (!input) return ''
   const normalized = normalizePath(input)
   const base = normalized.slice(normalized.lastIndexOf(separator) + 1)
   return suffix && base.endsWith(suffix) ? base.slice(0, -suffix.length) : base
@@ -70,8 +63,7 @@ export function basename(input: string, suffix?: string): string {
 
 export function extname(input: string): string {
   const base = basename(input)
-  if (!base || base === '.' || base === '..')
-    return ''
+  if (!base || base === '.' || base === '..') return ''
   const index = base.lastIndexOf('.')
   if (index <= 0)
     return index === 0 && base.indexOf('.', 1) >= 0 ? base.slice(index) : ''
@@ -86,7 +78,11 @@ export function relative(from: string, to: string): string {
   const fromParts = resolvePath(from).slice(1).split(separator).filter(Boolean)
   const toParts = resolvePath(to).slice(1).split(separator).filter(Boolean)
   let common = 0
-  while (common < fromParts.length && common < toParts.length && fromParts[common] === toParts[common])
+  while (
+    common < fromParts.length &&
+    common < toParts.length &&
+    fromParts[common] === toParts[common]
+  )
     common++
   return [
     ...Array.from({ length: fromParts.length - common }, () => '..'),
@@ -108,5 +104,8 @@ export function pathToFileURL(input: string): string {
 export function isWithin(root: string, target: string): boolean {
   const normalizedRoot = resolvePath(root)
   const normalizedTarget = resolvePath(target)
-  return normalizedTarget === normalizedRoot || normalizedTarget.startsWith(`${normalizedRoot}${separator}`)
+  return (
+    normalizedTarget === normalizedRoot ||
+    normalizedTarget.startsWith(`${normalizedRoot}${separator}`)
+  )
 }

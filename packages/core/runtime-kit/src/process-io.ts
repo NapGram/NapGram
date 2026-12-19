@@ -5,14 +5,17 @@ export interface BunSpawnProcess {
 }
 
 export interface BunSpawnRuntime {
-  spawn(argv: string[], options?: {
-    cwd?: string
-    env?: Record<string, string | undefined>
-    signal?: AbortSignal
-    timeout?: number
-    stdout?: 'pipe' | 'ignore' | 'inherit'
-    stderr?: 'pipe' | 'ignore' | 'inherit'
-  }): BunSpawnProcess
+  spawn(
+    argv: string[],
+    options?: {
+      cwd?: string
+      env?: Record<string, string | undefined>
+      signal?: AbortSignal
+      timeout?: number
+      stdout?: 'pipe' | 'ignore' | 'inherit'
+      stderr?: 'pipe' | 'ignore' | 'inherit'
+    },
+  ): BunSpawnProcess
 }
 
 export interface BunSpawnResult {
@@ -33,14 +36,17 @@ export class BunSpawnError extends Error {
 }
 
 function detectRuntime(): BunSpawnRuntime {
-  const runtime = (globalThis as typeof globalThis & { Bun?: BunSpawnRuntime }).Bun
+  const runtime = (globalThis as typeof globalThis & { Bun?: BunSpawnRuntime })
+    .Bun
   if (!runtime) {
     throw new Error('Bun.spawn is unavailable; run this adapter under Bun')
   }
   return runtime
 }
 
-async function readOutput(stream: { text(): Promise<string> } | null | undefined): Promise<string> {
+async function readOutput(
+  stream: { text(): Promise<string> } | null | undefined,
+): Promise<string> {
   return stream ? await stream.text() : ''
 }
 

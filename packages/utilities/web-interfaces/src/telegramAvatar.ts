@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import type { default as TelegramClient } from '@napgram/telegram-client'
-const bunRuntime = (globalThis as typeof globalThis & { Bun: { file(path: string): { stream(): ReadableStream<Uint8Array> } } }).Bun
+const bunRuntime = (
+  globalThis as typeof globalThis & {
+    Bun: { file(path: string): { stream(): ReadableStream<Uint8Array> } }
+  }
+).Bun
 import { convert, getLogger } from './web-deps.js'
-import {
-  ErrorResponses,
-  registerDualRoute,
-} from './web-http.js'
+import { ErrorResponses, registerDualRoute } from './web-http.js'
 import { createMessageBridgeContext } from './runtime-context.js'
 
 const log = getLogger('telegramAvatar')
@@ -13,11 +14,12 @@ const log = getLogger('telegramAvatar')
 async function getUserAvatarPath(tgBot: TelegramClient, userId: string) {
   try {
     const buffer = await tgBot.downloadProfilePhoto(Number(userId))
-    if (!buffer)
-      return ''
-    return await convert.cachedBuffer(`avatar_${userId}.jpg`, async () => buffer)
-  }
-  catch (e) {
+    if (!buffer) return ''
+    return await convert.cachedBuffer(
+      `avatar_${userId}.jpg`,
+      async () => buffer,
+    )
+  } catch (e) {
     log.warn(`Failed to download avatar for ${userId}:`, e)
     return ''
   }

@@ -94,14 +94,19 @@ describe('mediaFeature', () => {
   describe('downloadMedia', () => {
     it('downloads media from a URL', async () => {
       const mockBuffer = new TextEncoder().encode('test data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(mockBuffer.buffer),
       })
 
-      const result = await mediaFeature.downloadMedia('http://example.com/test.jpg')
+      const result = await mediaFeature.downloadMedia(
+        'http://example.com/test.jpg',
+      )
       expect(bytesToUtf8(result)).toBe('test data')
-      expect(globalThis.fetch).toHaveBeenCalledWith('http://example.com/test.jpg', expect.any(Object))
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        'http://example.com/test.jpg',
+        expect.any(Object),
+      )
     })
 
     it('reads from a local file path', async () => {
@@ -123,17 +128,21 @@ describe('mediaFeature', () => {
 
       const result = await mediaFeature.downloadMedia('/path/to/audio.amr')
       expect(result).toEqual(mockBuffer)
-      expect(fileIOMocks.readBytes).toHaveBeenCalledWith('/path/to/audio.amr.wav')
+      expect(fileIOMocks.readBytes).toHaveBeenCalledWith(
+        '/path/to/audio.amr.wav',
+      )
     })
 
     it('throws error when download fails', async () => {
-      ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: false,
         status: 404,
         statusText: 'Not Found',
       })
 
-      await expect(mediaFeature.downloadMedia('http://example.com/fail.jpg')).rejects.toThrow('Download failed: 404 Not Found')
+      await expect(
+        mediaFeature.downloadMedia('http://example.com/fail.jpg'),
+      ).rejects.toThrow('Download failed: 404 Not Found')
     })
   })
 
@@ -141,7 +150,7 @@ describe('mediaFeature', () => {
     it('fetches file using getFile (direct link)', async () => {
       const mockBuffer = new TextEncoder().encode('file data')
       mockQqClient.getFile.mockResolvedValue({ url: 'http://example.com/file' })
-      ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(mockBuffer.buffer),
       })
@@ -155,14 +164,16 @@ describe('mediaFeature', () => {
       const mockBuffer = new TextEncoder().encode('file data')
       mockQqClient.getFile = undefined // Simulation: not a function
       mockQqClient.callApi.mockResolvedValue({ url: 'http://example.com/file' })
-      ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(mockBuffer.buffer),
       })
 
       const result = await mediaFeature.fetchFileById('file123')
       expect(bytesToUtf8(result.buffer!)).toBe('file data')
-      expect(mockQqClient.callApi).toHaveBeenCalledWith('get_file', { file: 'file123' })
+      expect(mockQqClient.callApi).toHaveBeenCalledWith('get_file', {
+        file: 'file123',
+      })
     })
 
     it('handles direct buffer data in response', async () => {
@@ -176,7 +187,7 @@ describe('mediaFeature', () => {
     it('falls back to downloadFile if direct download fails', async () => {
       const mockBuffer = new TextEncoder().encode('local file data')
       mockQqClient.getFile.mockResolvedValue({ url: 'http://example.com/file' })
-      ; (globalThis.fetch as any).mockRejectedValue(new Error('Network error'))
+      ;(globalThis.fetch as any).mockRejectedValue(new Error('Network error'))
       mockQqClient.downloadFile.mockResolvedValue({ file: '/tmp/local' })
       fileIOMocks.readBytes.mockResolvedValue(mockBuffer)
 
@@ -188,7 +199,9 @@ describe('mediaFeature', () => {
     it('falls back to downloadFileStreamToFile', async () => {
       const mockBuffer = new TextEncoder().encode('streamed data')
       mockQqClient.getFile.mockResolvedValue(null)
-      mockQqClient.downloadFileStreamToFile.mockResolvedValue({ path: '/tmp/streamed' })
+      mockQqClient.downloadFileStreamToFile.mockResolvedValue({
+        path: '/tmp/streamed',
+      })
       fileIOMocks.readBytes.mockResolvedValue(mockBuffer)
 
       const result = await mediaFeature.fetchFileById('file123')
@@ -209,119 +222,148 @@ describe('mediaFeature', () => {
   describe('process media types', () => {
     it('processes image content with direct buffer', async () => {
       const buf = new TextEncoder().encode('img')
-      const result = await mediaFeature.processImage({ data: { file: buf } } as any)
+      const result = await mediaFeature.processImage({
+        data: { file: buf },
+      } as any)
       expect(result).toEqual(buf)
     })
 
     it('throws error if no image source available', async () => {
-      await expect(mediaFeature.processImage({ data: {} } as any)).rejects.toThrow('No image source available')
+      await expect(
+        mediaFeature.processImage({ data: {} } as any),
+      ).rejects.toThrow('No image source available')
     })
 
     it('processes image content with string URL', async () => {
       const buf = new TextEncoder().encode('img data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(buf.buffer),
       })
-      const result = await mediaFeature.processImage({ data: { file: 'http://img.v' } } as any)
+      const result = await mediaFeature.processImage({
+        data: { file: 'http://img.v' },
+      } as any)
       expect(bytesToUtf8(result as Uint8Array)).toBe(bytesToUtf8(buf))
     })
 
     it('processes image content with local path failing access', async () => {
       fileIOMocks.access.mockRejectedValue(new Error('No access'))
       const buf = new TextEncoder().encode('remote data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(buf.buffer),
       })
-      const result = await mediaFeature.processImage({ data: { file: '/path/no-access.jpg', url: 'http://rem' } } as any)
+      const result = await mediaFeature.processImage({
+        data: { file: '/path/no-access.jpg', url: 'http://rem' },
+      } as any)
       expect(bytesToUtf8(result as Uint8Array)).toBe(bytesToUtf8(buf))
     })
 
     it('processes image content with URL', async () => {
       const buf = new TextEncoder().encode('img data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(buf.buffer),
       })
-      const result = await mediaFeature.processImage({ data: { url: 'http://img.v' } } as any)
+      const result = await mediaFeature.processImage({
+        data: { url: 'http://img.v' },
+      } as any)
       expect(bytesToUtf8(result as Uint8Array)).toBe(bytesToUtf8(buf))
     })
 
     it('processes video content with direct buffer', async () => {
       const buf = new TextEncoder().encode('video')
-      const result = await mediaFeature.processVideo({ data: { file: buf } } as any)
+      const result = await mediaFeature.processVideo({
+        data: { file: buf },
+      } as any)
       expect(result).toEqual(buf)
     })
 
     it('processes video content with URL', async () => {
       const buf = new TextEncoder().encode('video data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(buf.buffer),
       })
-      const result = await mediaFeature.processVideo({ data: { url: 'http://video.mp4' } } as any)
+      const result = await mediaFeature.processVideo({
+        data: { url: 'http://video.mp4' },
+      } as any)
       expect(bytesToUtf8(result as Uint8Array)).toBe(bytesToUtf8(buf))
     })
 
     it('throws error if no video source available', async () => {
-      await expect(mediaFeature.processVideo({ data: {} } as any)).rejects.toThrow('No video source available')
+      await expect(
+        mediaFeature.processVideo({ data: {} } as any),
+      ).rejects.toThrow('No video source available')
     })
 
     it('processes video content with string URL', async () => {
       const buf = new TextEncoder().encode('video data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(buf.buffer),
       })
-      const result = await mediaFeature.processVideo({ data: { file: 'http://video.v' } } as any)
+      const result = await mediaFeature.processVideo({
+        data: { file: 'http://video.v' },
+      } as any)
       expect(bytesToUtf8(result as Uint8Array)).toBe(bytesToUtf8(buf))
     })
 
     it('processes video content with local path', async () => {
       fileIOMocks.access.mockResolvedValue(undefined)
-      const result = await mediaFeature.processVideo({ data: { file: '/path/video.mp4' } } as any)
+      const result = await mediaFeature.processVideo({
+        data: { file: '/path/video.mp4' },
+      } as any)
       expect(result).toBe('/path/video.mp4')
     })
 
     it('processes audio content with direct buffer', async () => {
       const buf = new TextEncoder().encode('audio')
-      const result = await mediaFeature.processAudio({ data: { file: buf } } as any)
+      const result = await mediaFeature.processAudio({
+        data: { file: buf },
+      } as any)
       expect(result).toEqual(buf)
     })
 
     it('processes audio content with URL', async () => {
       const buf = new TextEncoder().encode('audio data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(buf.buffer),
       })
-      const result = await mediaFeature.processAudio({ data: { url: 'http://audio.mp3' } } as any)
+      const result = await mediaFeature.processAudio({
+        data: { url: 'http://audio.mp3' },
+      } as any)
       expect(bytesToUtf8(result as Uint8Array)).toBe(bytesToUtf8(buf))
     })
 
     it('throws error if no audio source available', async () => {
-      await expect(mediaFeature.processAudio({ data: {} } as any)).rejects.toThrow('No audio source available')
+      await expect(
+        mediaFeature.processAudio({ data: {} } as any),
+      ).rejects.toThrow('No audio source available')
     })
 
     it('processes audio content with string URL', async () => {
       const buf = new TextEncoder().encode('audio data')
-        ; (globalThis.fetch as any).mockResolvedValue({
+      ;(globalThis.fetch as any).mockResolvedValue({
         ok: true,
         arrayBuffer: mock().mockResolvedValue(buf.buffer),
       })
-      const result = await mediaFeature.processAudio({ data: { file: 'http://audio.v' } } as any)
+      const result = await mediaFeature.processAudio({
+        data: { file: 'http://audio.v' },
+      } as any)
       expect(bytesToUtf8(result as Uint8Array)).toBe(bytesToUtf8(buf))
     })
 
     it('processes audio content with local path', async () => {
       fileIOMocks.access.mockResolvedValue(undefined)
-      const result = await mediaFeature.processAudio({ data: { file: '/path/audio.mp3' } } as any)
+      const result = await mediaFeature.processAudio({
+        data: { file: '/path/audio.mp3' },
+      } as any)
       expect(result).toBe('/path/audio.mp3')
     })
 
-    it('processes audio content prioritizing .amr.wav', async () => {
-    })
+    it('processes audio content prioritizing .amr.wav', async () => {})
 
     describe('compressImage', () => {
       it('skips compression if file is small enough', async () => {
@@ -343,7 +385,10 @@ describe('mediaFeature', () => {
       it('resizes image if dimensions are too large', async () => {
         const buf = new Uint8Array(2000)
         fileTypeFromBuffer.mockResolvedValue({ mime: 'image/jpeg' } as any)
-        nativeImageMocks.metadataSync.mockReturnValue({ width: 3000, height: 1500 })
+        nativeImageMocks.metadataSync.mockReturnValue({
+          width: 3000,
+          height: 1500,
+        })
 
         await mediaFeature.compressImage(buf, 1000)
         expect(nativeImageMocks.resize).toHaveBeenCalledWith(1920, 960)
@@ -352,7 +397,10 @@ describe('mediaFeature', () => {
       it('resizes image if dimensions are too large (height > width)', async () => {
         const buf = new Uint8Array(2000)
         fileTypeFromBuffer.mockResolvedValue({ mime: 'image/jpeg' } as any)
-        nativeImageMocks.metadataSync.mockReturnValue({ width: 1500, height: 3000 })
+        nativeImageMocks.metadataSync.mockReturnValue({
+          width: 1500,
+          height: 3000,
+        })
 
         await mediaFeature.compressImage(buf, 1000)
         expect(nativeImageMocks.resize).toHaveBeenCalledWith(960, 1920)
@@ -424,12 +472,17 @@ describe('mediaFeature', () => {
 
       it('checks if media is too large', () => {
         expect(mediaFeature.isMediaTooLarge(new Uint8Array(10), 5)).toBe(true)
-        expect(mediaFeature.isMediaTooLarge(new Uint8Array(10), 100)).toBe(false)
+        expect(mediaFeature.isMediaTooLarge(new Uint8Array(10), 100)).toBe(
+          false,
+        )
       })
 
       it('creates temp file from buffer', async () => {
         const buf = new TextEncoder().encode('temp')
-        const result = await mediaFeature.createTempFileFromUint8Array(buf, '.jpg')
+        const result = await mediaFeature.createTempFileFromUint8Array(
+          buf,
+          '.jpg',
+        )
 
         // temp.createTempFile mock returns { path: '/tmp/test', cleanup: fn }
         expect(result.path).toBe('/tmp/test')
@@ -456,32 +509,39 @@ describe('mediaFeature', () => {
     it('rethrows when the local file cannot be read', async () => {
       fileIOMocks.stat.mockRejectedValue(new Error('stat boom'))
 
-      await expect(mediaFeature.downloadMedia('/tmp/missing.bin')).rejects.toThrow('stat boom')
+      await expect(
+        mediaFeature.downloadMedia('/tmp/missing.bin'),
+      ).rejects.toThrow('stat boom')
     })
 
     it('recovers via callApi download_file when direct download and downloadFile are unavailable', async () => {
       const buf = new TextEncoder().encode('callapi-data')
-      mockQqClient.getFile.mockResolvedValue({ url: 'http://example.com/f.bin' })
+      mockQqClient.getFile.mockResolvedValue({
+        url: 'http://example.com/f.bin',
+      })
       ;(globalThis.fetch as any).mockRejectedValue(new Error('Network error'))
       delete mockQqClient.downloadFile
       mockQqClient.callApi.mockResolvedValue({ file: '/tmp/callapi.bin' })
       fileIOMocks.readBytes.mockResolvedValue(buf)
 
       const result = await mediaFeature.fetchFileById('f1')
-      expect(mockQqClient.callApi).toHaveBeenCalledWith('download_file', expect.objectContaining({ url: 'http://example.com/f.bin' }))
+      expect(mockQqClient.callApi).toHaveBeenCalledWith(
+        'download_file',
+        expect.objectContaining({ url: 'http://example.com/f.bin' }),
+      )
       expect(result.buffer).toEqual(buf)
       expect(result.path).toBe('/tmp/callapi.bin')
     })
 
     it('rethrows the original error when every download_file fallback fails', async () => {
-      mockQqClient.getFile.mockResolvedValue({ url: 'http://example.com/f.bin' })
+      mockQqClient.getFile.mockResolvedValue({
+        url: 'http://example.com/f.bin',
+      })
       ;(globalThis.fetch as any).mockRejectedValue(new Error('Network error'))
       delete mockQqClient.downloadFile
       mockQqClient.callApi.mockImplementation(async (cmd: string) => {
-        if (cmd === 'get_file')
-          return { url: 'http://example.com/f.bin' }
-        if (cmd === 'download_file')
-          return { file: '/tmp/missing.bin' }
+        if (cmd === 'get_file') return { url: 'http://example.com/f.bin' }
+        if (cmd === 'download_file') return { file: '/tmp/missing.bin' }
         return null
       })
       fileIOMocks.readBytes.mockRejectedValue(new Error('local gone'))
@@ -502,7 +562,9 @@ describe('mediaFeature', () => {
 
     it('keeps going when the streamed local file cannot be read', async () => {
       mockQqClient.getFile.mockResolvedValue(null)
-      mockQqClient.downloadFileStreamToFile.mockResolvedValue({ path: '/tmp/streamed' })
+      mockQqClient.downloadFileStreamToFile.mockResolvedValue({
+        path: '/tmp/streamed',
+      })
       fileIOMocks.readBytes.mockRejectedValue(new Error('read boom'))
 
       const result = await mediaFeature.fetchFileById('f1')
@@ -512,7 +574,10 @@ describe('mediaFeature', () => {
     it('returns the image local path when it is accessible', async () => {
       fileIOMocks.access.mockResolvedValue(undefined)
 
-      const result = await mediaFeature.processImage({ type: 'image', data: { file: '/tmp/pic.jpg' } } as any)
+      const result = await mediaFeature.processImage({
+        type: 'image',
+        data: { file: '/tmp/pic.jpg' },
+      } as any)
       expect(result).toBe('/tmp/pic.jpg')
     })
 
@@ -524,21 +589,29 @@ describe('mediaFeature', () => {
         arrayBuffer: async () => buf.buffer.slice(0),
       })
 
-      const result = await mediaFeature.processVideo({ type: 'video', data: { file: '/tmp/v.mp4', url: 'http://example.com/v.mp4' } } as any)
+      const result = await mediaFeature.processVideo({
+        type: 'video',
+        data: { file: '/tmp/v.mp4', url: 'http://example.com/v.mp4' },
+      } as any)
       expect(result).toEqual(buf)
     })
 
     it('prefers the amr.wav sibling for audio when it exists', async () => {
       fileIOMocks.access.mockResolvedValue(undefined)
 
-      const result = await mediaFeature.processAudio({ type: 'audio', data: { file: '/tmp/a.amr' } } as any)
+      const result = await mediaFeature.processAudio({
+        type: 'audio',
+        data: { file: '/tmp/a.amr' },
+      } as any)
       expect(result).toBe('/tmp/a.amr.wav')
     })
   })
 
   describe('media catch branches', () => {
     it('swallows the failure when callApi download_file rejects', async () => {
-      mockQqClient.getFile.mockResolvedValue({ url: 'http://example.com/f.bin' })
+      mockQqClient.getFile.mockResolvedValue({
+        url: 'http://example.com/f.bin',
+      })
       ;(globalThis.fetch as any).mockRejectedValue(new Error('Network error'))
       delete mockQqClient.downloadFile
       mockQqClient.callApi.mockRejectedValue(new Error('callapi boom'))
@@ -561,7 +634,10 @@ describe('mediaFeature', () => {
       fileIOMocks.access.mockRejectedValueOnce(new Error('no wav'))
       fileIOMocks.access.mockResolvedValueOnce(undefined)
 
-      const result = await mediaFeature.processAudio({ type: 'audio', data: { file: '/tmp/a.amr' } } as any)
+      const result = await mediaFeature.processAudio({
+        type: 'audio',
+        data: { file: '/tmp/a.amr' },
+      } as any)
       expect(result).toBe('/tmp/a.amr')
     })
 
@@ -573,7 +649,10 @@ describe('mediaFeature', () => {
         arrayBuffer: async () => buf.buffer.slice(0),
       })
 
-      const result = await mediaFeature.processAudio({ type: 'audio', data: { file: '/tmp/a.mp3', url: 'http://example.com/a.mp3' } } as any)
+      const result = await mediaFeature.processAudio({
+        type: 'audio',
+        data: { file: '/tmp/a.mp3', url: 'http://example.com/a.mp3' },
+      } as any)
       expect(result).toEqual(buf)
     })
   })

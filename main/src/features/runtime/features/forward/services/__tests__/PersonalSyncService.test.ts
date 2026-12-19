@@ -157,20 +157,38 @@ describe('personalSyncService', () => {
   })
 
   it('handles fetch error and does not update photo', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, statusText: 'Not Found' })
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      statusText: 'Not Found',
+    })
     const tgChat = {
       chat: { title: 'QQ 好友 Name' }, // title matches, so editTitle not called
       editTitle: mock(),
       setProfilePhoto: mock(),
     }
     const tgBot = { getChat: mock().mockResolvedValue(tgChat) }
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot,
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 103, instanceId: 7, qqChatType: 'private', qqRoomId: BigInt(444), tgChatId: BigInt(555), autoCreated: true },
+        {
+          id: 103,
+          instanceId: 7,
+          qqChatType: 'private',
+          qqRoomId: BigInt(444),
+          tgChatId: BigInt(555),
+          autoCreated: true,
+        },
       ]),
     } as any
-    const qqClient = { getFriendInfo: mock().mockResolvedValue({ name: 'Name' }) } as any
+    const qqClient = {
+      getFriendInfo: mock().mockResolvedValue({ name: 'Name' }),
+    } as any
 
     const service = new PersonalSyncService(instance, forwardMap, qqClient)
     await service.syncAll()
@@ -179,15 +197,33 @@ describe('personalSyncService', () => {
   })
 
   it('uses cache to skip photo update if hash is same', async () => {
-    const tgChat = { chat: { title: 'QQ 好友 Name' }, editTitle: mock(), setProfilePhoto: mock() }
+    const tgChat = {
+      chat: { title: 'QQ 好友 Name' },
+      editTitle: mock(),
+      setProfilePhoto: mock(),
+    }
     const tgBot = { getChat: mock().mockResolvedValue(tgChat) }
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot,
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 104, instanceId: 7, qqChatType: 'private', qqRoomId: BigInt(444), tgChatId: BigInt(555), autoCreated: true },
+        {
+          id: 104,
+          instanceId: 7,
+          qqChatType: 'private',
+          qqRoomId: BigInt(444),
+          tgChatId: BigInt(555),
+          autoCreated: true,
+        },
       ]),
     } as any
-    const qqClient = { getFriendInfo: mock().mockResolvedValue({ name: 'Name' }) } as any
+    const qqClient = {
+      getFriendInfo: mock().mockResolvedValue({ name: 'Name' }),
+    } as any
 
     const service = new PersonalSyncService(instance, forwardMap, qqClient)
     await service.syncAll()
@@ -224,7 +260,11 @@ describe('personalSyncService', () => {
   })
 
   it('skips when getAll returns non-array', async () => {
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true } } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+    } as any
     const forwardMap = { getAll: mock().mockReturnValue(null) } as any
     const service = new PersonalSyncService(instance, forwardMap, {} as any)
     await service.syncAll()
@@ -232,10 +272,21 @@ describe('personalSyncService', () => {
   })
 
   it('skips pairs from different instance', async () => {
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot: {} } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot: {},
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 1, instanceId: 99, qqChatType: 'private', qqRoomId: BigInt(111), tgChatId: BigInt(222) },
+        {
+          id: 1,
+          instanceId: 99,
+          qqChatType: 'private',
+          qqRoomId: BigInt(111),
+          tgChatId: BigInt(222),
+        },
       ]),
     } as any
     const service = new PersonalSyncService(instance, forwardMap, {} as any)
@@ -244,10 +295,22 @@ describe('personalSyncService', () => {
   })
 
   it('skips non-private non-autoCreated pairs', async () => {
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot: {} } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot: {},
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 1, instanceId: 7, qqChatType: 'group', autoCreated: false, qqRoomId: BigInt(111), tgChatId: BigInt(222) },
+        {
+          id: 1,
+          instanceId: 7,
+          qqChatType: 'group',
+          autoCreated: false,
+          qqRoomId: BigInt(111),
+          tgChatId: BigInt(222),
+        },
       ]),
     } as any
     const service = new PersonalSyncService(instance, forwardMap, {} as any)
@@ -256,10 +319,22 @@ describe('personalSyncService', () => {
   })
 
   it('skips syncPair when tgBot is null', async () => {
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot: null } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot: null,
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 1, instanceId: 7, qqChatType: 'private', qqRoomId: BigInt(111), tgChatId: BigInt(222), autoCreated: true },
+        {
+          id: 1,
+          instanceId: 7,
+          qqChatType: 'private',
+          qqRoomId: BigInt(111),
+          tgChatId: BigInt(222),
+          autoCreated: true,
+        },
       ]),
     } as any
     const service = new PersonalSyncService(instance, forwardMap, {} as any)
@@ -269,10 +344,22 @@ describe('personalSyncService', () => {
 
   it('skips syncPair when tgChat is null', async () => {
     const tgBot = { getChat: mock().mockResolvedValue(null) }
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot,
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 1, instanceId: 7, qqChatType: 'private', qqRoomId: BigInt(111), tgChatId: BigInt(222), autoCreated: true },
+        {
+          id: 1,
+          instanceId: 7,
+          qqChatType: 'private',
+          qqRoomId: BigInt(111),
+          tgChatId: BigInt(222),
+          autoCreated: true,
+        },
       ]),
     } as any
     const service = new PersonalSyncService(instance, forwardMap, {} as any)
@@ -282,15 +369,33 @@ describe('personalSyncService', () => {
 
   it('handles group info error gracefully', async () => {
     const editTitleMock = mock()
-    const tgChat = { chat: { title: 'old' }, editTitle: editTitleMock, setProfilePhoto: mock() }
+    const tgChat = {
+      chat: { title: 'old' },
+      editTitle: editTitleMock,
+      setProfilePhoto: mock(),
+    }
     const tgBot = { getChat: mock().mockResolvedValue(tgChat) }
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot,
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 1, instanceId: 7, qqChatType: 'group', autoCreated: true, qqRoomId: BigInt(111), tgChatId: BigInt(222) },
+        {
+          id: 1,
+          instanceId: 7,
+          qqChatType: 'group',
+          autoCreated: true,
+          qqRoomId: BigInt(111),
+          tgChatId: BigInt(222),
+        },
       ]),
     } as any
-    const qqClient = { getGroupInfo: mock().mockRejectedValue(new Error('offline')) } as any
+    const qqClient = {
+      getGroupInfo: mock().mockRejectedValue(new Error('offline')),
+    } as any
     const service = new PersonalSyncService(instance, forwardMap, qqClient)
     await service.syncAll()
     // Should still update title with fallback name
@@ -300,15 +405,34 @@ describe('personalSyncService', () => {
   it('handles title sync error gracefully', async () => {
     const editTitleMock = mock().mockRejectedValue(new Error('no permission'))
     const setProfilePhotoMock = mock()
-    const tgChat = { chat: { title: 'old' }, editTitle: editTitleMock, setProfilePhoto: setProfilePhotoMock }
+    const tgChat = {
+      chat: { title: 'old' },
+      editTitle: editTitleMock,
+      setProfilePhoto: setProfilePhotoMock,
+    }
     const tgBot = { getChat: mock().mockResolvedValue(tgChat) }
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot,
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 1, instanceId: 7, qqChatType: 'private', qqRoomId: BigInt(111), tgChatId: BigInt(222), qqDisplayName: 'Name', autoCreated: true },
+        {
+          id: 1,
+          instanceId: 7,
+          qqChatType: 'private',
+          qqRoomId: BigInt(111),
+          tgChatId: BigInt(222),
+          qqDisplayName: 'Name',
+          autoCreated: true,
+        },
       ]),
     } as any
-    const qqClient = { getFriendInfo: mock().mockResolvedValue({ name: 'Name' }) } as any
+    const qqClient = {
+      getFriendInfo: mock().mockResolvedValue({ name: 'Name' }),
+    } as any
     const service = new PersonalSyncService(instance, forwardMap, qqClient)
     // Should not throw
     await service.syncAll()
@@ -316,16 +440,37 @@ describe('personalSyncService', () => {
 
   it('handles setProfilePhoto error gracefully', async () => {
     const editTitleMock = mock()
-    const setProfilePhotoMock = mock().mockRejectedValue(new Error('photo error'))
-    const tgChat = { chat: { title: 'old' }, editTitle: editTitleMock, setProfilePhoto: setProfilePhotoMock }
+    const setProfilePhotoMock = mock().mockRejectedValue(
+      new Error('photo error'),
+    )
+    const tgChat = {
+      chat: { title: 'old' },
+      editTitle: editTitleMock,
+      setProfilePhoto: setProfilePhotoMock,
+    }
     const tgBot = { getChat: mock().mockResolvedValue(tgChat) }
-    const instance = { id: 7, workMode: 'personal', tgUserBot: { isOnline: true }, tgBot } as any
+    const instance = {
+      id: 7,
+      workMode: 'personal',
+      tgUserBot: { isOnline: true },
+      tgBot,
+    } as any
     const forwardMap = {
       getAll: mock().mockReturnValue([
-        { id: 1, instanceId: 7, qqChatType: 'private', qqRoomId: BigInt(111), tgChatId: BigInt(222), qqDisplayName: 'Name', autoCreated: true },
+        {
+          id: 1,
+          instanceId: 7,
+          qqChatType: 'private',
+          qqRoomId: BigInt(111),
+          tgChatId: BigInt(222),
+          qqDisplayName: 'Name',
+          autoCreated: true,
+        },
       ]),
     } as any
-    const qqClient = { getFriendInfo: mock().mockResolvedValue({ name: 'Name' }) } as any
+    const qqClient = {
+      getFriendInfo: mock().mockResolvedValue({ name: 'Name' }),
+    } as any
     const service = new PersonalSyncService(instance, forwardMap, qqClient)
     // Should not throw
     await service.syncAll()
@@ -346,14 +491,16 @@ describe('personalSyncService', () => {
         },
       } as any
       const forwardMap = {
-        getAll: mock().mockReturnValue([{
-          id: 1,
-          instanceId: 7,
-          qqChatType: 'private',
-          qqRoomId: '30003',
-          tgChatId: '100',
-          qqDisplayName: '',
-        }]),
+        getAll: mock().mockReturnValue([
+          {
+            id: 1,
+            instanceId: 7,
+            qqChatType: 'private',
+            qqRoomId: '30003',
+            tgChatId: '100',
+            qqDisplayName: '',
+          },
+        ]),
       } as any
       const qqClient = {
         getFriendInfo: mock().mockRejectedValue(new Error('offline')),
@@ -365,10 +512,9 @@ describe('personalSyncService', () => {
         originalSetTimeout(fn, 20, ...rest)) as any
       try {
         service.start(60 * 60 * 1000)
-        await new Promise(resolve => originalSetTimeout(resolve, 150))
+        await new Promise((resolve) => originalSetTimeout(resolve, 150))
         expect(qqClient.getFriendInfo).toHaveBeenCalledWith('30003')
-      }
-      finally {
+      } finally {
         ;(globalThis as any).setTimeout = originalSetTimeout
         service.stop()
       }
@@ -389,14 +535,16 @@ describe('personalSyncService', () => {
         },
       } as any
       const forwardMap = {
-        getAll: mock().mockReturnValue([{
-          id: 2,
-          instanceId: 7,
-          qqChatType: 'private',
-          qqRoomId: '30004',
-          tgChatId: '100',
-          qqDisplayName: '',
-        }]),
+        getAll: mock().mockReturnValue([
+          {
+            id: 2,
+            instanceId: 7,
+            qqChatType: 'private',
+            qqRoomId: '30004',
+            tgChatId: '100',
+            qqDisplayName: '',
+          },
+        ]),
       } as any
       const qqClient = {
         getFriendInfo: mock().mockRejectedValue(new Error('offline')),
@@ -418,13 +566,15 @@ describe('personalSyncService', () => {
         },
       } as any
       const forwardMap = {
-        getAll: mock().mockReturnValue([{
-          id: 3,
-          instanceId: 7,
-          qqChatType: 'private',
-          qqRoomId: '30005',
-          tgChatId: '100',
-        }]),
+        getAll: mock().mockReturnValue([
+          {
+            id: 3,
+            instanceId: 7,
+            qqChatType: 'private',
+            qqRoomId: '30005',
+            tgChatId: '100',
+          },
+        ]),
       } as any
 
       const service = new PersonalSyncService(instance, forwardMap, {} as any)

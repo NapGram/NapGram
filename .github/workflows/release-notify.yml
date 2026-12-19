@@ -47,11 +47,11 @@ jobs:
       - name: Prepare Release Body
         run: |
           set -euo pipefail
-          
+
           # 直接使用原始body，截断过长内容
           BODY="${RAW_BODY:-}"
           MAX_LENGTH=800
-          
+
           if [ ${#BODY} -gt $MAX_LENGTH ]; then
             TRUNCATED="${BODY:0:$MAX_LENGTH}"
             FINAL_BODY="${TRUNCATED% *}..."

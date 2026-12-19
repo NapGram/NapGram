@@ -26,15 +26,30 @@ const envKitMocks = (() => {
 mock.module('@napgram/env-kit', async () => ({
   env: envKitMocks.env,
   getSystemOwners: envKitMocks.getSystemOwners,
-  normalizeUserIdentity: (value: unknown) => String(value ?? '').trim().replace(/^(?:tg|qq):u:/i, ''),
-  isConfiguredIdentity: (value: unknown) => value !== undefined && value !== null && String(value).trim() !== '',
+  normalizeUserIdentity: (value: unknown) =>
+    String(value ?? '')
+      .trim()
+      .replace(/^(?:tg|qq):u:/i, ''),
+  isConfiguredIdentity: (value: unknown) =>
+    value !== undefined && value !== null && String(value).trim() !== '',
   matchesUserIdentity: (userId: string, identity: unknown) => {
-    const normalize = (value: unknown) => String(value ?? '').trim().replace(/^(?:tg|qq):u:/i, '')
-    return String(userId ?? '') !== '' && normalize(userId) === normalize(identity)
+    const normalize = (value: unknown) =>
+      String(value ?? '')
+        .trim()
+        .replace(/^(?:tg|qq):u:/i, '')
+    return (
+      String(userId ?? '') !== '' && normalize(userId) === normalize(identity)
+    )
   },
   matchesAnyIdentity: (userId: string, identities: unknown[]) => {
-    const normalize = (value: unknown) => String(value ?? '').trim().replace(/^(?:tg|qq):u:/i, '')
-    return String(userId ?? '') !== '' && identities.some(identity => normalize(userId) === normalize(identity))
+    const normalize = (value: unknown) =>
+      String(value ?? '')
+        .trim()
+        .replace(/^(?:tg|qq):u:/i, '')
+    return (
+      String(userId ?? '') !== '' &&
+      identities.some((identity) => normalize(userId) === normalize(identity))
+    )
   },
 }))
 

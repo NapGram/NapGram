@@ -5,7 +5,16 @@
 
 // ============= 消息片段 (Segment) =============
 export interface Segment {
-  type: 'text' | 'image' | 'video' | 'audio' | 'file' | 'at' | 'reply' | 'forward' | 'raw'
+  type:
+    | 'text'
+    | 'image'
+    | 'video'
+    | 'audio'
+    | 'file'
+    | 'at'
+    | 'reply'
+    | 'forward'
+    | 'raw'
   data: any
 }
 

@@ -71,11 +71,11 @@ export class PluginContextImpl implements PluginContext {
       this.user = apis.user as UserAPI
       this.group = apis.group as GroupAPI
       this.web = {
-        registerRoutes: (register: (app: any) => void) => apis.web.registerRoutes(register, this.pluginId),
+        registerRoutes: (register: (app: any) => void) =>
+          apis.web.registerRoutes(register, this.pluginId),
       }
       this.native = apis.native ?? this.createMockNativeAPI()
-    }
-    else {
+    } else {
       this.database = null
       this.message = this.createMockMessageAPI()
       this.instance = this.createMockInstanceAPI()
@@ -184,11 +184,23 @@ export class PluginContextImpl implements PluginContext {
   // === 事件监听 ===
 
   on(event: 'message', handler: MessageEventHandler): EventSubscription
-  on(event: 'friend-request', handler: FriendRequestEventHandler): EventSubscription
-  on(event: 'group-request', handler: GroupRequestEventHandler): EventSubscription
+  on(
+    event: 'friend-request',
+    handler: FriendRequestEventHandler,
+  ): EventSubscription
+  on(
+    event: 'group-request',
+    handler: GroupRequestEventHandler,
+  ): EventSubscription
   on(event: 'notice', handler: NoticeEventHandler): EventSubscription
-  on(event: 'instance-status', handler: InstanceStatusEventHandler): EventSubscription
-  on(event: 'plugin-reload', handler: PluginReloadEventHandler): EventSubscription
+  on(
+    event: 'instance-status',
+    handler: InstanceStatusEventHandler,
+  ): EventSubscription
+  on(
+    event: 'plugin-reload',
+    handler: PluginReloadEventHandler,
+  ): EventSubscription
   on(event: string, handler: unknown): EventSubscription {
     return this.eventBus.subscribe(
       event as never,
@@ -214,7 +226,9 @@ export class PluginContextImpl implements PluginContext {
       }
     }
 
-    this.logger.debug(`Command registered: ${config.name}${config.aliases ? ` (aliases: ${config.aliases.join(', ')})` : ''}`)
+    this.logger.debug(
+      `Command registered: ${config.name}${config.aliases ? ` (aliases: ${config.aliases.join(', ')})` : ''}`,
+    )
     return this
   }
 
@@ -246,8 +260,7 @@ export class PluginContextImpl implements PluginContext {
     for (const callback of this.reloadCallbacks) {
       try {
         await callback()
-      }
-      catch (error) {
+      } catch (error) {
         this.logger.error('Error in reload callback:', error)
       }
     }
@@ -261,8 +274,7 @@ export class PluginContextImpl implements PluginContext {
     for (const callback of this.unloadCallbacks) {
       try {
         await callback()
-      }
-      catch (error) {
+      } catch (error) {
         this.logger.error('Error in unload callback:', error)
       }
     }

@@ -4,14 +4,21 @@ interface BunSqlRuntime {
   env: Record<string, string | undefined>
 }
 
-const bunRuntime = (globalThis as typeof globalThis & { Bun: BunSqlRuntime }).Bun
+const bunRuntime = (globalThis as typeof globalThis & { Bun: BunSqlRuntime })
+  .Bun
 
 export function isBunSqlAvailable(): boolean {
-  return (globalThis as typeof globalThis & { Bun?: BunSqlRuntime }).Bun !== undefined
+  return (
+    (globalThis as typeof globalThis & { Bun?: BunSqlRuntime }).Bun !==
+    undefined
+  )
 }
 
-export async function createBunSqlDrizzle<TSchema extends BunSqlSchema = BunSqlSchema>(
-  connectionString = bunRuntime.env.DATABASE_URL || 'postgresql://postgres:password@localhost:5432/napgram',
+export async function createBunSqlDrizzle<
+  TSchema extends BunSqlSchema = BunSqlSchema,
+>(
+  connectionString = bunRuntime.env.DATABASE_URL ||
+    'postgresql://postgres:password@localhost:5432/napgram',
   schema?: TSchema,
 ) {
   if (!isBunSqlAvailable()) {

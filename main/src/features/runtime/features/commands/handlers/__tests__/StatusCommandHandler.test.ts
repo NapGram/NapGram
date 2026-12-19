@@ -62,7 +62,11 @@ function createMockContext(qqClient: IQQClient, tgBot: any): CommandContext {
 }
 
 // Helper to create UnifiedMessage
-function createMessage(text: string, senderId: string = '999999', chatId: string = '777777'): UnifiedMessage {
+function createMessage(
+  text: string,
+  senderId: string = '999999',
+  chatId: string = '777777',
+): UnifiedMessage {
   return {
     id: '12345',
     platform: 'telegram',
@@ -170,7 +174,7 @@ describe('statusCommandHandler', () => {
     })
 
     it('should include personal mode diagnostics when available', async () => {
-      ; (mockContext.instance as any).getPersonalModeDiagnostics = mock(() => ({
+      ;(mockContext.instance as any).getPersonalModeDiagnostics = mock(() => ({
         workMode: 'personal',
         userBotRequired: true,
         userSessionId: null,
@@ -178,7 +182,8 @@ describe('statusCommandHandler', () => {
         hasTgUserBot: false,
         canAutoProvisionPairs: false,
         manualPairingAvailable: true,
-        reason: 'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用',
+        reason:
+          'personal 模式未配置 TG User session，自动建群不可用；手动绑定仍可使用',
       }))
 
       const msg = createMessage('/status', '999999', '777777')
@@ -195,7 +200,7 @@ describe('statusCommandHandler', () => {
 
   describe('different Client Types', () => {
     it('should handle different client types correctly', async () => {
-      (mockQQClient as any).clientType = 'chronocat'
+      ;(mockQQClient as any).clientType = 'chronocat'
 
       const msg = createMessage('/status', '999999', '777777')
       await handler.execute(msg, [])
@@ -207,7 +212,7 @@ describe('statusCommandHandler', () => {
     })
 
     it('should handle unknown client type', async () => {
-      (mockQQClient as any).clientType = 'unknown'
+      ;(mockQQClient as any).clientType = 'unknown'
 
       const msg = createMessage('/status', '999999', '777777')
       await handler.execute(msg, [])

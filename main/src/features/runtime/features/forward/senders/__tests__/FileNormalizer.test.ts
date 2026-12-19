@@ -1,4 +1,7 @@
-import { bytesFromUtf8, bytesToUtf8 } from '../../../../../../shared/utils/binary.js'
+import {
+  bytesFromUtf8,
+  bytesToUtf8,
+} from '../../../../../../shared/utils/binary.js'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { fileTypeFromBuffer } from 'file-type'
 import { FileNormalizer } from '../FileNormalizer.js'
@@ -37,9 +40,14 @@ describe('fileNormalizer', () => {
 
   beforeEach(() => {
     normalizer = new FileNormalizer(mediaFeature as any, fileIOMocks as any)
-    ;(fileTypeFromBuffer as any).mockResolvedValue({ ext: 'jpg', mime: 'image/jpeg' } as any)
+    ;(fileTypeFromBuffer as any).mockResolvedValue({
+      ext: 'jpg',
+      mime: 'image/jpeg',
+    } as any)
     Object.values(fileIOMocks).forEach((fn: any) => fn.mockReset())
-    readFileSpy = fileIOMocks.readBytes.mockResolvedValue(bytesFromUtf8('dummy'))
+    readFileSpy = fileIOMocks.readBytes.mockResolvedValue(
+      bytesFromUtf8('dummy'),
+    )
     accessSpy = fileIOMocks.access.mockResolvedValue(undefined)
     readdirSpy = fileIOMocks.readdir.mockResolvedValue([])
   })
@@ -57,7 +65,9 @@ describe('fileNormalizer', () => {
     })
 
     it('should handle Stream in Object', async () => {
-      const stream = (async function* () { yield bytesFromUtf8('chunk') })()
+      const stream = (async function* () {
+        yield bytesFromUtf8('chunk')
+      })()
       const src = { data: stream, fileName: 's.bin' }
       const result = await normalizer.normalizeInputFile(src, 'f.jpg')
       expect(bytesToUtf8(result?.data as Uint8Array)).toBe('chunk')
@@ -65,12 +75,15 @@ describe('fileNormalizer', () => {
 
     it('should handle URL download failure', async () => {
       mediaFeature.downloadMedia.mockRejectedValue(new Error('fail'))
-      const result = await normalizer.normalizeInputFile('http://e.com/1.jpg', 'f.jpg')
+      const result = await normalizer.normalizeInputFile(
+        'http://e.com/1.jpg',
+        'f.jpg',
+      )
       expect(result).toBeUndefined()
     })
 
     it('should handle file type detection failure', async () => {
-      (fileTypeFromBuffer as any).mockRejectedValue(new Error('type fail'))
+      ;(fileTypeFromBuffer as any).mockRejectedValue(new Error('type fail'))
       const buf = bytesFromUtf8('data')
       const result = await normalizer.normalizeInputFile(buf, 'test.txt')
       expect(result).toMatchObject({ fileName: 'test.txt', data: buf })
@@ -80,7 +93,10 @@ describe('fileNormalizer', () => {
   describe('handleLocalOrMtcuteMedia', () => {
     it('should handle local read failure', async () => {
       readFileSpy.mockRejectedValue(new Error('no read'))
-      const result = await normalizer.handleLocalOrMtcuteMedia('/local/missing.jpg', 'jpg')
+      const result = await normalizer.handleLocalOrMtcuteMedia(
+        '/local/missing.jpg',
+        'jpg',
+      )
       expect(result).toBe('/local/missing.jpg')
     })
 
@@ -93,20 +109,31 @@ describe('fileNormalizer', () => {
     it('should handle mtcute empty buffer', async () => {
       const mediaObj = { type: 'photo', id: '1' }
       const downloader = mock().mockResolvedValue(new Uint8Array(0))
-      const result = await normalizer.handleLocalOrMtcuteMedia(mediaObj, 'jpg', downloader)
+      const result = await normalizer.handleLocalOrMtcuteMedia(
+        mediaObj,
+        'jpg',
+        downloader,
+      )
       expect(result).toBeUndefined()
     })
 
     it('should handle mtcute download failure', async () => {
       const mediaObj = { type: 'photo', id: '1' }
       const downloader = mock().mockRejectedValue(new Error('crash'))
-      const result = await normalizer.handleLocalOrMtcuteMedia(mediaObj, 'jpg', downloader)
+      const result = await normalizer.handleLocalOrMtcuteMedia(
+        mediaObj,
+        'jpg',
+        downloader,
+      )
       expect(result).toBeUndefined()
     })
 
     it('should handle image type detection during wrap', async () => {
       const buf = bytesFromUtf8('img')
-      ;(fileTypeFromBuffer as any).mockResolvedValue({ ext: 'png', mime: 'image/png' } as any)
+      ;(fileTypeFromBuffer as any).mockResolvedValue({
+        ext: 'png',
+        mime: 'image/png',
+      } as any)
       const result = await normalizer.handleLocalOrMtcuteMedia(buf, 'jpg')
       expect(result).toEqual({ fileName: 'media.png', data: buf })
     })
@@ -115,26 +142,39 @@ describe('fileNormalizer', () => {
   describe('resolveMediaInput', () => {
     it('should handle video and audio', async () => {
       mediaFeature.processVideo.mockResolvedValue(bytesFromUtf8('vid'))
-      const resVid = await normalizer.resolveMediaInput({ type: 'video', data: {} } as any)
+      const resVid = await normalizer.resolveMediaInput({
+        type: 'video',
+        data: {},
+      } as any)
       expect(resVid).toMatchObject({ fileName: 'media.mp4' })
 
       mediaFeature.processAudio.mockResolvedValue(bytesFromUtf8('aud'))
-      const resAud = await normalizer.resolveMediaInput({ type: 'audio', data: {} } as any)
+      const resAud = await normalizer.resolveMediaInput({
+        type: 'audio',
+        data: {},
+      } as any)
       expect(resAud).toMatchObject({ fileName: 'media.amr' })
     })
 
     it('should handle file resolution fallbacks', async () => {
-      const content = { type: 'file', data: { file: '/p.zip', url: 'http://e.com/z.zip', fileId: 'fid' } } as any
+      const content = {
+        type: 'file',
+        data: { file: '/p.zip', url: 'http://e.com/z.zip', fileId: 'fid' },
+      } as any
 
       // Case 1: Local access fail, URL download success
       accessSpy.mockRejectedValue(new Error('no local'))
-      mediaFeature.downloadMedia.mockResolvedValue(bytesFromUtf8('zip from url'))
+      mediaFeature.downloadMedia.mockResolvedValue(
+        bytesFromUtf8('zip from url'),
+      )
       const res1 = await normalizer.resolveMediaInput(content)
       expect(bytesToUtf8(res1 as Uint8Array)).toBe('zip from url')
 
       // Case 2: URL download fail, fetchFileById success
       mediaFeature.downloadMedia.mockRejectedValue(new Error('no url'))
-      mediaFeature.fetchFileById.mockResolvedValue({ buffer: bytesFromUtf8('zip from id') })
+      mediaFeature.fetchFileById.mockResolvedValue({
+        buffer: bytesFromUtf8('zip from id'),
+      })
       const res2 = await normalizer.resolveMediaInput(content)
       expect(bytesToUtf8(res2 as Uint8Array)).toBe('zip from id')
 
@@ -145,25 +185,45 @@ describe('fileNormalizer', () => {
     })
 
     it('should handle local file missing and fetchFileById retry', async () => {
-      const content = { type: 'file', data: { file: '/missing.zip', fileId: 'fid' } } as any
+      const content = {
+        type: 'file',
+        data: { file: '/missing.zip', fileId: 'fid' },
+      } as any
       accessSpy.mockRejectedValue(new Error('no'))
-      mediaFeature.fetchFileById.mockResolvedValue({ buffer: bytesFromUtf8('fetched') })
+      mediaFeature.fetchFileById.mockResolvedValue({
+        buffer: bytesFromUtf8('fetched'),
+      })
       const result = await normalizer.resolveMediaInput(content)
       expect(bytesToUtf8(result as Uint8Array)).toBe('fetched')
     })
 
     it('should work without media feature', async () => {
       const normNoMedia = new FileNormalizer(undefined, fileIOMocks as any)
-      const content = { type: 'image', data: { url: 'http://e.com/i.jpg' } } as any
-      expect(await normNoMedia.resolveMediaInput(content)).toBe('http://e.com/i.jpg')
+      const content = {
+        type: 'image',
+        data: { url: 'http://e.com/i.jpg' },
+      } as any
+      expect(await normNoMedia.resolveMediaInput(content)).toBe(
+        'http://e.com/i.jpg',
+      )
     })
   })
 
   describe('isGifMedia', () => {
     it('should detect gif by mime or extension', () => {
-      expect(normalizer.isGifMedia({ fileName: 'a.gif', data: new Uint8Array(0) })).toBe(true)
-      expect(normalizer.isGifMedia({ fileName: 'a.jpg', data: new Uint8Array(0), fileMime: 'image/gif' })).toBe(true)
-      expect(normalizer.isGifMedia({ fileName: 'a.jpg', data: new Uint8Array(0) })).toBe(false)
+      expect(
+        normalizer.isGifMedia({ fileName: 'a.gif', data: new Uint8Array(0) }),
+      ).toBe(true)
+      expect(
+        normalizer.isGifMedia({
+          fileName: 'a.jpg',
+          data: new Uint8Array(0),
+          fileMime: 'image/gif',
+        }),
+      ).toBe(true)
+      expect(
+        normalizer.isGifMedia({ fileName: 'a.jpg', data: new Uint8Array(0) }),
+      ).toBe(false)
     })
   })
 
@@ -179,8 +239,7 @@ describe('fileNormalizer', () => {
 
       // Second read succeeds
       readFileSpy.mockImplementation(async (p: any) => {
-        if (p === '/dir/original_matched.jpg')
-          return bytesFromUtf8('found')
+        if (p === '/dir/original_matched.jpg') return bytesFromUtf8('found')
         throw new Error('fail')
       })
 
@@ -209,13 +268,21 @@ describe('fileNormalizer', () => {
 
   describe('ensureTelegramPhotoCompatible', () => {
     it('returns unmodified if not webp', async () => {
-      const file = { fileName: 'a.jpg', data: new Uint8Array(0), fileMime: 'image/jpeg' }
+      const file = {
+        fileName: 'a.jpg',
+        data: new Uint8Array(0),
+        fileMime: 'image/jpeg',
+      }
       const res = await normalizer.ensureTelegramPhotoCompatible(file)
       expect(res).toBe(file)
     })
 
     it('falls back to ffmpeg and then preserves the original when native conversion fails', async () => {
-      const file = { fileName: 'a.webp', data: new Uint8Array(0), fileMime: 'image/webp' }
+      const file = {
+        fileName: 'a.webp',
+        data: new Uint8Array(0),
+        fileMime: 'image/webp',
+      }
 
       // Invalid input makes the native Transformer fail; ffmpeg is also unavailable in this unit test.
       const res = await normalizer.ensureTelegramPhotoCompatible(file)
@@ -226,7 +293,9 @@ describe('fileNormalizer', () => {
 
   describe('handleLocalOrMtcuteMedia variants', () => {
     it('wraps a bare async iterable with the default extension', async () => {
-      const stream = (async function* () { yield bytesFromUtf8('chunk') })()
+      const stream = (async function* () {
+        yield bytesFromUtf8('chunk')
+      })()
       const res = await normalizer.handleLocalOrMtcuteMedia(stream, 'amr')
       expect(res).toMatchObject({ fileName: 'media.amr' })
       const chunks: Uint8Array[] = []
@@ -237,19 +306,28 @@ describe('fileNormalizer', () => {
 
     it('returns undefined when an mtcute Media object has no downloader', async () => {
       const media = { type: 'photo', id: 'x' }
-      expect(await normalizer.handleLocalOrMtcuteMedia(media, 'jpg')).toBeUndefined()
+      expect(
+        await normalizer.handleLocalOrMtcuteMedia(media, 'jpg'),
+      ).toBeUndefined()
     })
 
     it('downloads an mtcute Media object through the provided downloader', async () => {
       const media = { type: 'photo', id: 'x' }
       const downloader = mock().mockResolvedValue(bytesFromUtf8('photo-bytes'))
-      const res = await normalizer.handleLocalOrMtcuteMedia(media, 'jpg', downloader)
+      const res = await normalizer.handleLocalOrMtcuteMedia(
+        media,
+        'jpg',
+        downloader,
+      )
       expect(downloader).toHaveBeenCalledWith(media)
       expect((res as any).data).toEqual(bytesFromUtf8('photo-bytes'))
     })
 
     it('reads a local path into bytes', async () => {
-      const res = await normalizer.handleLocalOrMtcuteMedia('/tmp/local.jpg', 'jpg')
+      const res = await normalizer.handleLocalOrMtcuteMedia(
+        '/tmp/local.jpg',
+        'jpg',
+      )
       expect((res as any).data).toEqual(bytesFromUtf8('dummy'))
       expect((res as any).fileName).toBe('media.jpg')
     })
@@ -258,50 +336,77 @@ describe('fileNormalizer', () => {
   describe('resolveMediaInput additional branches', () => {
     it('runs the image branch through processImage and local read', async () => {
       mediaFeature.processImage.mockResolvedValue('/tmp/pic.jpg')
-      const res = await normalizer.resolveMediaInput({ type: 'image', data: {} } as any, undefined)
+      const res = await normalizer.resolveMediaInput(
+        { type: 'image', data: {} } as any,
+        undefined,
+      )
       expect(res).toMatchObject({ fileName: 'media.jpg' })
     })
 
     it('prefers a non-http url for file content', async () => {
       mediaFeature.processImage.mockReset()
-      const res = await normalizer.resolveMediaInput({
-        type: 'file',
-        data: { url: '/tmp/napcat-file.doc' },
-      } as any, undefined)
+      const res = await normalizer.resolveMediaInput(
+        {
+          type: 'file',
+          data: { url: '/tmp/napcat-file.doc' },
+        } as any,
+        undefined,
+      )
       expect(res).toBe('/tmp/napcat-file.doc')
     })
 
     it('falls back to the raw file field when url and fileId are absent', async () => {
-      const res = await normalizer.resolveMediaInput({
-        type: 'file',
-        data: { file: '/tmp/fallback.doc' },
-      } as any, undefined)
+      const res = await normalizer.resolveMediaInput(
+        {
+          type: 'file',
+          data: { file: '/tmp/fallback.doc' },
+        } as any,
+        undefined,
+      )
       expect(res).toBe('/tmp/fallback.doc')
     })
 
     it('uses fetchFileById after url download failure', async () => {
       mediaFeature.downloadMedia.mockRejectedValue(new Error('download boom'))
       mediaFeature.fetchFileById.mockResolvedValue({ path: '/tmp/by-id.doc' })
-      const res = await normalizer.resolveMediaInput({
-        type: 'file',
-        data: { url: 'https://example.invalid/a.doc', fileId: 'F1' },
-      } as any, undefined)
+      const res = await normalizer.resolveMediaInput(
+        {
+          type: 'file',
+          data: { url: 'https://example.invalid/a.doc', fileId: 'F1' },
+        } as any,
+        undefined,
+      )
       expect(res).toBe('/tmp/by-id.doc')
     })
 
     it('wraps a stream file field', async () => {
-      const stream = (async function* () { yield bytesFromUtf8('part') })()
-      const res = await normalizer.resolveMediaInput({
-        type: 'file',
-        data: { file: stream, filename: 'notes.txt' },
-      } as any, undefined)
+      const stream = (async function* () {
+        yield bytesFromUtf8('part')
+      })()
+      const res = await normalizer.resolveMediaInput(
+        {
+          type: 'file',
+          data: { file: stream, filename: 'notes.txt' },
+        } as any,
+        undefined,
+      )
       expect(res).toMatchObject({ fileName: 'notes.txt' })
     })
 
     it('returns data.file or data.url without a media feature', async () => {
       const bare = new FileNormalizer(undefined, fileIOMocks as any)
-      expect(await bare.resolveMediaInput({ type: 'sticker', data: { file: 'f1' } } as any)).toBe('f1')
-      expect(await bare.resolveMediaInput({ type: 'sticker', data: { url: 'u1' } } as any)).toBe('u1')
+      expect(
+        await bare.resolveMediaInput({
+          type: 'sticker',
+          data: { file: 'f1' },
+        } as any),
+      ).toBe('f1')
+      expect(
+        await bare.resolveMediaInput({
+          type: 'sticker',
+          data: { url: 'u1' },
+        } as any),
+      ).toBe('u1')
     })
   })
 
@@ -309,14 +414,20 @@ describe('fileNormalizer', () => {
     it('reads the count-stripped candidate when the original is missing', async () => {
       fileIOMocks.readBytes.mockRejectedValueOnce(new Error('gone'))
       fileIOMocks.readBytes.mockResolvedValueOnce(bytesFromUtf8('candidate'))
-      const res = await normalizer.normalizeInputFile('/tmp/photo (1).jpg', 'photo.jpg')
+      const res = await normalizer.normalizeInputFile(
+        '/tmp/photo (1).jpg',
+        'photo.jpg',
+      )
       expect(res).toMatchObject({ fileName: 'photo.jpg' })
     })
 
     it('reads the dot-stripped candidate', async () => {
       fileIOMocks.readBytes.mockRejectedValueOnce(new Error('gone'))
       fileIOMocks.readBytes.mockResolvedValueOnce(bytesFromUtf8('dot'))
-      const res = await normalizer.normalizeInputFile('/tmp/clip.1.mp4', 'clip.mp4')
+      const res = await normalizer.normalizeInputFile(
+        '/tmp/clip.1.mp4',
+        'clip.mp4',
+      )
       expect(res).toMatchObject({ fileName: 'clip.jpg' })
       expect(bytesToUtf8((res as any).data)).toBe('dot')
     })
@@ -325,7 +436,10 @@ describe('fileNormalizer', () => {
       fileIOMocks.readBytes.mockRejectedValue(new Error('gone'))
       fileIOMocks.readdir.mockResolvedValue(['photo-final.jpg', 'other.txt'])
       fileIOMocks.readBytes.mockResolvedValueOnce(bytesFromUtf8('fuzzy'))
-      const res = await normalizer.normalizeInputFile('/tmp/photo.jpg', 'photo.jpg')
+      const res = await normalizer.normalizeInputFile(
+        '/tmp/photo.jpg',
+        'photo.jpg',
+      )
       expect(res).toMatchObject({ fileName: 'photo.jpg' })
       expect(bytesToUtf8((res as any).data)).toBe('fuzzy')
     })

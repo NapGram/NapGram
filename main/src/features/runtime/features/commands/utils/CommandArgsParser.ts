@@ -15,7 +15,7 @@ export class CommandArgsParser {
     args: string[],
     msg: UnifiedMessage,
     hasReply: boolean,
-  ): { uin: string | null, action: 'on' | 'off' | 'toggle' } {
+  ): { uin: string | null; action: 'on' | 'off' | 'toggle' } {
     let uin: string | null = null
     let action: 'on' | 'off' | 'toggle' = 'toggle'
 
@@ -26,15 +26,13 @@ export class CommandArgsParser {
       if (args.length > 0) {
         action = this.parseAction(args[0])
       }
-    }
-    else {
+    } else {
       // 没有回复，从args中解析
       for (const arg of args) {
         const actionResult = this.parseAction(arg)
         if (actionResult !== 'toggle') {
           action = actionResult
-        }
-        else if (this.isValidUin(arg)) {
+        } else if (this.isValidUin(arg)) {
           uin = arg
         }
       }
@@ -51,7 +49,7 @@ export class CommandArgsParser {
     args: string[],
     msg: UnifiedMessage,
     hasReply: boolean,
-  ): { uin: string | null, content: string } {
+  ): { uin: string | null; content: string } {
     let uin: string | null = null
     let contentParts: string[] = []
 
@@ -59,16 +57,14 @@ export class CommandArgsParser {
       uin = this.extractUinFromReply(msg)
       // 所有参数都是内容
       contentParts = args
-    }
-    else {
+    } else {
       // 提取QQ号（通常是第一个数字参数）
-      const uinIndex = args.findIndex(arg => this.isValidUin(arg))
+      const uinIndex = args.findIndex((arg) => this.isValidUin(arg))
       if (uinIndex !== -1) {
         uin = args[uinIndex]
         // 其余参数是内容
         contentParts = [...args.slice(0, uinIndex), ...args.slice(uinIndex + 1)]
-      }
-      else {
+      } else {
         // 没找到QQ号，全部当内容
         contentParts = args
       }
@@ -85,7 +81,7 @@ export class CommandArgsParser {
     args: string[],
     msg: UnifiedMessage,
     hasReply: boolean,
-  ): { uin: string | null, times: number } {
+  ): { uin: string | null; times: number } {
     let uin: string | null = null
     let times = 1
 
@@ -98,8 +94,7 @@ export class CommandArgsParser {
           times = parsed
         }
       }
-    }
-    else {
+    } else {
       // 从args中找QQ号和次数
       let foundUin = false
       let foundTimes = false
@@ -108,8 +103,7 @@ export class CommandArgsParser {
         if (this.isValidUin(arg) && !foundUin) {
           uin = arg
           foundUin = true
-        }
-        else if (!foundTimes) {
+        } else if (!foundTimes) {
           const parsed = Number.parseInt(arg)
           if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 10) {
             times = parsed
@@ -135,7 +129,7 @@ export class CommandArgsParser {
     }
 
     // 尝试从QQ结构提取
-    const replyContent = msg.content.find(c => c.type === 'reply')
+    const replyContent = msg.content.find((c) => c.type === 'reply')
     if (replyContent) {
       const replyData = replyContent.data as any
       if (replyData.senderId) {
@@ -151,10 +145,8 @@ export class CommandArgsParser {
    */
   private static parseAction(arg: string): 'on' | 'off' | 'toggle' {
     const lower = arg.toLowerCase()
-    if (lower === 'on' || lower === '开')
-      return 'on'
-    if (lower === 'off' || lower === '关')
-      return 'off'
+    if (lower === 'on' || lower === '开') return 'on'
+    if (lower === 'off' || lower === '关') return 'off'
     return 'toggle'
   }
 
@@ -172,10 +164,12 @@ export class CommandArgsParser {
     const raw = (msg.metadata as any)?.raw as any
 
     // 检查TG的replyToMessage或replyTo字段
-    if (telegramMessage.hasTelegramReply(raw, { excludeForumTopicContext: true }))
+    if (
+      telegramMessage.hasTelegramReply(raw, { excludeForumTopicContext: true })
+    )
       return true
 
     // 检查content中的reply类型
-    return msg.content.some(c => c.type === 'reply')
+    return msg.content.some((c) => c.type === 'reply')
   }
 }

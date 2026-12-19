@@ -1,12 +1,30 @@
 // @ts-nocheck
-import { beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { bunRuntime } from '../path.js'
 
-const fsMocks = { access: mock(), realpath: mock(), readFile: mock(), mkdir: mock(), writeFile: mock(), readdir: mock(), rm: mock() }
+const fsMocks = {
+  access: mock(),
+  realpath: mock(),
+  readFile: mock(),
+  mkdir: mock(),
+  writeFile: mock(),
+  readdir: mock(),
+  rm: mock(),
+}
 const runtimeMocks = {
   access: fsMocks.access,
   readdirEntries: fsMocks.readdir,
-  readText: mock(async (filePath: string) => await fsMocks.readFile(filePath, 'utf8')),
+  readText: mock(
+    async (filePath: string) => await fsMocks.readFile(filePath, 'utf8'),
+  ),
 }
 
 mock.module('@napgram/runtime-kit', () => ({
@@ -58,8 +76,7 @@ mock.module('../env', () => ({
 }))
 
 const resetBunEnv = (values: Record<string, string> = {}) => {
-  for (const key of Object.keys(bunRuntime.env))
-    delete bunRuntime.env[key]
+  for (const key of Object.keys(bunRuntime.env)) delete bunRuntime.env[key]
   Object.assign(bunRuntime.env, values)
 }
 
@@ -71,12 +88,42 @@ beforeAll(async () => {
 })
 
 const builtinSpecs = [
-  { id: 'adapter-qq-napcat', module: '@builtin/adapter-qq-napcat', enabled: true, load: mock(async () => ({ id: 'adapter-qq-napcat' })) },
-  { id: 'ping-pong', module: '@builtin/ping-pong', enabled: true, load: mock(async () => ({ id: 'ping-pong' })) },
-  { id: 'commands', module: '@builtin/commands', enabled: true, load: mock(async () => ({ id: 'commands' })) },
-  { id: 'refresh', module: '@builtin/refresh', enabled: true, load: mock(async () => ({ id: 'refresh' })) },
-  { id: 'statistics', module: '@builtin/statistics', enabled: true, load: mock(async () => ({ id: 'statistics' })) },
-  { id: 'gateway', module: '@builtin/gateway', enabled: true, load: mock(async () => ({ id: 'gateway' })) },
+  {
+    id: 'adapter-qq-napcat',
+    module: '@builtin/adapter-qq-napcat',
+    enabled: true,
+    load: mock(async () => ({ id: 'adapter-qq-napcat' })),
+  },
+  {
+    id: 'ping-pong',
+    module: '@builtin/ping-pong',
+    enabled: true,
+    load: mock(async () => ({ id: 'ping-pong' })),
+  },
+  {
+    id: 'commands',
+    module: '@builtin/commands',
+    enabled: true,
+    load: mock(async () => ({ id: 'commands' })),
+  },
+  {
+    id: 'refresh',
+    module: '@builtin/refresh',
+    enabled: true,
+    load: mock(async () => ({ id: 'refresh' })),
+  },
+  {
+    id: 'statistics',
+    module: '@builtin/statistics',
+    enabled: true,
+    load: mock(async () => ({ id: 'statistics' })),
+  },
+  {
+    id: 'gateway',
+    module: '@builtin/gateway',
+    enabled: true,
+    load: mock(async () => ({ id: 'gateway' })),
+  },
 ] as const
 
 const loadPluginSpecs = () => config.loadPluginSpecs([...builtinSpecs])
@@ -97,8 +144,7 @@ describe('config', () => {
 
     fsP.access.mockResolvedValue(undefined)
     fsP.realpath.mockImplementation(async (p: any) => {
-      if (typeof p === 'string' && p.includes('hack'))
-        return '/etc/passwd'
+      if (typeof p === 'string' && p.includes('hack')) return '/etc/passwd'
       return p as string
     })
   })
@@ -132,12 +178,12 @@ describe('config', () => {
     fsP.readdir.mockResolvedValue([])
 
     let specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'ts-p')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'ts-p')).toBeUndefined()
 
     bunRuntime.env.PLUGINS_ALLOW_TS = 'true'
     fsP.readFile.mockResolvedValueOnce(jsonConfig)
     specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'ts-p')).toBeDefined()
+    expect(specs.find((s) => s.id === 'ts-p')).toBeDefined()
   })
 
   it('loadPluginSpecs local directory scanning and format handling', async () => {
@@ -146,11 +192,13 @@ describe('config', () => {
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
-      if (typeof p === 'string' && p.includes('package.json'))
-        return undefined
-      if (typeof p === 'string' && p.includes('index.mjs'))
-        return undefined
-      if (p === '/app/data/plugins/local' || p === '/app/data/plugins' || p === '/app/data')
+      if (typeof p === 'string' && p.includes('package.json')) return undefined
+      if (typeof p === 'string' && p.includes('index.mjs')) return undefined
+      if (
+        p === '/app/data/plugins/local' ||
+        p === '/app/data/plugins' ||
+        p === '/app/data'
+      )
         return undefined
       throw new Error(`no file: ${p}`)
     })
@@ -161,19 +209,21 @@ describe('config', () => {
     })
 
     let specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'mjs-plugin')).toBeDefined()
+    expect(specs.find((s) => s.id === 'mjs-plugin')).toBeDefined()
 
     fsP.readdir.mockResolvedValueOnce([
       { isFile: () => false, isDirectory: () => true, name: 'js-plugin' },
     ] as any)
     fsP.access.mockImplementation(async (p) => {
-      if (typeof p === 'string' && p.includes('package.json'))
-        return undefined
+      if (typeof p === 'string' && p.includes('package.json')) return undefined
       if (typeof p === 'string' && p.includes('index.mjs'))
         throw new Error('no mjs')
-      if (typeof p === 'string' && p.includes('index.js'))
-        return undefined
-      if (p === '/app/data/plugins/local' || p === '/app/data/plugins' || p === '/app/data')
+      if (typeof p === 'string' && p.includes('index.js')) return undefined
+      if (
+        p === '/app/data/plugins/local' ||
+        p === '/app/data/plugins' ||
+        p === '/app/data'
+      )
         return undefined
       throw new Error(`no file: ${p}`)
     })
@@ -183,7 +233,7 @@ describe('config', () => {
       return ''
     })
     specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'js-plugin')).toBeDefined()
+    expect(specs.find((s) => s.id === 'js-plugin')).toBeDefined()
   })
 
   it('loadPluginSpecs priority and overrides', async () => {
@@ -202,19 +252,21 @@ describe('config', () => {
     ] as any)
 
     const specs = await loadPluginSpecs()
-    const match = specs.find(s => s.id === 'dup')
+    const match = specs.find((s) => s.id === 'dup')
     expect(match).toBeDefined()
     expect(match?.module).toBe('/app/data/config-dup.js')
   })
 
   it('builtin plugin override', async () => {
-    fsP.readFile.mockResolvedValueOnce(JSON.stringify({
-      plugins: [{ id: 'ping-pong', module: '/app/data/my-ping.js' }],
-    }))
+    fsP.readFile.mockResolvedValueOnce(
+      JSON.stringify({
+        plugins: [{ id: 'ping-pong', module: '/app/data/my-ping.js' }],
+      }),
+    )
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const ping = specs.find(s => s.id === 'ping-pong')
+    const ping = specs.find((s) => s.id === 'ping-pong')
     expect(ping?.module).toBe('/app/data/my-ping.js')
   })
 
@@ -223,8 +275,7 @@ describe('config', () => {
     await loadPluginSpecs()
 
     fsP.realpath.mockImplementation(async (p: any) => {
-      if (typeof p === 'string' && p.includes('evil'))
-        return '/etc/passwd'
+      if (typeof p === 'string' && p.includes('evil')) return '/etc/passwd'
       return p as string
     })
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/evil.json'
@@ -259,8 +310,7 @@ describe('config', () => {
       { isFile: () => false, isDirectory: () => true, name: 'no-entry-dir' },
     ] as any)
     fsP.access.mockImplementation(async (p) => {
-      if (typeof p === 'string' && p.includes('package.json'))
-        return undefined
+      if (typeof p === 'string' && p.includes('package.json')) return undefined
       throw new Error('no entry')
     })
     fsP.readFile.mockResolvedValue(JSON.stringify({ name: 'no-entry' }))
@@ -268,16 +318,21 @@ describe('config', () => {
 
     // Entry file does not exist (line 337)
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory: () => true, name: 'missing-entry-dir' },
+      {
+        isFile: () => false,
+        isDirectory: () => true,
+        name: 'missing-entry-dir',
+      },
     ] as any)
     fsP.access.mockImplementation(async (p) => {
-      if (typeof p === 'string' && p.includes('package.json'))
-        return undefined
+      if (typeof p === 'string' && p.includes('package.json')) return undefined
       if (typeof p === 'string' && p.includes('main.js'))
         throw new Error('not found')
       return undefined
     })
-    fsP.readFile.mockResolvedValue(JSON.stringify({ name: 'missing-entry', main: 'main.js' }))
+    fsP.readFile.mockResolvedValue(
+      JSON.stringify({ name: 'missing-entry', main: 'main.js' }),
+    )
     await loadPluginSpecs()
 
     // No package.json found (line 345)
@@ -312,10 +367,12 @@ describe('config', () => {
     // Mock FS for discovery
     fsP.readFile.mockResolvedValue('') // config file empty
     const specs = await loadPluginSpecs()
-    const tsSpec = specs.find(s => s.id === 'test')
+    const tsSpec = specs.find((s) => s.id === 'test')
 
     if (tsSpec) {
-      await expect(tsSpec.load?.()).rejects.toThrow('Refusing to load TypeScript plugin')
+      await expect(tsSpec.load?.()).rejects.toThrow(
+        'Refusing to load TypeScript plugin',
+      )
     }
   })
 
@@ -325,8 +382,7 @@ describe('config', () => {
 
     fsP.realpath.mockImplementation(async (p: any) => {
       console.log('realpath called with:', p)
-      if (typeof p === 'string' && p.includes('hack'))
-        return '/etc/passwd'
+      if (typeof p === 'string' && p.includes('hack')) return '/etc/passwd'
       return p as string
     })
 
@@ -355,7 +411,7 @@ describe('config', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.yaml'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.yaml')) {
+      if ((p as any).includes('config.yaml')) {
         return `
 plugins:
   - id: yaml-plugin
@@ -368,7 +424,7 @@ plugins:
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const yamlPlugin = specs.find(s => s.id === 'yaml-plugin')
+    const yamlPlugin = specs.find((s) => s.id === 'yaml-plugin')
     expect(yamlPlugin).toBeDefined()
   })
 
@@ -376,7 +432,7 @@ plugins:
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.yml'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.yml')) {
+      if ((p as any).includes('config.yml')) {
         return 'plugins:\n  - id: yml-plugin\n    module: ./test.js'
       }
       return ''
@@ -384,81 +440,106 @@ plugins:
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'yml-plugin')).toBeDefined()
+    expect(specs.find((s) => s.id === 'yml-plugin')).toBeDefined()
   })
 
   it('loadPluginSpecs should handle directory plugin with .cjs extension', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'cjs-plugin' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'cjs-plugin',
+      },
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
-        return undefined
-      if (((p as any).includes)('index.mjs'))
-        throw new Error('no')
-      if (((p as any).includes)('index.js'))
-        throw new Error('no')
+      if ((p as any).includes('package.json')) return undefined
+      if ((p as any).includes('index.mjs')) throw new Error('no')
+      if ((p as any).includes('index.js')) throw new Error('no')
       return undefined
     })
 
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
+      if ((p as any).includes('package.json'))
         return JSON.stringify({ name: 'cjs-plugin', main: 'index.cjs' })
       return ''
     })
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'cjs-plugin')).toBeDefined()
+    expect(specs.find((s) => s.id === 'cjs-plugin')).toBeDefined()
   })
 
   it('loadPluginSpecs should handle scoped package name in directory plugin', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'scoped-dir' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'scoped-dir',
+      },
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
-        return undefined
-      if (((p as any).includes)('index.js'))
-        return undefined
+      if ((p as any).includes('package.json')) return undefined
+      if ((p as any).includes('index.js')) return undefined
       return undefined
     })
 
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
+      if ((p as any).includes('package.json'))
         return JSON.stringify({ name: '@scope/scoped-plugin' })
       return ''
     })
 
     const specs = await loadPluginSpecs()
-    const scoped = specs.find(s => s.id === 'scoped-plugin')
+    const scoped = specs.find((s) => s.id === 'scoped-plugin')
     expect(scoped).toBeDefined()
   })
 
   it('loadPluginSpecs should handle file plugin with .cjs extension', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => true, isDirectory() { return false }, name: 'file-plugin.cjs' },
+      {
+        isFile: () => true,
+        isDirectory() {
+          return false
+        },
+        name: 'file-plugin.cjs',
+      },
     ] as any)
     fsP.access.mockResolvedValue(undefined)
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'file-plugin')).toBeDefined()
+    expect(specs.find((s) => s.id === 'file-plugin')).toBeDefined()
   })
 
   it('should skip hidden files and directories', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => true, isDirectory() { return false }, name: '.hidden.js' },
-      { isFile: () => false, isDirectory() { return true }, name: '.hidden-dir' },
+      {
+        isFile: () => true,
+        isDirectory() {
+          return false
+        },
+        name: '.hidden.js',
+      },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: '.hidden-dir',
+      },
     ] as any)
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'hidden')).toBeUndefined()
-    expect(specs.find(s => s.id === 'hidden-dir')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'hidden')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'hidden-dir')).toBeUndefined()
   })
 })
 
@@ -513,13 +594,15 @@ describe('loadPluginSpecs priority and override logic', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'ping-pong',
-            module: './custom-ping-pong.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'ping-pong',
+              module: './custom-ping-pong.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -527,7 +610,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const pingPong = specs.find(s => s.id === 'ping-pong')
+    const pingPong = specs.find((s) => s.id === 'ping-pong')
 
     expect(pingPong).toBeDefined()
     expect(pingPong?.module).toContain('custom-ping-pong.js')
@@ -537,12 +620,14 @@ describe('loadPluginSpecs priority and override logic', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'ping-pong',
-            enabled: false,
-          }],
+          plugins: [
+            {
+              id: 'ping-pong',
+              enabled: false,
+            },
+          ],
         })
       }
       return ''
@@ -550,7 +635,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const pingPong = specs.find(s => s.id === 'ping-pong')
+    const pingPong = specs.find((s) => s.id === 'ping-pong')
 
     expect(pingPong).toBeDefined()
     expect(pingPong?.module).toBe('@builtin/ping-pong')
@@ -561,22 +646,22 @@ describe('loadPluginSpecs priority and override logic', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockImplementation(async (p) => {
       const pathStr = String(p)
-      if (pathStr.includes('config.json'))
-        return undefined
-      if (pathStr.endsWith('/plugins'))
-        return undefined
+      if (pathStr.includes('config.json')) return undefined
+      if (pathStr.endsWith('/plugins')) return undefined
       if (pathStr.includes('/app/data/local/ping-pong/index.mjs'))
         throw new Error('missing module')
       return undefined
     })
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'ping-pong',
-            module: './local/ping-pong/index.mjs',
-            enabled: false,
-          }],
+          plugins: [
+            {
+              id: 'ping-pong',
+              module: './local/ping-pong/index.mjs',
+              enabled: false,
+            },
+          ],
         })
       }
       return ''
@@ -584,7 +669,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const pingPong = specs.find(s => s.id === 'ping-pong')
+    const pingPong = specs.find((s) => s.id === 'ping-pong')
 
     expect(pingPong).toBeDefined()
     expect(pingPong?.module).toBe('@builtin/ping-pong')
@@ -595,12 +680,24 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readFile.mockResolvedValue('')
     fsP.access.mockResolvedValue(undefined)
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => true, isDirectory() { return false }, name: 'plugin1.js' },
-      { isFile: () => true, isDirectory() { return false }, name: 'plugin1-copy.js' },
+      {
+        isFile: () => true,
+        isDirectory() {
+          return false
+        },
+        name: 'plugin1.js',
+      },
+      {
+        isFile: () => true,
+        isDirectory() {
+          return false
+        },
+        name: 'plugin1-copy.js',
+      },
     ] as any)
 
     const specs = await loadPluginSpecs()
-    const plugin1Specs = specs.filter(s => s.id === 'plugin1')
+    const plugin1Specs = specs.filter((s) => s.id === 'plugin1')
 
     // Should only have one, the first one discovered
     expect(plugin1Specs.length).toBe(1)
@@ -610,13 +707,15 @@ describe('loadPluginSpecs priority and override logic', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'invalid@#$%^&*()plugin!!!',
-            module: './valid-plugin.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'invalid@#$%^&*()plugin!!!',
+              module: './valid-plugin.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -624,7 +723,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const invalidPlugin = specs.find(s => s.id.includes('invalid'))
+    const invalidPlugin = specs.find((s) => s.id.includes('invalid'))
 
     // ID should be sanitized
     expect(invalidPlugin).toBeDefined()
@@ -634,11 +733,17 @@ describe('loadPluginSpecs priority and override logic', () => {
   it('should handle directory plugin without package.json', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'no-package-dir' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'no-package-dir',
+      },
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
+      if ((p as any).includes('package.json'))
         throw new Error('no package.json')
       return undefined
     })
@@ -646,25 +751,29 @@ describe('loadPluginSpecs priority and override logic', () => {
     const specs = await loadPluginSpecs()
 
     // Should skip directory without package.json
-    expect(specs.find(s => s.id === 'no-package-dir')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'no-package-dir')).toBeUndefined()
   })
 
   it('should handle directory plugin without valid entry file', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'no-entry-dir' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'no-entry-dir',
+      },
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
-        return undefined
-      if (((p as any).includes)('index.'))
-        throw new Error('no index file')
+      if ((p as any).includes('package.json')) return undefined
+      if ((p as any).includes('index.')) throw new Error('no index file')
       throw new Error('not found')
     })
 
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
+      if ((p as any).includes('package.json'))
         return JSON.stringify({ name: 'no-entry-plugin' })
       return ''
     })
@@ -672,7 +781,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     const specs = await loadPluginSpecs()
 
     // Should skip directory without entry file
-    expect(specs.find(s => s.id === 'no-entry-plugin')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'no-entry-plugin')).toBeUndefined()
   })
 
   it('should handle config file load error', async () => {
@@ -685,7 +794,7 @@ describe('loadPluginSpecs priority and override logic', () => {
 
     // Should still return builtin plugins despite config error
     expect(specs.length).toBeGreaterThan(0)
-    expect(specs.some(s => s.id === 'ping-pong')).toBe(true)
+    expect(specs.some((s) => s.id === 'ping-pong')).toBe(true)
   })
 
   it('should handle plugin directory scan error', async () => {
@@ -703,33 +812,40 @@ describe('loadPluginSpecs priority and override logic', () => {
   it('should handle JSON parse error in package.json', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'bad-json-dir' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'bad-json-dir',
+      },
     ] as any)
 
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('package.json'))
-        return '{invalid json'
+      if ((p as any).includes('package.json')) return '{invalid json'
       return ''
     })
 
     const specs = await loadPluginSpecs()
 
     // Should skip plugin with bad package.json
-    expect(specs.find(s => s.id === 'bad-json-dir')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'bad-json-dir')).toBeUndefined()
   })
 
   it('should skip plugin with empty module in config', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'empty-module',
-            module: '',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'empty-module',
+              module: '',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -739,20 +855,22 @@ describe('loadPluginSpecs priority and override logic', () => {
     const specs = await loadPluginSpecs()
 
     // Should skip plugin with empty module
-    expect(specs.find(s => s.id === 'empty-module')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'empty-module')).toBeUndefined()
   })
 
   it('should handle file:// prefixed module in config', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'file-url-plugin',
-            module: 'file:///app/data/my-plugin.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'file-url-plugin',
+              module: 'file:///app/data/my-plugin.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -760,7 +878,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const fileUrlPlugin = specs.find(s => s.id === 'file-url-plugin')
+    const fileUrlPlugin = specs.find((s) => s.id === 'file-url-plugin')
 
     expect(fileUrlPlugin).toBeDefined()
   })
@@ -770,13 +888,15 @@ describe('loadPluginSpecs priority and override logic', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'ts-plugin',
-            module: './my-plugin.ts',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'ts-plugin',
+              module: './my-plugin.ts',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -786,20 +906,22 @@ describe('loadPluginSpecs priority and override logic', () => {
     const specs = await loadPluginSpecs()
 
     // Should skip .ts plugin when not allowed
-    expect(specs.find(s => s.id === 'ts-plugin')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'ts-plugin')).toBeUndefined()
   })
 
   it('should handle disabled plugin in config', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'disabled-plugin',
-            module: './disabled.js',
-            enabled: false,
-          }],
+          plugins: [
+            {
+              id: 'disabled-plugin',
+              module: './disabled.js',
+              enabled: false,
+            },
+          ],
         })
       }
       return ''
@@ -807,7 +929,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const disabledPlugin = specs.find(s => s.id === 'disabled-plugin')
+    const disabledPlugin = specs.find((s) => s.id === 'disabled-plugin')
 
     expect(disabledPlugin).toBeDefined()
     expect(disabledPlugin?.enabled).toBe(false)
@@ -817,12 +939,14 @@ describe('loadPluginSpecs priority and override logic', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            module: './my-awesome-plugin.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              module: './my-awesome-plugin.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -832,22 +956,24 @@ describe('loadPluginSpecs priority and override logic', () => {
     const specs = await loadPluginSpecs()
 
     // Should infer ID from module path
-    expect(specs.find(s => s.id === 'my-awesome-plugin')).toBeDefined()
+    expect(specs.find((s) => s.id === 'my-awesome-plugin')).toBeDefined()
   })
 
   it('should handle config with plugin config and source fields', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'configured-plugin',
-            module: './plugin.js',
-            enabled: true,
-            config: { key: 'value' },
-            source: 'custom-source',
-          }],
+          plugins: [
+            {
+              id: 'configured-plugin',
+              module: './plugin.js',
+              enabled: true,
+              config: { key: 'value' },
+              source: 'custom-source',
+            },
+          ],
         })
       }
       return ''
@@ -855,7 +981,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const configuredPlugin = specs.find(s => s.id === 'configured-plugin')
+    const configuredPlugin = specs.find((s) => s.id === 'configured-plugin')
 
     expect(configuredPlugin).toBeDefined()
     expect(configuredPlugin?.config).toEqual({ key: 'value' })
@@ -865,35 +991,49 @@ describe('loadPluginSpecs priority and override logic', () => {
   it('should handle .mjs file extension in local dir', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => true, isDirectory() { return false }, name: 'plugin.mjs' },
+      {
+        isFile: () => true,
+        isDirectory() {
+          return false
+        },
+        name: 'plugin.mjs',
+      },
     ] as any)
     fsP.access.mockResolvedValue(undefined)
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'plugin')).toBeDefined()
+    expect(specs.find((s) => s.id === 'plugin')).toBeDefined()
   })
 
   it('should skip plugin already in config when found in local dir', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'duplicate',
-            module: './custom-duplicate.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'duplicate',
+              module: './custom-duplicate.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
     })
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => true, isDirectory() { return false }, name: 'duplicate.js' },
+      {
+        isFile: () => true,
+        isDirectory() {
+          return false
+        },
+        name: 'duplicate.js',
+      },
     ] as any)
 
     const specs = await loadPluginSpecs()
-    const duplicateSpecs = specs.filter(s => s.id === 'duplicate')
+    const duplicateSpecs = specs.filter((s) => s.id === 'duplicate')
 
     // Should only have one (from config, not from local dir)
     expect(duplicateSpecs.length).toBe(1)
@@ -903,12 +1043,22 @@ describe('loadPluginSpecs priority and override logic', () => {
   it('should handle directory plugin with package.json main field', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'custom-main' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'custom-main',
+      },
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
       const pathStr = String(p)
-      if (pathStr.includes('package.json') || pathStr.includes('custom.js') || pathStr.endsWith('plugins'))
+      if (
+        pathStr.includes('package.json') ||
+        pathStr.includes('custom.js') ||
+        pathStr.endsWith('plugins')
+      )
         return undefined
       throw new Error('not found')
     })
@@ -920,7 +1070,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     })
 
     const specs = await loadPluginSpecs()
-    const customPlugin = specs.find(s => s.id === 'custom-main')
+    const customPlugin = specs.find((s) => s.id === 'custom-main')
 
     expect(customPlugin).toBeDefined()
     expect(customPlugin?.module).toContain('custom.js')
@@ -930,13 +1080,15 @@ describe('loadPluginSpecs priority and override logic', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'abs-path',
-            module: '/app/data/plugins/absolute-plugin.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'abs-path',
+              module: '/app/data/plugins/absolute-plugin.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -944,20 +1096,22 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'abs-path')).toBeDefined()
+    expect(specs.find((s) => s.id === 'abs-path')).toBeDefined()
   })
 
   it('should handle plugin with very long sanitized ID', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'a'.repeat(100),
-            module: './plugin.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'a'.repeat(100),
+              module: './plugin.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -965,7 +1119,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const longIdPlugin = specs.find(s => s.id.length === 64)
+    const longIdPlugin = specs.find((s) => s.id.length === 64)
 
     // ID should be truncated to 64 chars
     expect(longIdPlugin).toBeDefined()
@@ -974,42 +1128,55 @@ describe('loadPluginSpecs priority and override logic', () => {
   it('should handle plugin from index file inferring parent dir name as ID', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'my-package' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'my-package',
+      },
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
       const pathStr = String(p)
-      if (pathStr.includes('package.json') || pathStr.includes('index.js') || pathStr.endsWith('plugins'))
+      if (
+        pathStr.includes('package.json') ||
+        pathStr.includes('index.js') ||
+        pathStr.endsWith('plugins')
+      )
         return undefined
       throw new Error('not found')
     })
 
     fsP.readFile.mockImplementation(async (p) => {
-      if (String(p).includes('package.json'))
-        return JSON.stringify({})
+      if (String(p).includes('package.json')) return JSON.stringify({})
       return ''
     })
 
     const specs = await loadPluginSpecs()
 
     // Should use parent directory name when file is index.js
-    expect(specs.find(s => s.id === 'my-package')).toBeDefined()
+    expect(specs.find((s) => s.id === 'my-package')).toBeDefined()
   })
 
   it('should handle directory entry file existence check failure', async () => {
     fsP.readFile.mockResolvedValue('')
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => false, isDirectory() { return true }, name: 'broken-pkg' },
+      {
+        isFile: () => false,
+        isDirectory() {
+          return true
+        },
+        name: 'broken-pkg',
+      },
     ] as any)
 
     fsP.access.mockImplementation(async (p) => {
       const pathStr = String(p)
       if (pathStr.includes('package.json') || pathStr.endsWith('plugins'))
         return undefined
-      if (pathStr.includes('index.'))
-        throw new Error('not found')
-      if (pathStr.includes('main.js'))
-        throw new Error('not found')
+      if (pathStr.includes('index.')) throw new Error('not found')
+      if (pathStr.includes('main.js')) throw new Error('not found')
       throw new Error('not found')
     })
 
@@ -1022,50 +1189,64 @@ describe('loadPluginSpecs priority and override logic', () => {
     const specs = await loadPluginSpecs()
 
     // Should skip when main file doesn't exist
-    expect(specs.find(s => s.id === 'broken-pkg')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'broken-pkg')).toBeUndefined()
   })
 
   it('should handle module path matching in hasSpec check', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockImplementation(async (p) => {
       const pathStr = String(p)
-      if (pathStr.includes('config.json') || pathStr.includes('my-plugin.js') || pathStr.endsWith('plugins'))
+      if (
+        pathStr.includes('config.json') ||
+        pathStr.includes('my-plugin.js') ||
+        pathStr.endsWith('plugins')
+      )
         return undefined
       return undefined // or throw if you want to be strict
     })
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'configured-by-path',
-            module: './my-plugin.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'configured-by-path',
+              module: './my-plugin.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
     })
     fsP.readdir.mockResolvedValueOnce([
-      { isFile: () => true, isDirectory() { return false }, name: 'other-name.js' },
+      {
+        isFile: () => true,
+        isDirectory() {
+          return false
+        },
+        name: 'other-name.js',
+      },
     ] as any)
 
     const specs = await loadPluginSpecs()
 
     // Plugin from local dir should be discovered since path doesn't match
-    expect(specs.find(s => s.id === 'other-name')).toBeDefined()
+    expect(specs.find((s) => s.id === 'other-name')).toBeDefined()
   })
 
   it('should log plugin override info', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'commands',
-            module: './custom-commands.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'commands',
+              module: './custom-commands.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -1073,7 +1254,7 @@ describe('loadPluginSpecs priority and override logic', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const commandsPlugin = specs.find(s => s.id === 'commands')
+    const commandsPlugin = specs.find((s) => s.id === 'commands')
 
     // Should override builtin commands plugin
     expect(commandsPlugin).toBeDefined()
@@ -1101,7 +1282,7 @@ describe('additional edge cases and helper functions', () => {
 
   it('should call all built-in plugin load functions', async () => {
     const specs = await loadPluginSpecs()
-    const builtins = specs.filter(s => s.module.startsWith('@builtin/'))
+    const builtins = specs.filter((s) => s.module.startsWith('@builtin/'))
     expect(builtins.length).toBeGreaterThan(5)
 
     for (const spec of builtins) {
@@ -1114,13 +1295,15 @@ describe('additional edge cases and helper functions', () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (((p as any).includes)('config.json')) {
+      if ((p as any).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{
-            id: 'file-url',
-            module: 'file:///app/data/plugins/plugin.js',
-            enabled: true,
-          }],
+          plugins: [
+            {
+              id: 'file-url',
+              module: 'file:///app/data/plugins/plugin.js',
+              enabled: true,
+            },
+          ],
         })
       }
       return ''
@@ -1128,7 +1311,7 @@ describe('additional edge cases and helper functions', () => {
     fsP.readdir.mockResolvedValue([])
 
     const specs = await loadPluginSpecs()
-    const spec = specs.find(s => s.id === 'file-url')
+    const spec = specs.find((s) => s.id === 'file-url')
     expect(spec).toBeDefined()
     expect(spec?.module).toBe('/app/data/plugins/plugin.js')
   })
@@ -1146,18 +1329,22 @@ describe('additional edge cases and helper functions', () => {
     ] as any)
     fsP.access.mockImplementation(async (p) => {
       const pathStr = typeof p === 'string' ? p : String(p)
-      if (pathStr.includes('package.json') || pathStr.includes('index.mjs') || pathStr.endsWith('plugins'))
+      if (
+        pathStr.includes('package.json') ||
+        pathStr.includes('index.mjs') ||
+        pathStr.endsWith('plugins')
+      )
         return undefined
       throw new Error('not found')
     })
     fsP.readFile.mockImplementation(async (p) => {
-      if (typeof p === 'string' && ((p as any).includes)('package.json'))
+      if (typeof p === 'string' && (p as any).includes('package.json'))
         return JSON.stringify({ name: 'mjs-plugin' })
       return ''
     })
 
     const specs = await loadPluginSpecs()
-    const spec = specs.find(s => s.id === 'mjs-plugin')
+    const spec = specs.find((s) => s.id === 'mjs-plugin')
     expect(spec).toBeDefined()
     expect(spec?.module).toContain('index.mjs')
   })
@@ -1178,19 +1365,25 @@ describe('additional edge cases and helper functions', () => {
   it('should skip duplicate plugin id with same priority and log warning', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/config.json'
     fsP.access.mockResolvedValue(undefined)
-    fsP.readFile.mockResolvedValue(JSON.stringify({
-      plugins: [
-        { id: 'dup', module: './p1.js' },
-        { id: 'dup', module: './p2.js' },
-      ],
-    }))
+    fsP.readFile.mockResolvedValue(
+      JSON.stringify({
+        plugins: [
+          { id: 'dup', module: './p1.js' },
+          { id: 'dup', module: './p2.js' },
+        ],
+      }),
+    )
 
     const specs = await loadPluginSpecs()
-    const dupSpecs = specs.filter(s => s.id === 'dup')
+    const dupSpecs = specs.filter((s) => s.id === 'dup')
     expect(dupSpecs.length).toBe(1)
 
     // Hit line 216-222
-    expect(loggerMock.warn.mock.calls.some(c => c[1] === 'Duplicate plugin id skipped')).toBe(true)
+    expect(
+      loggerMock.warn.mock.calls.some(
+        (c) => c[1] === 'Duplicate plugin id skipped',
+      ),
+    ).toBe(true)
   })
 
   it('should use index.js when index.mjs is absent', async () => {
@@ -1199,24 +1392,19 @@ describe('additional edge cases and helper functions', () => {
     ] as any)
     fsP.access.mockImplementation(async (p) => {
       const pathStr = String(p)
-      if (pathStr.includes('package.json'))
-        return undefined
-      if (pathStr.includes('index.mjs'))
-        throw new Error('no mjs')
-      if (pathStr.includes('index.js'))
-        return undefined
-      if (pathStr.endsWith('plugins'))
-        return undefined
+      if (pathStr.includes('package.json')) return undefined
+      if (pathStr.includes('index.mjs')) throw new Error('no mjs')
+      if (pathStr.includes('index.js')) return undefined
+      if (pathStr.endsWith('plugins')) return undefined
       throw new Error('not found')
     })
     fsP.readFile.mockImplementation(async (p) => {
-      if (String(p).includes('package.json'))
-        return JSON.stringify({})
+      if (String(p).includes('package.json')) return JSON.stringify({})
       return ''
     })
 
     const specs = await loadPluginSpecs()
-    const spec = specs.find(s => s.id === 'js-plugin')
+    const spec = specs.find((s) => s.id === 'js-plugin')
     expect(spec).toBeDefined()
     expect(spec?.module).toContain('index.js')
   })
@@ -1227,7 +1415,11 @@ describe('additional edge cases and helper functions', () => {
     ] as any)
     fsP.access.mockImplementation(async (p) => {
       const pathStr = String(p)
-      if (pathStr.includes('package.json') || pathStr.includes('index.js') || pathStr.endsWith('plugins'))
+      if (
+        pathStr.includes('package.json') ||
+        pathStr.includes('index.js') ||
+        pathStr.endsWith('plugins')
+      )
         return undefined
       throw new Error('not found')
     })
@@ -1238,15 +1430,14 @@ describe('additional edge cases and helper functions', () => {
     })
 
     const specs = await loadPluginSpecs()
-    const spec = specs.find(s => s.id === 'dir-plugin')
+    const spec = specs.find((s) => s.id === 'dir-plugin')
     expect(spec).toBeDefined()
 
     // Hit line 337
     // Cover line 337
     try {
       await spec?.load?.()
-    }
-    catch { }
+    } catch {}
   })
 
   it('should skip local plugin if already present in config', async () => {
@@ -1265,7 +1456,7 @@ describe('additional edge cases and helper functions', () => {
     ] as any)
 
     const specs = await loadPluginSpecs()
-    const myPluginSpecs = specs.filter(s => s.id === 'my-plugin')
+    const myPluginSpecs = specs.filter((s) => s.id === 'my-plugin')
     expect(myPluginSpecs.length).toBe(1)
     expect(myPluginSpecs[0].module).toBe('/app/data/my-plugin.js')
   })
@@ -1286,8 +1477,8 @@ describe('additional edge cases and helper functions', () => {
     await loadPluginSpecs()
 
     // Hit line 213 (origin === 'builtin' check in addSpec)
-    const call = loggerMock.info.mock.calls.find(c =>
-      c[1] === 'Builtin plugin skipped (overridden by user plugin)',
+    const call = loggerMock.info.mock.calls.find(
+      (c) => c[1] === 'Builtin plugin skipped (overridden by user plugin)',
     )
     expect(call).toBeDefined()
   })
@@ -1296,7 +1487,11 @@ describe('additional edge cases and helper functions', () => {
     fsP.readdir.mockRejectedValueOnce(new Error('readdir failed'))
     await loadPluginSpecs()
     // Hit line 348
-    expect(loggerMock.error.mock.calls.some(c => c[1] === 'Failed to scan pluginsDir')).toBe(true)
+    expect(
+      loggerMock.error.mock.calls.some(
+        (c) => c[1] === 'Failed to scan pluginsDir',
+      ),
+    ).toBe(true)
   })
 
   it('should handle directory plugin load error (invalid JSON)', async () => {
@@ -1305,13 +1500,16 @@ describe('additional edge cases and helper functions', () => {
     ] as any)
     fsP.access.mockResolvedValue(undefined)
     fsP.readFile.mockImplementation(async (p) => {
-      if (String(p).includes('package.json'))
-        return 'invalid json'
+      if (String(p).includes('package.json')) return 'invalid json'
       return ''
     })
     await loadPluginSpecs()
     // Hit line 342
-    expect(loggerMock.warn.mock.calls.some(c => c[1] === 'Failed to load directory plugin')).toBe(true)
+    expect(
+      loggerMock.warn.mock.calls.some(
+        (c) => c[1] === 'Failed to load directory plugin',
+      ),
+    ).toBe(true)
   })
 
   it('should handle unexpected error during builtin registration', async () => {
@@ -1320,7 +1518,11 @@ describe('additional edge cases and helper functions', () => {
 
     const originalSet = Map.prototype.set
     // Use mockImplementation instead of mockImplementationOnce to avoid being consumed by early calls
-    const spy = spyOn(Map.prototype, 'set').mockImplementation(function (this: any, key: any, value: any) {
+    const spy = spyOn(Map.prototype, 'set').mockImplementation(function (
+      this: any,
+      key: any,
+      value: any,
+    ) {
       if (key === 'adapter-qq-napcat' && value && value.origin === 'builtin') {
         throw new Error('map set error')
       }
@@ -1329,24 +1531,29 @@ describe('additional edge cases and helper functions', () => {
 
     try {
       await loadPluginSpecs()
-    }
-    finally {
+    } finally {
       spy.mockRestore()
     }
 
     // Hit line 541
-    expect(loggerMock.error.mock.calls.some(c => c[1] === 'Failed to load builtin plugins')).toBe(true)
+    expect(
+      loggerMock.error.mock.calls.some(
+        (c) => c[1] === 'Failed to load builtin plugins',
+      ),
+    ).toBe(true)
   })
 
   it('should reject paths outside DATA_DIR', async () => {
     bunRuntime.env.PLUGINS_CONFIG_PATH = '/app/data/evil.json'
     fsP.access.mockResolvedValue(undefined)
-    fsP.readFile.mockResolvedValue(JSON.stringify({
-      plugins: [{ id: 'evil', module: '/etc/passwd' }],
-    }))
+    fsP.readFile.mockResolvedValue(
+      JSON.stringify({
+        plugins: [{ id: 'evil', module: '/etc/passwd' }],
+      }),
+    )
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'evil')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'evil')).toBeUndefined()
   })
 
   it('should skip local directory plugin if already present in config', async () => {
@@ -1355,7 +1562,12 @@ describe('additional edge cases and helper functions', () => {
     fsP.readFile.mockImplementation(async (p) => {
       if (String(p).includes('config.json')) {
         return JSON.stringify({
-          plugins: [{ id: 'dir-plugin', module: '/app/data/plugins/dir-plugin/index.js' }],
+          plugins: [
+            {
+              id: 'dir-plugin',
+              module: '/app/data/plugins/dir-plugin/index.js',
+            },
+          ],
         })
       }
       if (String(p).includes('package.json'))
@@ -1367,7 +1579,7 @@ describe('additional edge cases and helper functions', () => {
     ] as any)
 
     const specs = await loadPluginSpecs()
-    const myPluginSpecs = specs.filter(s => s.id === 'dir-plugin')
+    const myPluginSpecs = specs.filter((s) => s.id === 'dir-plugin')
     expect(myPluginSpecs.length).toBe(1)
   })
 
@@ -1406,28 +1618,31 @@ describe('additional edge cases and helper functions', () => {
   })
 
   it('should execute load function for local file plugin', async () => {
-    const files = [{ name: 'plugin.js', isFile: () => true, isDirectory: () => false }]
+    const files = [
+      { name: 'plugin.js', isFile: () => true, isDirectory: () => false },
+    ]
     fsP.readdir.mockResolvedValue(files as any)
     fsP.access.mockResolvedValue(undefined)
 
     const specs = await loadPluginSpecs()
-    const pluginSpec = specs.find(s => s.id === 'plugin')
+    const pluginSpec = specs.find((s) => s.id === 'plugin')
     expect(pluginSpec).toBeDefined()
 
     try {
       await pluginSpec?.load?.()
-    }
-    catch {
+    } catch {
       // Expected
     }
   })
 
   it('should load a local file plugin through Bun path helpers', async () => {
-    const files = [{ name: 'error.js', isFile: () => true, isDirectory: () => false }]
+    const files = [
+      { name: 'error.js', isFile: () => true, isDirectory: () => false },
+    ]
     fsP.readdir.mockResolvedValue(files as any)
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'error')).toBeDefined()
+    expect(specs.find((s) => s.id === 'error')).toBeDefined()
   })
 
   it('should skip directory plugin with no main file', async () => {
@@ -1441,14 +1656,12 @@ describe('additional edge cases and helper functions', () => {
     fsP.readFile.mockResolvedValue(JSON.stringify({ name: 'no-main' }))
 
     // Mock index files not existing
-    fsP.access
-      .mockImplementation(async (p) => {
-        if (String(p).endsWith('package.json'))
-          return undefined
-        throw new Error('No index')
-      })
+    fsP.access.mockImplementation(async (p) => {
+      if (String(p).endsWith('package.json')) return undefined
+      throw new Error('No index')
+    })
 
     const specs = await loadPluginSpecs()
-    expect(specs.find(s => s.id === 'no-main')).toBeUndefined()
+    expect(specs.find((s) => s.id === 'no-main')).toBeUndefined()
   })
 })

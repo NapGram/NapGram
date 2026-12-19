@@ -29,9 +29,9 @@ describe('qqClientFactory', () => {
   it('throws error for unknown client type', async () => {
     const factory = new QQClientFactory()
 
-    await expect(
-      factory.create({ type: 'unknown' } as any),
-    ).rejects.toThrow('Unknown client type: unknown')
+    await expect(factory.create({ type: 'unknown' } as any)).rejects.toThrow(
+      'Unknown client type: unknown',
+    )
   })
 
   it('exports singleton factory instance', () => {

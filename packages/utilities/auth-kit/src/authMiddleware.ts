@@ -10,8 +10,7 @@ function getRequestToken(request: FastifyRequest): string | undefined {
   const authHeader = request.headers.authorization
   if (authHeader?.startsWith('Bearer ')) {
     const token = authHeader.slice('Bearer '.length).trim()
-    if (token)
-      return token
+    if (token) return token
   }
 
   const cookieToken = request.cookies?.admin_token
@@ -22,7 +21,10 @@ function getRequestToken(request: FastifyRequest): string | undefined {
  * 认证中间件 - 只接受 Authorization Bearer 或 HttpOnly cookie。
  * token 不再从 query 参数读取，避免出现在 URL、代理和访问日志中。
  */
-export async function authMiddleware(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+export async function authMiddleware(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<boolean> {
   const token = getRequestToken(request)
 
   if (!token) {
@@ -70,9 +72,11 @@ export async function authMiddleware(request: FastifyRequest, reply: FastifyRepl
  * 细粒度管理员授权中间件。
  */
 export function requirePermission(permission: AdminPermission) {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
-    if (!await authMiddleware(request, reply))
-      return false
+  return async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<boolean> => {
+    if (!(await authMiddleware(request, reply))) return false
 
     const auth = (request as any).auth as { role?: AdminRole } | undefined
     if (!hasAdminPermission(auth?.role, permission)) {
@@ -90,10 +94,12 @@ export function requirePermission(permission: AdminPermission) {
 /**
  * 可选认证中间件 - token 有效时附加认证信息，无效时继续。
  */
-export async function optionalAuthMiddleware(request: FastifyRequest, _reply: FastifyReply): Promise<void> {
+export async function optionalAuthMiddleware(
+  request: FastifyRequest,
+  _reply: FastifyReply,
+): Promise<void> {
   const token = getRequestToken(request)
-  if (!token)
-    return
+  if (!token) return
 
   const authResult = await TokenManager.verifyToken(token)
   if (authResult) {

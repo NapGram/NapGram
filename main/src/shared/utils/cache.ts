@@ -2,7 +2,7 @@
  * A simple TTL (Time To Live) cache implementation
  */
 export class TTLCache<K, V> {
-  private cache = new Map<K, { value: V, expires: number }>()
+  private cache = new Map<K, { value: V; expires: number }>()
   private defaultTTL: number
 
   /**
@@ -25,8 +25,7 @@ export class TTLCache<K, V> {
    */
   get(key: K): V | undefined {
     const entry = this.cache.get(key)
-    if (!entry)
-      return undefined
+    if (!entry) return undefined
 
     if (Date.now() > entry.expires) {
       this.cache.delete(key)

@@ -5,4 +5,3 @@ export {
   uninstallPlugin,
   upgradePlugin,
 } from '@napgram/marketplace-kit'
-

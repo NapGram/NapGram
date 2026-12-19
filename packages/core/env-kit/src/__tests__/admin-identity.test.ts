@@ -106,12 +106,16 @@ describe('admin-identity', () => {
 
     it('should return true if any match', async () => {
       const { matchesAnyIdentity } = await import('../admin-identity.js')
-      expect(matchesAnyIdentity('12345', ['99999', '12345', '88888'])).toBe(true)
+      expect(matchesAnyIdentity('12345', ['99999', '12345', '88888'])).toBe(
+        true,
+      )
     })
 
     it('should handle mixed valid and invalid identities', async () => {
       const { matchesAnyIdentity } = await import('../admin-identity.js')
-      expect(matchesAnyIdentity('12345', [undefined, null, '', '12345'])).toBe(true)
+      expect(matchesAnyIdentity('12345', [undefined, null, '', '12345'])).toBe(
+        true,
+      )
     })
   })
 

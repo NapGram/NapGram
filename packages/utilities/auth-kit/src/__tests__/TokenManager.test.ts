@@ -114,14 +114,18 @@ describe('PasswordUtil', () => {
       const { PasswordUtil } = await import('../TokenManager.js')
       const hash = await PasswordUtil.hashPassword('mypassword')
 
-      expect(await PasswordUtil.verifyPassword('wrongpassword', hash)).toBe(false)
+      expect(await PasswordUtil.verifyPassword('wrongpassword', hash)).toBe(
+        false,
+      )
     })
 
     it('should reject empty passwords', async () => {
       const { PasswordUtil } = await import('../TokenManager.js')
       const hash = await PasswordUtil.hashPassword('notempty')
 
-      await expect(PasswordUtil.hashPassword('')).rejects.toThrow('Password must not be empty')
+      await expect(PasswordUtil.hashPassword('')).rejects.toThrow(
+        'Password must not be empty',
+      )
       expect(await PasswordUtil.verifyPassword('', hash)).toBe(false)
     })
   })

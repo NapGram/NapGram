@@ -20,8 +20,7 @@ class EventRegistry {
   }
 
   protected emit(event: string, ...args: any[]) {
-    for (const listener of this.listeners.get(event) ?? [])
-      listener(...args)
+    for (const listener of this.listeners.get(event) ?? []) listener(...args)
     return this.listeners.has(event)
   }
 }
@@ -41,7 +40,10 @@ export class ReconnectingWebSocket extends EventRegistry {
 
   private options: Required<ReconnectOptions>
 
-  constructor(private url: string, options: ReconnectOptions = {}) {
+  constructor(
+    private url: string,
+    options: ReconnectOptions = {},
+  ) {
     super()
     this.options = {
       minDelay: 1000,
@@ -83,8 +85,7 @@ export class ReconnectingWebSocket extends EventRegistry {
         logger.error(event, 'WebSocket error:')
         this.emit('error', event)
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error(error, 'Failed to create WebSocket:')
       this.scheduleReconnect()
     }
@@ -92,7 +93,10 @@ export class ReconnectingWebSocket extends EventRegistry {
 
   private scheduleReconnect() {
     if (this.retryCount >= this.options.maxRetries) {
-      logger.error(new Error('Max reconnect retries reached'), 'Max reconnect retries reached. Giving up.')
+      logger.error(
+        new Error('Max reconnect retries reached'),
+        'Max reconnect retries reached. Giving up.',
+      )
       return
     }
 
@@ -101,11 +105,12 @@ export class ReconnectingWebSocket extends EventRegistry {
       this.options.maxDelay,
     )
 
-    logger.warn(`Connection lost. Reconnecting in ${delay}ms... (Attempt ${this.retryCount + 1})`)
+    logger.warn(
+      `Connection lost. Reconnecting in ${delay}ms... (Attempt ${this.retryCount + 1})`,
+    )
     this.retryCount++
 
-    if (this.reconnectTimer)
-      clearTimeout(this.reconnectTimer)
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     this.reconnectTimer = setTimeout(() => this.connect(), delay)
   }
 
@@ -123,16 +128,14 @@ export class ReconnectingWebSocket extends EventRegistry {
   send(data: Parameters<WebSocket['send']>[0]) {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(data)
-    }
-    else {
+    } else {
       throw new Error('WebSocket is not open')
     }
   }
 
   close() {
     this.isIntentionalClose = true
-    if (this.reconnectTimer)
-      clearTimeout(this.reconnectTimer)
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     this.cleanup()
   }
 

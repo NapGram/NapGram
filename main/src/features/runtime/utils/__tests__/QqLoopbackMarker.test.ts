@@ -31,10 +31,12 @@ describe('qqLoopbackMarker', () => {
     const msg = {
       metadata: {
         raw: {
-          message: [{
-            type: 'json',
-            data: { data: '{"q2tgSkip":true}' },
-          }],
+          message: [
+            {
+              type: 'json',
+              data: { data: '{"q2tgSkip":true}' },
+            },
+          ],
         },
       },
     } as any
@@ -45,10 +47,12 @@ describe('qqLoopbackMarker', () => {
     const msg = {
       metadata: {
         raw: {
-          message: [{
-            type: 'json',
-            data: { some: 'value' },
-          }],
+          message: [
+            {
+              type: 'json',
+              data: { some: 'value' },
+            },
+          ],
         },
       },
     } as any

@@ -1,7 +1,15 @@
 /* eslint-disable eslint-comments/no-unlimited-disable */
 /* eslint-disable */
 /* eslint-disable prefer-arrow-callback -- class mocks must use function expressions to be constructable via `new` */
-import { beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import * as actualForwardPairChatType from '../utils/ForwardPairChatType.js'
 
 // Mock dependencies
@@ -94,9 +102,11 @@ mock.module('../handlers/RecallCommandHandler', () => ({
   }),
 }))
 mock.module('../handlers/ForwardControlCommandHandler', () => ({
-  ForwardControlCommandHandler: mock(function ForwardControlCommandHandlerMock() {
-    return mockHandler
-  }),
+  ForwardControlCommandHandler: mock(
+    function ForwardControlCommandHandlerMock() {
+      return mockHandler
+    },
+  ),
 }))
 
 mock.module('@napgram/message-kit', () => {
@@ -143,17 +153,17 @@ mock.module('../utils/ForwardPairChatType.js', async () => {
 })
 
 mock.module('@napgram/plugin-kit', async () => ({
-    getGlobalRuntime: mock().mockReturnValue({
-      getLastReport: mock().mockReturnValue({ loadedPlugins: [] }),
-    }),
-    getEventPublisher: mock().mockReturnValue({
-      publishMessage: mock(),
-      eventBus: {},
-      publishFriendRequest: mock(),
-      publishGroupRequest: mock(),
-      publishNotice: mock(),
-      publishInstanceStatus: mock(),
-    }),
+  getGlobalRuntime: mock().mockReturnValue({
+    getLastReport: mock().mockReturnValue({ loadedPlugins: [] }),
+  }),
+  getEventPublisher: mock().mockReturnValue({
+    publishMessage: mock(),
+    eventBus: {},
+    publishFriendRequest: mock(),
+    publishGroupRequest: mock(),
+    publishNotice: mock(),
+    publishInstanceStatus: mock(),
+  }),
 }))
 
 const { mockLogger } = (() => ({
@@ -166,7 +176,7 @@ const { mockLogger } = (() => ({
 }))()
 
 mock.module('@napgram/logger-kit', async () => ({
-    getLogger: mock(() => mockLogger),
+  getLogger: mock(() => mockLogger),
 }))
 
 describe('commandsFeature', () => {
@@ -216,14 +226,18 @@ describe('commandsFeature', () => {
   })
 
   it('check for initialization errors', async () => {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    const logger = (await import('@napgram/logger-kit')).getLogger('CommandsFeature')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    const logger = (await import('@napgram/logger-kit')).getLogger(
+      'CommandsFeature',
+    )
     expect(logger.error).not.toHaveBeenCalled()
   })
 
   it('reloads commands', async () => {
     const registry = (commandsFeature as any).registry
-      ; (commandsFeature as any).loadPluginCommands = mock().mockResolvedValue(new Set())
+    ;(commandsFeature as any).loadPluginCommands = mock().mockResolvedValue(
+      new Set(),
+    )
     await commandsFeature.reloadCommands()
     expect(registry.clear).toHaveBeenCalled()
     expect(registry.register).toHaveBeenCalled()
@@ -239,28 +253,47 @@ describe('commandsFeature', () => {
       ],
     }
 
-    const mentioned = (commandsFeature as any).extractMentionedBotUsernames(tgMsg, parts)
+    const mentioned = (commandsFeature as any).extractMentionedBotUsernames(
+      tgMsg,
+      parts,
+    )
 
-    expect(Array.from(mentioned).sort()).toEqual(['fourthbot', 'mybot', 'otherbot', 'thirdbot'])
+    expect(Array.from(mentioned).sort()).toEqual([
+      'fourthbot',
+      'mybot',
+      'otherbot',
+      'thirdbot',
+    ])
   })
 
   it('extracts thread id from args or raw metadata', async () => {
-    const msgWithRaw: any = { metadata: { raw: { replyTo: { replyToTopId: 99 } } } }
+    const msgWithRaw: any = {
+      metadata: { raw: { replyTo: { replyToTopId: 99 } } },
+    }
 
-    const fromArgs = (commandsFeature as any).extractThreadId(msgWithRaw, ['cmd', '123'])
+    const fromArgs = (commandsFeature as any).extractThreadId(msgWithRaw, [
+      'cmd',
+      '123',
+    ])
     expect(fromArgs).toBe(123n)
 
-    const { ThreadIdExtractor } = await import('../services/ThreadIdExtractor.js')
+    const { ThreadIdExtractor } =
+      await import('../services/ThreadIdExtractor.js')
     ThreadIdExtractor.mockImplementationOnce(function ThreadIdExtractorMock() {
       return {
         extractFromRaw: mock().mockReturnValue(456),
         extract: mock().mockReturnValue(456n),
       } as any
     })
-    const fromRaw = (commandsFeature as any).extractThreadId(msgWithRaw, ['cmd'])
+    const fromRaw = (commandsFeature as any).extractThreadId(msgWithRaw, [
+      'cmd',
+    ])
     expect(fromRaw).toBe(456)
 
-    const noThread = (commandsFeature as any).extractThreadId({ metadata: {} }, ['cmd'])
+    const noThread = (commandsFeature as any).extractThreadId(
+      { metadata: {} },
+      ['cmd'],
+    )
     expect(noThread).toBeUndefined()
   })
 
@@ -269,20 +302,31 @@ describe('commandsFeature', () => {
 
     commandsFeature.destroy()
 
-    expect(mockTgBot.removeNewMessageEventHandler).toHaveBeenCalledWith(expect.any(Function))
-    expect(mockQqClient.off).toHaveBeenCalledWith('message', expect.any(Function))
+    expect(mockTgBot.removeNewMessageEventHandler).toHaveBeenCalledWith(
+      expect.any(Function),
+    )
+    expect(mockQqClient.off).toHaveBeenCalledWith(
+      'message',
+      expect.any(Function),
+    )
     expect(registry.clear).toHaveBeenCalled()
   })
 
   describe('tG command handling', () => {
     it('sets up TG message listener', () => {
-      expect(mockTgBot.addNewMessageEventHandler).toHaveBeenCalledWith(expect.any(Function))
+      expect(mockTgBot.addNewMessageEventHandler).toHaveBeenCalledWith(
+        expect.any(Function),
+      )
     })
 
     it('ignores non-command TG messages', async () => {
       const registry = (commandsFeature as any).registry
       const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
-      const result = await handler({ text: 'not a command', chat: { id: 123 }, sender: { id: 456, isBot: false } })
+      const result = await handler({
+        text: 'not a command',
+        chat: { id: 123 },
+        sender: { id: 456, isBot: false },
+      })
       expect(result).toBe(false)
       expect(registry.get).not.toHaveBeenCalled()
     })
@@ -313,7 +357,11 @@ describe('commandsFeature', () => {
       const registry = (commandsFeature as any).registry
       const checker = (commandsFeature as any).permissionChecker
       const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
-      const mockCmd = { name: 'help', handler: mock().mockRejectedValue(new Error('boom')), adminOnly: false }
+      const mockCmd = {
+        name: 'help',
+        handler: mock().mockRejectedValue(new Error('boom')),
+        adminOnly: false,
+      }
 
       registry.get.mockReturnValue(mockCmd)
       registry.prefix = '/'
@@ -355,12 +403,15 @@ describe('commandsFeature', () => {
       const deleteMessages = mock().mockResolvedValue(undefined)
       mockTgBot.getChat.mockResolvedValue({ deleteMessages })
 
-      const { ThreadIdExtractor } = await import('../services/ThreadIdExtractor.js')
-      ThreadIdExtractor.mockImplementationOnce(function ThreadIdExtractorMock() {
-        return {
-          extractFromRaw: mock().mockReturnValue(888),
-        } as any
-      })
+      const { ThreadIdExtractor } =
+        await import('../services/ThreadIdExtractor.js')
+      ThreadIdExtractor.mockImplementationOnce(
+        function ThreadIdExtractorMock() {
+          return {
+            extractFromRaw: mock().mockReturnValue(888),
+          } as any
+        },
+      )
 
       const result = await handler({
         id: 99999,
@@ -381,8 +432,16 @@ describe('commandsFeature', () => {
       await capturedEvent.send('plain')
       await capturedEvent.recall()
 
-      expect(mockTgBot.sendText).toHaveBeenCalledWith(123, '@hi', expect.objectContaining({ replyTo: 99999 }))
-      expect(mockTgBot.sendText).toHaveBeenCalledWith(123, 'plain', expect.objectContaining({ replyTo: 888 }))
+      expect(mockTgBot.sendText).toHaveBeenCalledWith(
+        123,
+        '@hi',
+        expect.objectContaining({ replyTo: 99999 }),
+      )
+      expect(mockTgBot.sendText).toHaveBeenCalledWith(
+        123,
+        'plain',
+        expect.objectContaining({ replyTo: 888 }),
+      )
       expect(deleteMessages).toHaveBeenCalledWith([99999])
     })
 
@@ -456,14 +515,16 @@ describe('commandsFeature', () => {
       registry.get.mockReturnValue(mockCmd)
       registry.prefix = '/'
 
-      mockTgBot.client.getMessages.mockResolvedValue([{ text: 'replenished text' }])
+      mockTgBot.client.getMessages.mockResolvedValue([
+        { text: 'replenished text' },
+      ])
 
       await handler({
         id: 111,
         text: '/help',
         chat: { id: 123 },
         sender: { id: 456, displayName: 'User', isBot: false },
-        replyToMessage: { id: 222 } // lacks text
+        replyToMessage: { id: 222 }, // lacks text
       })
 
       expect(mockTgBot.client.getMessages).toHaveBeenCalledWith(123, [222])
@@ -486,7 +547,12 @@ describe('commandsFeature', () => {
       })
 
       await capturedEvent.send(123) // number
-      await capturedEvent.send([null, 'string', { type: 'text' }, { type: 'at' }]) // arrays
+      await capturedEvent.send([
+        null,
+        'string',
+        { type: 'text' },
+        { type: 'at' },
+      ]) // arrays
     })
 
     it('denies admin command for non-admin', async () => {
@@ -567,7 +633,9 @@ describe('commandsFeature', () => {
       registry.get.mockReturnValue(mockCmd)
       registry.prefix = '/'
 
-      mockTgBot.client.getMessages.mockRejectedValueOnce(new Error('Fetch failed'))
+      mockTgBot.client.getMessages.mockRejectedValueOnce(
+        new Error('Fetch failed'),
+      )
 
       const result = await handler({
         id: 999,
@@ -595,7 +663,11 @@ describe('commandsFeature', () => {
       const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
       const stateManager = (commandsFeature as any).stateManager
 
-      stateManager.getBindingState.mockReturnValue({ threadId: 9, userId: '456', timestamp: 0 })
+      stateManager.getBindingState.mockReturnValue({
+        threadId: 9,
+        userId: '456',
+        timestamp: 0,
+      })
       stateManager.isTimeout.mockReturnValue(true)
 
       const result = await handler({
@@ -613,7 +685,11 @@ describe('commandsFeature', () => {
       const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
       const stateManager = (commandsFeature as any).stateManager
 
-      stateManager.getBindingState.mockReturnValue({ threadId: 9, userId: '456', timestamp: Date.now() })
+      stateManager.getBindingState.mockReturnValue({
+        threadId: 9,
+        userId: '456',
+        timestamp: Date.now(),
+      })
       stateManager.isTimeout.mockReturnValue(false)
 
       const result = await handler({
@@ -630,11 +706,20 @@ describe('commandsFeature', () => {
       const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
       const stateManager = (commandsFeature as any).stateManager
 
-      stateManager.getBindingState.mockReturnValue({ threadId: 9, userId: '456', qqTargetId: '123456', qqChatType: 'group' })
+      stateManager.getBindingState.mockReturnValue({
+        threadId: 9,
+        userId: '456',
+        qqTargetId: '123456',
+        qqChatType: 'group',
+      })
       stateManager.isTimeout.mockReturnValue(false)
 
-      const { findPairByTGWithChatType } = await import('../utils/ForwardPairChatType.js')
-      findPairByTGWithChatType.mockResolvedValueOnce({ qqRoomId: '999', qqChatType: 'private' } as any)
+      const { findPairByTGWithChatType } =
+        await import('../utils/ForwardPairChatType.js')
+      findPairByTGWithChatType.mockResolvedValueOnce({
+        qqRoomId: '999',
+        qqChatType: 'private',
+      } as any)
 
       const CommandContextModule = await import('../handlers/CommandContext.js')
       const replyTGMock = mock().mockResolvedValue(undefined)
@@ -649,19 +734,32 @@ describe('commandsFeature', () => {
 
       expect(result).toBe(true)
       expect(stateManager.deleteBindingState).toHaveBeenCalledWith('123', '456')
-      expect(replyTGMock).toHaveBeenCalledWith(123, expect.stringContaining('绑定失败'), 9)
+      expect(replyTGMock).toHaveBeenCalledWith(
+        123,
+        expect.stringContaining('绑定失败'),
+        9,
+      )
     })
 
     it('handles interactive binding success', async () => {
       const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
       const stateManager = (commandsFeature as any).stateManager
 
-      stateManager.getBindingState.mockReturnValue({ threadId: 9, userId: '456', qqTargetId: '123456', qqChatType: 'group' })
+      stateManager.getBindingState.mockReturnValue({
+        threadId: 9,
+        userId: '456',
+        qqTargetId: '123456',
+        qqChatType: 'group',
+      })
       stateManager.isTimeout.mockReturnValue(false)
 
-      const { findPairByTGWithChatType, addForwardPairWithChatType } = await import('../utils/ForwardPairChatType.js')
+      const { findPairByTGWithChatType, addForwardPairWithChatType } =
+        await import('../utils/ForwardPairChatType.js')
       findPairByTGWithChatType.mockResolvedValueOnce(undefined)
-      addForwardPairWithChatType.mockResolvedValueOnce({ qqRoomId: '123456', qqChatType: 'group' } as any)
+      addForwardPairWithChatType.mockResolvedValueOnce({
+        qqRoomId: '123456',
+        qqChatType: 'group',
+      } as any)
 
       const replyTGMock = mock().mockResolvedValue(undefined)
       commandsFeature.replyTG = replyTGMock
@@ -675,17 +773,27 @@ describe('commandsFeature', () => {
       expect(result).toBe(true)
       expect(stateManager.deleteBindingState).toHaveBeenCalledWith('123', '456')
       expect(addForwardPairWithChatType).toHaveBeenCalled()
-      expect(replyTGMock).toHaveBeenCalledWith(123, expect.stringContaining('绑定成功'), 9)
+      expect(replyTGMock).toHaveBeenCalledWith(
+        123,
+        expect.stringContaining('绑定成功'),
+        9,
+      )
     })
 
     it('handles interactive binding error during add', async () => {
       const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
       const stateManager = (commandsFeature as any).stateManager
 
-      stateManager.getBindingState.mockReturnValue({ threadId: 9, userId: '456', qqTargetId: '123456', qqChatType: 'group' })
+      stateManager.getBindingState.mockReturnValue({
+        threadId: 9,
+        userId: '456',
+        qqTargetId: '123456',
+        qqChatType: 'group',
+      })
       stateManager.isTimeout.mockReturnValue(false)
 
-      const { findPairByTGWithChatType, addForwardPairWithChatType } = await import('../utils/ForwardPairChatType.js')
+      const { findPairByTGWithChatType, addForwardPairWithChatType } =
+        await import('../utils/ForwardPairChatType.js')
       findPairByTGWithChatType.mockResolvedValueOnce(undefined)
       addForwardPairWithChatType.mockRejectedValueOnce(new Error('DB Error'))
 
@@ -700,13 +808,20 @@ describe('commandsFeature', () => {
 
       expect(result).toBe(true)
       expect(stateManager.deleteBindingState).toHaveBeenCalledWith('123', '456')
-      expect(replyTGMock).toHaveBeenCalledWith(123, expect.stringContaining('错误'), 9)
+      expect(replyTGMock).toHaveBeenCalledWith(
+        123,
+        expect.stringContaining('错误'),
+        9,
+      )
     })
   })
 
   describe('qQ command handling', () => {
     it('recalls QQ /rm command message after handling', async () => {
-      const command = { name: 'rm', handler: mock().mockResolvedValue(undefined) }
+      const command = {
+        name: 'rm',
+        handler: mock().mockResolvedValue(undefined),
+      }
       const registry = (commandsFeature as any).registry
       registry.get.mockReturnValue(command)
       registry.prefix = '/'
@@ -725,7 +840,10 @@ describe('commandsFeature', () => {
     })
 
     it('logs when QQ recall fails', async () => {
-      const command = { name: 'rm', handler: mock().mockResolvedValue(undefined) }
+      const command = {
+        name: 'rm',
+        handler: mock().mockResolvedValue(undefined),
+      }
       const registry = (commandsFeature as any).registry
       registry.get.mockReturnValue(command)
       registry.prefix = '/'
@@ -740,7 +858,10 @@ describe('commandsFeature', () => {
         timestamp: Date.now(),
       })
 
-      expect(mockLogger.warn).toHaveBeenCalledWith(expect.any(Error), 'Failed to recall QQ command message')
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.any(Error),
+        'Failed to recall QQ command message',
+      )
     })
 
     it('ignores QQ messages without text content', async () => {
@@ -797,7 +918,9 @@ describe('commandsFeature', () => {
       })
 
       expect(registry.get).toHaveBeenCalledWith('unknown')
-      expect(mockLogger.debug).toHaveBeenCalledWith('Unknown QQ command: unknown')
+      expect(mockLogger.debug).toHaveBeenCalledWith(
+        'Unknown QQ command: unknown',
+      )
     })
 
     it('sendQQCommandReply handles string content', async () => {
@@ -822,20 +945,39 @@ describe('commandsFeature', () => {
       const msg = { chat: { id: '777', type: 'private' } } as any
       const content = [{ type: 'node', data: { messages: [] } }] // using node or forward doesn't matter, we check fallback
       spyOn(commandsFeature as any, 'isForwardSegment').mockReturnValue(true)
-      await (commandsFeature as any).sendQQCommandReply(msg, content, () => 'fallback')
-      expect(mockReplyQQ).toHaveBeenCalledWith('777', 'fallback', expect.anything())
+      await (commandsFeature as any).sendQQCommandReply(
+        msg,
+        content,
+        () => 'fallback',
+      )
+      expect(mockReplyQQ).toHaveBeenCalledWith(
+        '777',
+        'fallback',
+        expect.anything(),
+      )
     })
 
     it('sendQQCommandReply handles forward segment for group chat', async () => {
       const mockSendGroupForwardMsg = mock()
-      ;(commandsFeature as any).qqClient = { uin: 123, nickname: 'Bot', sendGroupForwardMsg: mockSendGroupForwardMsg }
+      ;(commandsFeature as any).qqClient = {
+        uin: 123,
+        nickname: 'Bot',
+        sendGroupForwardMsg: mockSendGroupForwardMsg,
+      }
       const msg = { chat: { id: '777', type: 'group' } } as any
-      const content = [{
-        type: 'forward',
-        data: {
-          messages: [{ userId: '456', segments: [{ type: 'text', data: { text: 'test' } }] }]
-        }
-      }]
+      const content = [
+        {
+          type: 'forward',
+          data: {
+            messages: [
+              {
+                userId: '456',
+                segments: [{ type: 'text', data: { text: 'test' } }],
+              },
+            ],
+          },
+        },
+      ]
       spyOn(commandsFeature as any, 'isForwardSegment').mockReturnValue(true)
       await (commandsFeature as any).sendQQCommandReply(msg, content, () => '')
       expect(mockSendGroupForwardMsg).toHaveBeenCalled()
@@ -879,7 +1021,11 @@ describe('commandsFeature', () => {
 
       const commandContext = (commandsFeature as any).commandContext
       expect(commandContext.replyQQ).toHaveBeenCalledWith('777', 'ok', 'group')
-      expect(commandContext.replyQQ).toHaveBeenCalledWith('777', 'send', 'group')
+      expect(commandContext.replyQQ).toHaveBeenCalledWith(
+        '777',
+        'send',
+        'group',
+      )
     })
 
     it('throws for recall in plugin event', async () => {
@@ -893,13 +1039,18 @@ describe('commandsFeature', () => {
         metadata: {},
       })
 
-      await expect(event.recall()).rejects.toThrow('recall() not yet implemented')
+      await expect(event.recall()).rejects.toThrow(
+        'recall() not yet implemented',
+      )
     })
   })
 
   describe('extractMentionedBotUsernames', () => {
     it('identifies bot mentions in parts', () => {
-      const mentioned = (commandsFeature as any).extractMentionedBotUsernames({}, ['help@somebot', '@anotherbot', 'text'])
+      const mentioned = (commandsFeature as any).extractMentionedBotUsernames(
+        {},
+        ['help@somebot', '@anotherbot', 'text'],
+      )
       expect(mentioned.has('somebot')).toBe(true)
       expect(mentioned.has('anotherbot')).toBe(true)
       expect(mentioned.size).toBe(2)
@@ -918,7 +1069,11 @@ describe('commandsFeature', () => {
     it('applies personal work mode and starts user bot', async () => {
       const startUserBot = mock().mockResolvedValue(undefined)
       const instance = { ...mockInstance, startUserBot } as any
-      const feature = new CommandsFeature(instance, mockTgBot as any, mockQqClient as any)
+      const feature = new CommandsFeature(
+        instance,
+        mockTgBot as any,
+        mockQqClient as any,
+      )
       await (feature as any).applyWorkMode('personal')
       expect(instance.workMode).toBe('personal')
       expect(startUserBot).toHaveBeenCalled()
@@ -927,7 +1082,11 @@ describe('commandsFeature', () => {
     it('applies group work mode and stops user bot', async () => {
       const stopUserBot = mock().mockResolvedValue(undefined)
       const instance = { ...mockInstance, stopUserBot } as any
-      const feature = new CommandsFeature(instance, mockTgBot as any, mockQqClient as any)
+      const feature = new CommandsFeature(
+        instance,
+        mockTgBot as any,
+        mockQqClient as any,
+      )
       await (feature as any).applyWorkMode('group')
       expect(instance.workMode).toBe('group')
       expect(stopUserBot).toHaveBeenCalled()
@@ -936,7 +1095,11 @@ describe('commandsFeature', () => {
     it('uses setWorkMode function if available', async () => {
       const setWorkMode = mock().mockResolvedValue(undefined)
       const instance = { ...mockInstance, setWorkMode } as any
-      const feature = new CommandsFeature(instance, mockTgBot as any, mockQqClient as any)
+      const feature = new CommandsFeature(
+        instance,
+        mockTgBot as any,
+        mockQqClient as any,
+      )
       await (feature as any).applyWorkMode('group')
       expect(setWorkMode).toHaveBeenCalledWith('group')
     })
@@ -947,23 +1110,50 @@ describe('commandsFeature', () => {
         chat: { id: 111 },
         sender: { id: 'admin-id' },
       } as any
-      const spy = spyOn(commandsFeature as any, 'replyTG').mockResolvedValue(undefined)
+      const spy = spyOn(commandsFeature as any, 'replyTG').mockResolvedValue(
+        undefined,
+      )
       await (commandsFeature as any).handleWorkModeCommand(msg, ['personal'])
-      expect(spy).toHaveBeenCalledWith(111, expect.stringContaining('个人模式'), undefined)
+      expect(spy).toHaveBeenCalledWith(
+        111,
+        expect.stringContaining('个人模式'),
+        undefined,
+      )
     })
 
     it('rejects work mode command if not admin', async () => {
-      const msg = { platform: 'telegram', chat: { id: 111 }, sender: { id: 'non-admin' } } as any
-      (commandsFeature as any).permissionChecker.isAdmin.mockReturnValueOnce(false)
-      const spy = spyOn(commandsFeature as any, 'replyTG').mockResolvedValue(undefined)
+      const msg = {
+        platform: 'telegram',
+        chat: { id: 111 },
+        sender: { id: 'non-admin' },
+      } as any
+      ;(commandsFeature as any).permissionChecker.isAdmin.mockReturnValueOnce(
+        false,
+      )
+      const spy = spyOn(commandsFeature as any, 'replyTG').mockResolvedValue(
+        undefined,
+      )
       await (commandsFeature as any).handleWorkModeCommand(msg, ['group'])
-      expect(spy).toHaveBeenCalledWith(111, expect.stringContaining('没有权限'), undefined)
+      expect(spy).toHaveBeenCalledWith(
+        111,
+        expect.stringContaining('没有权限'),
+        undefined,
+      )
     })
 
     it('blocks until work mode configured', async () => {
-      const spy = spyOn(commandsFeature as any, 'isWorkModeConfigured').mockReturnValue(false)
-      const msg = { platform: 'qq', chat: { id: '222' }, sender: { id: 'user' } } as any
-      const blocked = await (commandsFeature as any).blockUntilWorkModeConfigured(msg, 'help')
+      const spy = spyOn(
+        commandsFeature as any,
+        'isWorkModeConfigured',
+      ).mockReturnValue(false)
+      const msg = {
+        platform: 'qq',
+        chat: { id: '222' },
+        sender: { id: 'user' },
+      } as any
+      const blocked = await (
+        commandsFeature as any
+      ).blockUntilWorkModeConfigured(msg, 'help')
       expect(blocked).toBe(true)
       expect((commandsFeature as any).commandContext.replyQQ).toHaveBeenCalled()
     })
@@ -972,40 +1162,83 @@ describe('commandsFeature', () => {
   describe('permissions and audit', () => {
     it('checks permissions via plugin service if available', async () => {
       const checkCommandPermission = mock().mockResolvedValue({ allowed: true })
-      ;(commandsFeature as any).permissionPlugin = { permissionService: { checkCommandPermission } }
-      const res = await (commandsFeature as any).checkPermission('user1', { name: 'test', permission: { level: 2 } })
+      ;(commandsFeature as any).permissionPlugin = {
+        permissionService: { checkCommandPermission },
+      }
+      const res = await (commandsFeature as any).checkPermission('user1', {
+        name: 'test',
+        permission: { level: 2 },
+      })
       expect(res.allowed).toBe(true)
-      expect(checkCommandPermission).toHaveBeenCalledWith('user1', 'test', 2, false, 1)
+      expect(checkCommandPermission).toHaveBeenCalledWith(
+        'user1',
+        'test',
+        2,
+        false,
+        1,
+      )
     })
 
     it('falls back to local checker on plugin error', async () => {
       const checkCommandPermission = mock().mockRejectedValue(new Error('fail'))
-      ;(commandsFeature as any).permissionPlugin = { permissionService: { checkCommandPermission } }
-      const res = await (commandsFeature as any).checkPermission('user1', { name: 'test', permission: { level: 1 } })
+      ;(commandsFeature as any).permissionPlugin = {
+        permissionService: { checkCommandPermission },
+      }
+      const res = await (commandsFeature as any).checkPermission('user1', {
+        name: 'test',
+        permission: { level: 1 },
+      })
       expect(res.allowed).toBe(true) // local isAdmin returns true in setup
     })
 
     it('logs audit via plugin service', async () => {
       const logAudit = mock().mockResolvedValue(undefined)
-      ;(commandsFeature as any).permissionPlugin = { permissionService: { logAudit } }
-      await (commandsFeature as any).logAudit({ eventType: 'test', userId: 'u1', commandName: 'cmd' })
+      ;(commandsFeature as any).permissionPlugin = {
+        permissionService: { logAudit },
+      }
+      await (commandsFeature as any).logAudit({
+        eventType: 'test',
+        userId: 'u1',
+        commandName: 'cmd',
+      })
       expect(logAudit).toHaveBeenCalled()
     })
   })
 
   describe('handleAddQQTargetCommand', () => {
     it('creates telegram group for new friend', async () => {
-      const inst = { ...mockInstance, workMode: 'personal', forwardPairs: { findByQQ: mock(), findByTG: mock() } } as any
-      const feat = new CommandsFeature(inst, mockTgBot as any, mockQqClient as any)
-      const msg = { platform: 'telegram', chat: { id: 111 }, sender: { id: 'admin' } } as any
+      const inst = {
+        ...mockInstance,
+        workMode: 'personal',
+        forwardPairs: { findByQQ: mock(), findByTG: mock() },
+      } as any
+      const feat = new CommandsFeature(
+        inst,
+        mockTgBot as any,
+        mockQqClient as any,
+      )
+      const msg = {
+        platform: 'telegram',
+        chat: { id: 111 },
+        sender: { id: 'admin' },
+      } as any
 
-      const provisionerMock = { ensurePairForQQTarget: mock().mockResolvedValue({ tgChatId: '-999' }) }
+      const provisionerMock = {
+        ensurePairForQQTarget: mock().mockResolvedValue({ tgChatId: '-999' }),
+      }
       ;(feat as any).personalPairProvisioner = provisionerMock
 
       const spy = spyOn(feat as any, 'replyTG').mockResolvedValue(undefined)
       await (feat as any).handleAddQQTargetCommand(msg, ['10001'], 'private')
-      expect(provisionerMock.ensurePairForQQTarget).toHaveBeenCalledWith('10001', 'private')
-      expect(spy).toHaveBeenCalledWith(111, expect.stringContaining('-999'), undefined)
+      expect(provisionerMock.ensurePairForQQTarget).toHaveBeenCalledWith(
+        '10001',
+        'private',
+      )
+      expect(spy).toHaveBeenCalledWith(
+        111,
+        expect.stringContaining('-999'),
+        undefined,
+      )
     })
   })
 
@@ -1014,17 +1247,25 @@ describe('commandsFeature', () => {
       const mockHandler = mock()
       const mockGetGlobalRuntime = mock().mockReturnValue({
         getLastReport: () => ({
-          loadedPlugins: [{
-            id: 'test-plugin',
-            context: {
-              getCommands: () => new Map([
-                ['mycmd', { name: 'mycmd', aliases: ['mc'], handler: mockHandler }],
-              ]),
+          loadedPlugins: [
+            {
+              id: 'test-plugin',
+              context: {
+                getCommands: () =>
+                  new Map([
+                    [
+                      'mycmd',
+                      { name: 'mycmd', aliases: ['mc'], handler: mockHandler },
+                    ],
+                  ]),
+              },
             },
-          }],
+          ],
         }),
       })
-      mock.module('@napgram/runtime-kit', () => ({ getGlobalRuntime: mockGetGlobalRuntime }))
+      mock.module('@napgram/runtime-kit', () => ({
+        getGlobalRuntime: mockGetGlobalRuntime,
+      }))
 
       const loaded = await (commandsFeature as any).loadPluginCommands()
       expect(loaded.has('mycmd')).toBe(true)
@@ -1042,12 +1283,21 @@ describe('commandsFeature', () => {
         } as any
 
         // Mock registry to return a command
-        const mockCmd = { name: 'help', permission: { level: 3 }, handler: mock() }
-      ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
+        const mockCmd = {
+          name: 'help',
+          permission: { level: 3 },
+          handler: mock(),
+        }
+        ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
         // Bypass work mode block
-        spyOn(commandsFeature as any, 'blockUntilWorkModeConfigured').mockResolvedValue(false)
+        spyOn(
+          commandsFeature as any,
+          'blockUntilWorkModeConfigured',
+        ).mockResolvedValue(false)
         // Allow permission
-        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({ allowed: true })
+        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({
+          allowed: true,
+        })
 
         await (commandsFeature as any).handleQqMessage(msg)
         expect(mockCmd.handler).toHaveBeenCalled()
@@ -1066,7 +1316,7 @@ describe('commandsFeature', () => {
           platform: 'qq',
           content: [{ type: 'text', data: { text: '/help@otherbot' } }],
         } as any
-      ;(commandsFeature as any).instance.botUsername = 'mybot'
+        ;(commandsFeature as any).instance.botUsername = 'mybot'
         await (commandsFeature as any).handleQqMessage(msg)
       })
 
@@ -1075,7 +1325,7 @@ describe('commandsFeature', () => {
           platform: 'qq',
           content: [{ type: 'text', data: { text: '/help @otherbot' } }],
         } as any
-      ;(commandsFeature as any).instance.botUsername = 'mybot'
+        ;(commandsFeature as any).instance.botUsername = 'mybot'
         await (commandsFeature as any).handleQqMessage(msg)
       })
 
@@ -1086,10 +1336,20 @@ describe('commandsFeature', () => {
           sender: { id: '10001' },
           content: [{ type: 'text', data: { text: '/admin' } }],
         } as any
-        const mockCmd = { name: 'admin', permission: { level: 1 }, handler: mock() }
-      ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
-        spyOn(commandsFeature as any, 'blockUntilWorkModeConfigured').mockResolvedValue(false)
-        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({ allowed: false, reason: 'not admin' })
+        const mockCmd = {
+          name: 'admin',
+          permission: { level: 1 },
+          handler: mock(),
+        }
+        ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
+        spyOn(
+          commandsFeature as any,
+          'blockUntilWorkModeConfigured',
+        ).mockResolvedValue(false)
+        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({
+          allowed: false,
+          reason: 'not admin',
+        })
         spyOn(commandsFeature as any, 'logAudit').mockResolvedValue(undefined)
 
         await (commandsFeature as any).handleQqMessage(msg)
@@ -1098,16 +1358,26 @@ describe('commandsFeature', () => {
       })
 
       it('handleTgMessage ignores non-command text', async () => {
-        const tgMsg = { text: 'hello', chat: { id: 111 }, sender: { id: 222 } } as any
+        const tgMsg = {
+          text: 'hello',
+          chat: { id: 111 },
+          sender: { id: 222 },
+        } as any
         const result = await (commandsFeature as any).handleTgMessage(tgMsg)
         expect(result).toBe(false)
       })
 
       it('handleTgMessage executes command', async () => {
-        const tgMsg = { text: '/help', chat: { id: 111 }, sender: { id: 222 } } as any
+        const tgMsg = {
+          text: '/help',
+          chat: { id: 111 },
+          sender: { id: 222 },
+        } as any
         const mockCmd = { name: 'help', handler: mock() }
-      ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
-        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({ allowed: true })
+        ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
+        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({
+          allowed: true,
+        })
 
         const result = await (commandsFeature as any).handleTgMessage(tgMsg)
         expect(result).toBe(true)
@@ -1115,11 +1385,20 @@ describe('commandsFeature', () => {
       })
 
       it('handleTgMessage denies access', async () => {
-        const tgMsg = { text: '/admin', chat: { id: 111 }, sender: { id: 222 } } as any
+        const tgMsg = {
+          text: '/admin',
+          chat: { id: 111 },
+          sender: { id: 222 },
+        } as any
         const mockCmd = { name: 'admin', handler: mock() }
-      ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
-        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({ allowed: false })
-        const spyReply = spyOn(commandsFeature as any, 'replyTG').mockResolvedValue(undefined)
+        ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
+        spyOn(commandsFeature as any, 'checkPermission').mockResolvedValue({
+          allowed: false,
+        })
+        const spyReply = spyOn(
+          commandsFeature as any,
+          'replyTG',
+        ).mockResolvedValue(undefined)
 
         const result = await (commandsFeature as any).handleTgMessage(tgMsg)
         expect(result).toBe(true)
@@ -1128,27 +1407,47 @@ describe('commandsFeature', () => {
       })
 
       it('handleTgMessage returns false when no chatId', async () => {
-        const tgMsg = { text: '/help', chat: {}, sender: { id: 222, isBot: false } } as any
+        const tgMsg = {
+          text: '/help',
+          chat: {},
+          sender: { id: 222, isBot: false },
+        } as any
         const result = await (commandsFeature as any).handleTgMessage(tgMsg)
         expect(result).toBe(false)
       })
 
       it('handleTgMessage handles work mode command', async () => {
-        const tgMsg = { text: '/workmode personal', chat: { id: 111 }, sender: { id: 'admin-id', isBot: false } } as any
+        const tgMsg = {
+          text: '/workmode personal',
+          chat: { id: 111 },
+          sender: { id: 'admin-id', isBot: false },
+        } as any
         const mockCmd = { name: 'workmode', handler: mock() }
-      ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
-        spyOn(commandsFeature as any, 'isWorkModeConfigured').mockReturnValue(true)
-        spyOn(commandsFeature as any, 'handleWorkModeCommand').mockResolvedValue(undefined)
+        ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
+        spyOn(commandsFeature as any, 'isWorkModeConfigured').mockReturnValue(
+          true,
+        )
+        spyOn(
+          commandsFeature as any,
+          'handleWorkModeCommand',
+        ).mockResolvedValue(undefined)
 
         const result = await (commandsFeature as any).handleTgMessage(tgMsg)
         expect(result).toBe(true)
       })
 
       it('handleTgMessage blocks when work mode not configured', async () => {
-        const tgMsg = { text: '/help', chat: { id: 111 }, sender: { id: 222, isBot: false } } as any
+        const tgMsg = {
+          text: '/help',
+          chat: { id: 111 },
+          sender: { id: 222, isBot: false },
+        } as any
         const mockCmd = { name: 'help', handler: mock() }
-      ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
-        spyOn(commandsFeature as any, 'blockUntilWorkModeConfigured').mockResolvedValue(true)
+        ;(commandsFeature as any).registry.get = mock().mockReturnValue(mockCmd)
+        spyOn(
+          commandsFeature as any,
+          'blockUntilWorkModeConfigured',
+        ).mockResolvedValue(true)
 
         const result = await (commandsFeature as any).handleTgMessage(tgMsg)
         expect(result).toBe(true)
@@ -1158,7 +1457,9 @@ describe('commandsFeature', () => {
       it('handleTgMessage handles stale binding state when work mode not configured', async () => {
         const handler = mockTgBot.addNewMessageEventHandler.mock.calls[0][0]
         const stateManager = (commandsFeature as any).stateManager
-        spyOn(commandsFeature as any, 'isWorkModeConfigured').mockReturnValue(false)
+        spyOn(commandsFeature as any, 'isWorkModeConfigured').mockReturnValue(
+          false,
+        )
         stateManager.getBindingState.mockReturnValueOnce({ threadId: 9 })
 
         const result = await handler({
@@ -1176,10 +1477,18 @@ describe('commandsFeature', () => {
         const stateManager = (commandsFeature as any).stateManager
         const forwardPairs = mockInstance.forwardPairs
 
-        stateManager.getBindingState.mockReturnValue({ threadId: undefined, userId: '456', timestamp: Date.now(), qqChatType: 'group' })
+        stateManager.getBindingState.mockReturnValue({
+          threadId: undefined,
+          userId: '456',
+          timestamp: Date.now(),
+          qqChatType: 'group',
+        })
         stateManager.isTimeout.mockReturnValue(false)
         forwardPairs.findByTG.mockReturnValue(undefined) // no conflict
-        forwardPairs.add.mockResolvedValue({ qqRoomId: '123456', qqChatType: 'group' })
+        forwardPairs.add.mockResolvedValue({
+          qqRoomId: '123456',
+          qqChatType: 'group',
+        })
 
         const result = await handler({
           text: '123456',
@@ -1188,7 +1497,10 @@ describe('commandsFeature', () => {
         })
 
         expect(result).toBe(true)
-        expect(stateManager.deleteBindingState).toHaveBeenCalledWith('123', '456')
+        expect(stateManager.deleteBindingState).toHaveBeenCalledWith(
+          '123',
+          '456',
+        )
       })
 
       it('handleTgMessage ignores commands targeting other bot via args @mention', async () => {
@@ -1226,7 +1538,10 @@ describe('commandsFeature', () => {
         const mockCmd = { name: 'workmode', handler: mock() }
         registry.get.mockReturnValue(mockCmd)
         // Mock handleWorkModeCommand on the instance since it's the method being called
-        const spy = spyOn(commandsFeature as any, 'handleWorkModeCommand').mockResolvedValue(undefined)
+        const spy = spyOn(
+          commandsFeature as any,
+          'handleWorkModeCommand',
+        ).mockResolvedValue(undefined)
 
         await (commandsFeature as any).handleQqMessage({
           id: 'qq-wm',
@@ -1246,7 +1561,10 @@ describe('commandsFeature', () => {
         registry.prefix = '/'
         const mockCmd = { name: 'help', handler: mock() }
         registry.get.mockReturnValue(mockCmd)
-        spyOn(commandsFeature as any, 'blockUntilWorkModeConfigured').mockResolvedValue(true)
+        spyOn(
+          commandsFeature as any,
+          'blockUntilWorkModeConfigured',
+        ).mockResolvedValue(true)
 
         await (commandsFeature as any).handleQqMessage({
           id: 'qq-blk',
@@ -1279,8 +1597,16 @@ describe('commandsFeature', () => {
         await event.reply('reply text')
         await event.send('send text')
 
-        expect(commandContext.replyTG).toHaveBeenCalledWith('111', 'reply text', undefined)
-        expect(commandContext.replyTG).toHaveBeenCalledWith('111', 'send text', undefined)
+        expect(commandContext.replyTG).toHaveBeenCalledWith(
+          '111',
+          'reply text',
+          undefined,
+        )
+        expect(commandContext.replyTG).toHaveBeenCalledWith(
+          '111',
+          'send text',
+          undefined,
+        )
       })
 
       it('converts segments to text for TG reply', async () => {
@@ -1308,7 +1634,11 @@ describe('commandsFeature', () => {
           'raw string',
         ])
 
-        expect(commandContext.replyTG).toHaveBeenCalledWith('111', expect.any(String), undefined)
+        expect(commandContext.replyTG).toHaveBeenCalledWith(
+          '111',
+          expect.any(String),
+          undefined,
+        )
       })
 
       it('uses logger from plugin if provided', () => {
@@ -1331,7 +1661,9 @@ describe('commandsFeature', () => {
 
     describe('pluginSegmentsToContents', () => {
       it('converts various segment types', () => {
-        const convert = (commandsFeature as any).pluginSegmentsToContents.bind(commandsFeature)
+        const convert = (commandsFeature as any).pluginSegmentsToContents.bind(
+          commandsFeature,
+        )
         const result = convert([
           { type: 'text', data: { text: 'hi' } },
           { type: 'at', data: { userId: '123', userName: 'Alice' } },
@@ -1349,7 +1681,9 @@ describe('commandsFeature', () => {
       })
 
       it('returns empty array for non-array input', () => {
-        const convert = (commandsFeature as any).pluginSegmentsToContents.bind(commandsFeature)
+        const convert = (commandsFeature as any).pluginSegmentsToContents.bind(
+          commandsFeature,
+        )
         expect(convert(null)).toEqual([])
         expect(convert(undefined)).toEqual([])
       })
@@ -1357,7 +1691,9 @@ describe('commandsFeature', () => {
 
     describe('resolveForwardUin', () => {
       it('extracts numeric id from string', () => {
-        const resolve = (commandsFeature as any).resolveForwardUin.bind(commandsFeature)
+        const resolve = (commandsFeature as any).resolveForwardUin.bind(
+          commandsFeature,
+        )
         expect(resolve('12345', 0)).toBe(12345)
         expect(resolve('qq:u:67890', 0)).toBe(67890)
         expect(resolve(undefined, 999)).toBe(999)
@@ -1375,9 +1711,12 @@ describe('commandsFeature', () => {
       })
 
       it('returns true for telegram with private pair', async () => {
-        const { findPairByTGWithChatType } = await import('../utils/ForwardPairChatType.js')
-        findPairByTGWithChatType.mockResolvedValueOnce({ qqChatType: 'private' } as any)
-        
+        const { findPairByTGWithChatType } =
+          await import('../utils/ForwardPairChatType.js')
+        findPairByTGWithChatType.mockResolvedValueOnce({
+          qqChatType: 'private',
+        } as any)
+
         const result = await (commandsFeature as any).isFriendPairCommand({
           platform: 'telegram',
           chat: { id: '111' },
@@ -1389,13 +1728,16 @@ describe('commandsFeature', () => {
 
     describe('replyTG', () => {
       it('sends message directly to a Telegram peer', async () => {
-
         await (commandsFeature as any).replyTG(123, 'test message')
 
         expect(mockTgBot.getChat).not.toHaveBeenCalled()
-        expect(mockTgBot.sendText).toHaveBeenCalledWith(123, expect.anything(), {
-          linkPreview: { disable: true },
-        })
+        expect(mockTgBot.sendText).toHaveBeenCalledWith(
+          123,
+          expect.anything(),
+          {
+            linkPreview: { disable: true },
+          },
+        )
       })
 
       it('handles replyTG error gracefully', async () => {
@@ -1405,7 +1747,6 @@ describe('commandsFeature', () => {
       })
     })
   })
-
 })
 
 describe('commandsFeature remaining paths', () => {
@@ -1464,7 +1805,8 @@ describe('commandsFeature remaining paths', () => {
     }
   }
 
-  const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+  const sleep = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms))
 
   it('returns quietly when the plugin runtime is absent', async () => {
     mock.module('@napgram/runtime-kit', () => ({
@@ -1477,7 +1819,10 @@ describe('commandsFeature remaining paths', () => {
 
   it('integrates the permission plugin when it exposes a permission service', async () => {
     const service = { checkCommandPermission: mock(), logAudit: mock() }
-    const pluginEntry = { id: 'permission-management', plugin: { exports: { permissionService: service } } }
+    const pluginEntry = {
+      id: 'permission-management',
+      plugin: { exports: { permissionService: service } },
+    }
     mock.module('@napgram/runtime-kit', () => ({
       getGlobalRuntime: mock(() => ({
         getLastReport: mock(() => ({ loadedPlugins: [pluginEntry] })),
@@ -1487,11 +1832,17 @@ describe('commandsFeature remaining paths', () => {
     const { feature } = makeFeature()
     await sleep(30)
     expect((feature as any).permissionPlugin).toBeDefined()
-    expect((feature as any).permissionPlugin.permissionService.checkCommandPermission).toBe(service.checkCommandPermission)
+    expect(
+      (feature as any).permissionPlugin.permissionService
+        .checkCommandPermission,
+    ).toBe(service.checkCommandPermission)
   })
 
   it('ignores permission plugin exports without a usable permission service', async () => {
-    const pluginEntry = { id: 'permission-management', plugin: { exports: { permissionService: {} } } }
+    const pluginEntry = {
+      id: 'permission-management',
+      plugin: { exports: { permissionService: {} } },
+    }
     mock.module('@napgram/runtime-kit', () => ({
       getGlobalRuntime: mock(() => ({
         getLastReport: mock(() => ({ loadedPlugins: [pluginEntry] })),
@@ -1507,15 +1858,21 @@ describe('commandsFeature remaining paths', () => {
     mock.module('@napgram/runtime-kit', () => ({
       getGlobalRuntime: mock(() => undefined),
     }))
-    const spy = spyOn((CommandsFeature as any).prototype, 'registerDefaultCommands')
-      .mockRejectedValue(new Error('registry boom'))
+    const spy = spyOn(
+      (CommandsFeature as any).prototype,
+      'registerDefaultCommands',
+    ).mockRejectedValue(new Error('registry boom'))
     try {
       makeFeature()
       await sleep(30)
-      const logger = (await import('@napgram/logger-kit')).getLogger('CommandsFeature')
-      expect(logger.error).toHaveBeenCalledWith('Failed to register default commands:', expect.anything())
-    }
-    finally {
+      const logger = (await import('@napgram/logger-kit')).getLogger(
+        'CommandsFeature',
+      )
+      expect(logger.error).toHaveBeenCalledWith(
+        'Failed to register default commands:',
+        expect.anything(),
+      )
+    } finally {
       spy.mockRestore()
     }
   })
@@ -1523,23 +1880,32 @@ describe('commandsFeature remaining paths', () => {
   it('falls back to slash commands when the policy resolution fails', async () => {
     const { feature } = makeFeature()
     const fpct = await import('../utils/ForwardPairChatType.js')
-    ;(fpct.findPairByTGWithChatType as any).mockRejectedValueOnce(new Error('lookup boom'))
+    ;(fpct.findPairByTGWithChatType as any).mockRejectedValueOnce(
+      new Error('lookup boom'),
+    )
 
-    const blocked = await (feature as any).blockCommandByPolicy('help', { platform: 'tg', chatId: '777777' })
+    const blocked = await (feature as any).blockCommandByPolicy('help', {
+      platform: 'tg',
+      chatId: '777777',
+    })
 
     expect(blocked).toBe(false)
   })
 
   it('cmdpolicy replies the no-binding hint when the instance has no forward map', async () => {
     const { feature } = makeFeature({ forwardPairs: undefined })
-    await (feature as any).handleCommandPolicyCommand(tgMsg('cp-1'), ['mention'])
+    await (feature as any).handleCommandPolicyCommand(tgMsg('cp-1'), [
+      'mention',
+    ])
     const sent = (feature as any).tgBot.sendText.mock.calls.at(-1)
     expect(JSON.stringify(sent?.[1])).toContain('当前实例没有可用的转发绑定')
   })
 
   it('cmdpolicy replies the unbound hint when no pair matches the session', async () => {
     const { feature } = makeFeature()
-    await (feature as any).handleCommandPolicyCommand(tgMsg('cp-2'), ['mention'])
+    await (feature as any).handleCommandPolicyCommand(tgMsg('cp-2'), [
+      'mention',
+    ])
     const sent = (feature as any).tgBot.sendText.mock.calls.at(-1)
     expect(JSON.stringify(sent?.[1])).toContain('未找到本会话对应的转发绑定')
   })
@@ -1556,10 +1922,16 @@ describe('commandsFeature remaining paths', () => {
       tgThreadId: null,
     })
 
-    await (feature as any).handleCommandPolicyCommand(tgMsg('cp-3'), ['mention'])
+    await (feature as any).handleCommandPolicyCommand(tgMsg('cp-3'), [
+      'mention',
+    ])
 
-    const logger = (await import('@napgram/logger-kit')).getLogger('CommandsFeature')
-    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('commandPolicy not persisted'))
+    const logger = (await import('@napgram/logger-kit')).getLogger(
+      'CommandsFeature',
+    )
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('commandPolicy not persisted'),
+    )
     const sent = (feature as any).tgBot.sendText.mock.calls.at(-1)
     expect(JSON.stringify(sent?.[1])).toContain('策略设置未生效')
   })
@@ -1579,7 +1951,9 @@ describe('commandsFeature remaining paths', () => {
 
     await (feature as any).handleWorkModeCommand(msg, ['group'])
 
-    expect((feature as any).permissionChecker.isAdmin).toHaveBeenCalledWith('qq:u:10001')
+    expect((feature as any).permissionChecker.isAdmin).toHaveBeenCalledWith(
+      'qq:u:10001',
+    )
     const ctxReply = (feature as any).commandContext.replyQQ
     expect(ctxReply.mock.calls.at(-1)?.[1]).toBe('您没有权限设置工作模式')
   })
@@ -1587,7 +1961,9 @@ describe('commandsFeature remaining paths', () => {
   it('detects personal mode through instance diagnostics', async () => {
     const { feature, instance } = makeFeature()
     delete instance.workMode
-    instance.getPersonalModeDiagnostics = mock().mockReturnValue({ workMode: 'personal' })
+    instance.getPersonalModeDiagnostics = mock().mockReturnValue({
+      workMode: 'personal',
+    })
 
     expect((feature as any).isPersonalMode()).toBe(true)
   })

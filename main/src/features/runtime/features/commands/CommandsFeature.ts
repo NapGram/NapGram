@@ -1,7 +1,12 @@
 import type { Message } from '@mtcute/core'
 import type { MessageContent, UnifiedMessage } from '@napgram/message-kit'
 import type { RuntimePluginHandle } from '@napgram/runtime-kit'
-import type { ForwardMap, Instance, IQQClient, Telegram } from '../../runtime-types.js'
+import type {
+  ForwardMap,
+  Instance,
+  IQQClient,
+  Telegram,
+} from '../../runtime-types.js'
 import type { WorkMode } from '../../work-mode-gate.js'
 import type { Command } from './types.js'
 import type { QqChatType } from './utils/ForwardPairChatType.js'
@@ -12,7 +17,13 @@ import { env } from '../../capabilities/env.js'
 import { getEventPublisher } from '../../capabilities/events.js'
 import { getLogger } from '../../capabilities/logging.js'
 import { hasQ2tgSkipMarker } from '../../utils/QqLoopbackMarker.js'
-import { buildWorkModePrompt, hasConfiguredWorkMode, isWorkModeCommand, parseWorkMode, WORK_MODE_LABELS } from '../../work-mode-gate.js'
+import {
+  buildWorkModePrompt,
+  hasConfiguredWorkMode,
+  isWorkModeCommand,
+  parseWorkMode,
+  WORK_MODE_LABELS,
+} from '../../work-mode-gate.js'
 import { PersonalPairProvisioner } from '../forward/services/PersonalPairProvisioner.js'
 import { BindCommandHandler } from './handlers/BindCommandHandler.js'
 import { CommandContext } from './handlers/CommandContext.js'
@@ -26,7 +37,13 @@ import { CommandAccessChecker } from './services/CommandAccessChecker.js'
 import { CommandRegistry } from './services/CommandRegistry.js'
 import { InteractiveStateManager } from './services/InteractiveStateManager.js'
 import { ThreadIdExtractor } from './services/ThreadIdExtractor.js'
-import { addForwardPairWithChatType, findPairByQQWithChatType, findPairByTGWithChatType, formatQqChatTypeLabel, qqChatTypeFromMessage } from './utils/ForwardPairChatType.js'
+import {
+  addForwardPairWithChatType,
+  findPairByQQWithChatType,
+  findPairByTGWithChatType,
+  formatQqChatTypeLabel,
+  qqChatTypeFromMessage,
+} from './utils/ForwardPairChatType.js'
 
 const logger = getLogger('CommandsFeature')
 
@@ -51,30 +68,42 @@ const QQ_GROUP_ONLY_PLUGIN_COMMANDS = new Set([
 /**
  * 命令策略下始终放行的命令：恢复通道，避免 off/mention 配置误锁后无法自救。
  */
-export const COMMAND_POLICY_ALWAYS_ALLOWED = new Set(['start', 'workmode', 'cmdpolicy', 'help'])
+export const COMMAND_POLICY_ALWAYS_ALLOWED = new Set([
+  'start',
+  'workmode',
+  'cmdpolicy',
+  'help',
+])
 
 /**
  * 命令策略纯判定：返回 true 表示拦截。
  * slash: 全部放行；off: 仅放行恢复通道；mention: 需 @ 到本机器人。
  */
-export function evaluateCommandGate(policy: string | null | undefined, commandName: string, isSelfMentioned: boolean): boolean {
+export function evaluateCommandGate(
+  policy: string | null | undefined,
+  commandName: string,
+  isSelfMentioned: boolean,
+): boolean {
   const name = commandName.toLowerCase()
-  if (COMMAND_POLICY_ALWAYS_ALLOWED.has(name))
-    return false
-  if (policy === 'off')
-    return true
-  if (policy === 'mention')
-    return !isSelfMentioned
+  if (COMMAND_POLICY_ALWAYS_ALLOWED.has(name)) return false
+  if (policy === 'off') return true
+  if (policy === 'mention') return !isSelfMentioned
   return false
 }
 
 /**
  * 命令类型
  */
-export type CommandHandler = (msg: UnifiedMessage, args: string[]) => Promise<void>
+export type CommandHandler = (
+  msg: UnifiedMessage,
+  args: string[],
+) => Promise<void>
 export type { Command }
 
-interface CommandPermissionResult { allowed: boolean, reason?: string }
+interface CommandPermissionResult {
+  allowed: boolean
+  reason?: string
+}
 
 interface PermissionAuditEvent {
   eventType: string
@@ -102,20 +131,23 @@ interface PermissionPluginExports {
 
 interface CommandCapablePluginContext {
   logger?: unknown
-  getCommands: () => Map<string, {
-    name: string
-    aliases?: string[]
-    description?: string
-    usage?: string
-    permission?: Command['permission']
-    adminOnly?: boolean
-    handler: (event: unknown, args: string[]) => void | Promise<void>
-  }>
+  getCommands: () => Map<
+    string,
+    {
+      name: string
+      aliases?: string[]
+      description?: string
+      usage?: string
+      permission?: Command['permission']
+      adminOnly?: boolean
+      handler: (event: unknown, args: string[]) => void | Promise<void>
+    }
+  >
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : null
 }
 
@@ -126,21 +158,28 @@ function toPermissionExports(value: unknown): PermissionPluginExports | null {
   }
 
   const permissionService = asRecord(candidate.permissionService)
-  if (!permissionService || typeof permissionService.checkCommandPermission !== 'function') {
+  if (
+    !permissionService ||
+    typeof permissionService.checkCommandPermission !== 'function'
+  ) {
     return null
   }
 
   return {
     permissionService: {
-      checkCommandPermission: permissionService.checkCommandPermission as PermissionServiceLike['checkCommandPermission'],
-      logAudit: typeof permissionService.logAudit === 'function'
-        ? permissionService.logAudit as PermissionServiceLike['logAudit']
-        : undefined,
+      checkCommandPermission:
+        permissionService.checkCommandPermission as PermissionServiceLike['checkCommandPermission'],
+      logAudit:
+        typeof permissionService.logAudit === 'function'
+          ? (permissionService.logAudit as PermissionServiceLike['logAudit'])
+          : undefined,
     },
   }
 }
 
-function resolvePermissionExports(entry: RuntimePluginHandle | undefined): PermissionPluginExports | null {
+function resolvePermissionExports(
+  entry: RuntimePluginHandle | undefined,
+): PermissionPluginExports | null {
   if (!entry) {
     return null
   }
@@ -148,7 +187,9 @@ function resolvePermissionExports(entry: RuntimePluginHandle | undefined): Permi
   return toPermissionExports(entry.plugin?.exports)
 }
 
-function getCommandPluginContext(entry: RuntimePluginHandle): CommandCapablePluginContext | null {
+function getCommandPluginContext(
+  entry: RuntimePluginHandle,
+): CommandCapablePluginContext | null {
   const context = asRecord(entry.context)
   if (!context || typeof context.getCommands !== 'function') {
     return null
@@ -203,7 +244,9 @@ export class CommandsFeature {
     this.bindHandler = new BindCommandHandler(this.commandContext)
     this.unbindHandler = new UnbindCommandHandler(this.commandContext)
     this.recallHandler = new RecallCommandHandler(this.commandContext)
-    this.forwardControlHandler = new ForwardControlCommandHandler(this.commandContext)
+    this.forwardControlHandler = new ForwardControlCommandHandler(
+      this.commandContext,
+    )
     this.infoHandler = new InfoCommandHandler(this.commandContext)
 
     // 异步注册命令（包括从插件加载）
@@ -248,29 +291,38 @@ export class CommandsFeature {
       const report = runtime.getLastReport()
       const loadedPlugins = report?.loadedPlugins || []
 
-      const permPlugin = loadedPlugins.find((plugin: any) => plugin.id === 'permission-management')
+      const permPlugin = loadedPlugins.find(
+        (plugin: any) => plugin.id === 'permission-management',
+      )
       let permissionExports = resolvePermissionExports(permPlugin)
 
       if (!permissionExports) {
-        permissionExports = resolvePermissionExports(runtime.getPlugin('permission-management'))
+        permissionExports = resolvePermissionExports(
+          runtime.getPlugin('permission-management'),
+        )
       }
 
       if (permissionExports?.permissionService) {
         this.permissionPlugin = permissionExports
         logger.info('✓ Permission plugin integrated')
       }
-    }
-    catch {
-      logger.debug('Plugin system not available, using fallback permission checker')
+    } catch {
+      logger.debug(
+        'Plugin system not available, using fallback permission checker',
+      )
     }
   }
 
   /**
    * 检查命令权限
    */
-  private async checkPermission(userId: string, command: Command): Promise<{ allowed: boolean, reason?: string }> {
+  private async checkPermission(
+    userId: string,
+    command: Command,
+  ): Promise<{ allowed: boolean; reason?: string }> {
     if (this.permissionPlugin?.permissionService) {
-      const requiredLevel = command.permission?.level ?? (command.adminOnly ? 1 : 3)
+      const requiredLevel =
+        command.permission?.level ?? (command.adminOnly ? 1 : 3)
       const requireOwner = command.permission?.requireOwner ?? false
 
       try {
@@ -281,14 +333,19 @@ export class CommandsFeature {
           requireOwner,
           this.instance.id,
         )
-      }
-      catch (error) {
-        logger.warn('Permission check failed, falling back to CommandAccessChecker:', error)
+      } catch (error) {
+        logger.warn(
+          'Permission check failed, falling back to CommandAccessChecker:',
+          error,
+        )
       }
     }
 
     const fallbackLevel = command.permission?.level
-    if (command.adminOnly || (fallbackLevel !== undefined && fallbackLevel <= 1)) {
+    if (
+      command.adminOnly ||
+      (fallbackLevel !== undefined && fallbackLevel <= 1)
+    ) {
       const isAdmin = this.permissionChecker.isAdmin(userId)
       return {
         allowed: isAdmin,
@@ -317,8 +374,7 @@ export class CommandsFeature {
           instanceId: this.instance.id,
           details: event.reason ? { reason: event.reason } : {},
         })
-      }
-      catch (error) {
+      } catch (error) {
         logger.debug('Failed to log audit:', error)
       }
     }
@@ -344,15 +400,23 @@ export class CommandsFeature {
     }
 
     ;(this.instance as any).workMode = mode
-    if (mode === 'personal' && typeof (this.instance as any).startUserBot === 'function') {
+    if (
+      mode === 'personal' &&
+      typeof (this.instance as any).startUserBot === 'function'
+    ) {
       await (this.instance as any).startUserBot()
-    }
-    else if (mode !== 'personal' && typeof (this.instance as any).stopUserBot === 'function') {
+    } else if (
+      mode !== 'personal' &&
+      typeof (this.instance as any).stopUserBot === 'function'
+    ) {
       await (this.instance as any).stopUserBot()
     }
   }
 
-  private async replyWorkModeMessage(msg: UnifiedMessage, text: string): Promise<void> {
+  private async replyWorkModeMessage(
+    msg: UnifiedMessage,
+    text: string,
+  ): Promise<void> {
     if (msg.platform === 'telegram') {
       const threadId = this.commandContext.extractThreadId(msg, [])
       const sentId = await this.replyTG(msg.chat.id, text, threadId)
@@ -360,7 +424,11 @@ export class CommandsFeature {
       return
     }
 
-    const receipt = await this.commandContext.replyQQ(msg.chat.id, text, qqChatTypeFromMessage(msg))
+    const receipt = await this.commandContext.replyQQ(
+      msg.chat.id,
+      text,
+      qqChatTypeFromMessage(msg),
+    )
     this.scheduleSystemMessageRecall('qq', msg.chat.id, receipt?.messageId)
   }
 
@@ -368,20 +436,24 @@ export class CommandsFeature {
    * 命令策略门禁：多机器人群下控制斜线命令何时生效。
    * 策略优先级：pair.commandPolicy > 环境变量 COMMAND_POLICY（默认 slash）。
    */
-  private async blockCommandByPolicy(commandName: string, ctx: {
-    platform: 'qq' | 'tg'
-    chatId: string | number
-    msg?: UnifiedMessage
-    tgMsg?: Message
-    parts?: string[]
-    threadId?: bigint | number
-  }): Promise<boolean> {
+  private async blockCommandByPolicy(
+    commandName: string,
+    ctx: {
+      platform: 'qq' | 'tg'
+      chatId: string | number
+      msg?: UnifiedMessage
+      tgMsg?: Message
+      parts?: string[]
+      threadId?: bigint | number
+    },
+  ): Promise<boolean> {
     try {
       const policy = await this.resolveCommandPolicy(ctx)
       return evaluateCommandGate(policy, commandName, this.isSelfMentioned(ctx))
-    }
-    catch (error) {
-      logger.debug(`[Commands] command policy check failed, falling back to slash: ${error}`)
+    } catch (error) {
+      logger.debug(
+        `[Commands] command policy check failed, falling back to slash: ${error}`,
+      )
       return false
     }
   }
@@ -396,73 +468,125 @@ export class CommandsFeature {
     const forwardMap = this.instance.forwardPairs as ForwardMap | undefined
     if (!forwardMap || typeof (forwardMap as any).findByQQ !== 'function')
       return fallback
-    const pair = ctx.platform === 'tg'
-      ? await findPairByTGWithChatType(forwardMap, ctx.chatId, ctx.threadId as bigint | undefined, true)
-      : await findPairByQQWithChatType(forwardMap, this.instance.id, ctx.chatId, qqChatTypeFromMessage(ctx.msg!))
+    const pair =
+      ctx.platform === 'tg'
+        ? await findPairByTGWithChatType(
+            forwardMap,
+            ctx.chatId,
+            ctx.threadId as bigint | undefined,
+            true,
+          )
+        : await findPairByQQWithChatType(
+            forwardMap,
+            this.instance.id,
+            ctx.chatId,
+            qqChatTypeFromMessage(ctx.msg!),
+          )
     const raw = pair?.commandPolicy
-    return raw === 'slash' || raw === 'mention' || raw === 'off' ? raw : fallback
+    return raw === 'slash' || raw === 'mention' || raw === 'off'
+      ? raw
+      : fallback
   }
 
-  private isSelfMentioned(ctx: { platform: 'qq' | 'tg', msg?: UnifiedMessage, tgMsg?: Message, parts?: string[] }): boolean {
+  private isSelfMentioned(ctx: {
+    platform: 'qq' | 'tg'
+    msg?: UnifiedMessage
+    tgMsg?: Message
+    parts?: string[]
+  }): boolean {
     if (ctx.platform === 'tg') {
       const myUsername = this.tgBot.me?.username?.toLowerCase()
-      if (!myUsername || !ctx.tgMsg)
-        return false
-      return this.extractMentionedBotUsernames(ctx.tgMsg, ctx.parts ?? []).has(myUsername)
+      if (!myUsername || !ctx.tgMsg) return false
+      return this.extractMentionedBotUsernames(ctx.tgMsg, ctx.parts ?? []).has(
+        myUsername,
+      )
     }
     const uin = String((this.qqClient as any)?.uin ?? '')
-    if (!uin || !ctx.msg)
-      return false
-    return (ctx.msg.content || []).some((c: any) => c?.type === 'at' && String(c?.data?.userId ?? '') === uin)
+    if (!uin || !ctx.msg) return false
+    return (ctx.msg.content || []).some(
+      (c: any) => c?.type === 'at' && String(c?.data?.userId ?? '') === uin,
+    )
   }
 
   /**
    * 切换本会话的命令触发策略（admin only）：写入 pair.commandPolicy 并热更新。
    */
-  private async handleCommandPolicyCommand(msg: UnifiedMessage, args: string[]): Promise<void> {
-    const value = String(args[0] ?? '').trim().toLowerCase()
+  private async handleCommandPolicyCommand(
+    msg: UnifiedMessage,
+    args: string[],
+  ): Promise<void> {
+    const value = String(args[0] ?? '')
+      .trim()
+      .toLowerCase()
     if (value !== 'slash' && value !== 'mention' && value !== 'off') {
-      await this.replyWorkModeMessage(msg, [
-        '用法: /cmdpolicy <slash|mention|off>',
-        '- slash: 默认，/ 命令即生效',
-        '- mention: 仅 @本机器人 时命令生效（多机器人群防误触）',
-        '- off: 本会话禁用斜线命令',
-      ].join('\n'))
+      await this.replyWorkModeMessage(
+        msg,
+        [
+          '用法: /cmdpolicy <slash|mention|off>',
+          '- slash: 默认，/ 命令即生效',
+          '- mention: 仅 @本机器人 时命令生效（多机器人群防误触）',
+          '- off: 本会话禁用斜线命令',
+        ].join('\n'),
+      )
       return
     }
 
     const forwardMap = this.instance.forwardPairs as ForwardMap | undefined
     if (!forwardMap || typeof (forwardMap as any).findByQQ !== 'function') {
-      await this.replyWorkModeMessage(msg, '当前实例没有可用的转发绑定，无法设置会话级命令策略（可用环境变量 COMMAND_POLICY 设全局默认）。')
+      await this.replyWorkModeMessage(
+        msg,
+        '当前实例没有可用的转发绑定，无法设置会话级命令策略（可用环境变量 COMMAND_POLICY 设全局默认）。',
+      )
       return
     }
 
     let pair: any
     if (msg.platform === 'telegram') {
       const threadId = this.commandContext.extractThreadId(msg, [])
-      pair = await findPairByTGWithChatType(forwardMap, msg.chat.id, threadId, true)
-    }
-    else {
-      pair = await findPairByQQWithChatType(forwardMap, this.instance.id, msg.chat.id, qqChatTypeFromMessage(msg))
+      pair = await findPairByTGWithChatType(
+        forwardMap,
+        msg.chat.id,
+        threadId,
+        true,
+      )
+    } else {
+      pair = await findPairByQQWithChatType(
+        forwardMap,
+        this.instance.id,
+        msg.chat.id,
+        qqChatTypeFromMessage(msg),
+      )
     }
     if (!pair) {
-      await this.replyWorkModeMessage(msg, '未找到本会话对应的转发绑定（请先绑定后再设置）。')
+      await this.replyWorkModeMessage(
+        msg,
+        '未找到本会话对应的转发绑定（请先绑定后再设置）。',
+      )
       return
     }
 
     const updated = await forwardMap.add({
       qqRoomId: String(pair.qqRoomId),
-      qqChatType: pair.qqChatType === 'private' ? 'private' : pair.qqChatType === 'channel' ? 'channel' : 'group',
+      qqChatType:
+        pair.qqChatType === 'private'
+          ? 'private'
+          : pair.qqChatType === 'channel'
+            ? 'channel'
+            : 'group',
       tgChatId: pair.tgChatId,
       tgThreadId: pair.tgThreadId ? BigInt(pair.tgThreadId) : undefined,
       commandPolicy: value,
     })
     if ((updated as any)?.commandPolicy === value) {
       await this.replyWorkModeMessage(msg, `✅ 本会话命令策略已设置为 ${value}`)
-    }
-    else {
-      logger.warn(`[Commands] commandPolicy not persisted: expected ${value}, got ${(updated as any)?.commandPolicy}`)
-      await this.replyWorkModeMessage(msg, '⚠️ 策略设置未生效，请重试或检查日志。')
+    } else {
+      logger.warn(
+        `[Commands] commandPolicy not persisted: expected ${value}, got ${(updated as any)?.commandPolicy}`,
+      )
+      await this.replyWorkModeMessage(
+        msg,
+        '⚠️ 策略设置未生效，请重试或检查日志。',
+      )
     }
   }
 
@@ -470,9 +594,18 @@ export class CommandsFeature {
    * 调度系统消息（工作模式提示等）的自动撤回，TG / QQ 均生效。
    * 延迟由环境变量 SYSTEM_MESSAGE_RECALL_SECONDS 控制（秒，0 = 禁用）。
    */
-  private scheduleSystemMessageRecall(platform: 'telegram' | 'qq', chatId: string | number, messageId?: number | string): void {
+  private scheduleSystemMessageRecall(
+    platform: 'telegram' | 'qq',
+    chatId: string | number,
+    messageId?: number | string,
+  ): void {
     const ttlSeconds = env.SYSTEM_MESSAGE_RECALL_SECONDS
-    if (!ttlSeconds || ttlSeconds <= 0 || messageId === undefined || messageId === '')
+    if (
+      !ttlSeconds ||
+      ttlSeconds <= 0 ||
+      messageId === undefined ||
+      messageId === ''
+    )
       return
 
     const timer = setTimeout(() => {
@@ -481,33 +614,43 @@ export class CommandsFeature {
     ;(timer as any)?.unref?.()
   }
 
-  private async recallSystemMessage(platform: 'telegram' | 'qq', chatId: string | number, messageId: string): Promise<void> {
+  private async recallSystemMessage(
+    platform: 'telegram' | 'qq',
+    chatId: string | number,
+    messageId: string,
+  ): Promise<void> {
     try {
       if (platform === 'telegram') {
         const chat = await this.tgBot.getChat(Number(chatId))
         await chat.deleteMessages([Number(messageId)])
-      }
-      else {
+      } else {
         await this.qqClient.recallMessage(messageId)
       }
-      logger.debug(`[SystemMessage] recalled ${platform} message ${messageId} in chat ${chatId}`)
-    }
-    catch (error) {
+      logger.debug(
+        `[SystemMessage] recalled ${platform} message ${messageId} in chat ${chatId}`,
+      )
+    } catch (error) {
       // 撤回失败（消息已被手动删除 / 超过 48 小时 / 权限不足）不影响主流程
-      logger.debug(`[SystemMessage] failed to recall ${platform} message ${messageId} in chat ${chatId}: ${error}`)
+      logger.debug(
+        `[SystemMessage] failed to recall ${platform} message ${messageId} in chat ${chatId}: ${error}`,
+      )
     }
   }
 
-  private async handleWorkModeCommand(msg: UnifiedMessage, args: string[]): Promise<void> {
+  private async handleWorkModeCommand(
+    msg: UnifiedMessage,
+    args: string[],
+  ): Promise<void> {
     const mode = this.parseWorkMode(args[0])
     if (!mode) {
       await this.replyWorkModeMessage(msg, this.buildWorkModePrompt())
       return
     }
 
-    const userId = msg.platform === 'telegram'
-      ? `tg:u:${msg.sender.id}`
-      : `qq:u:${msg.sender.id}`
+    const userId =
+      msg.platform === 'telegram'
+        ? `tg:u:${msg.sender.id}`
+        : `qq:u:${msg.sender.id}`
     if (!this.permissionChecker.isAdmin(userId)) {
       await this.replyWorkModeMessage(msg, '您没有权限设置工作模式')
       return
@@ -520,36 +663,48 @@ export class CommandsFeature {
     )
   }
 
-  private async blockUntilWorkModeConfigured(msg: UnifiedMessage, commandName: string): Promise<boolean> {
-    if (this.isWorkModeConfigured())
-      return false
-    if (isWorkModeCommand(commandName))
-      return false
+  private async blockUntilWorkModeConfigured(
+    msg: UnifiedMessage,
+    commandName: string,
+  ): Promise<boolean> {
+    if (this.isWorkModeConfigured()) return false
+    if (isWorkModeCommand(commandName)) return false
 
     await this.replyWorkModeMessage(msg, this.buildWorkModePrompt())
     return true
   }
 
   private isPersonalMode(): boolean {
-    return (this.instance as any).workMode === 'personal'
-      || (this.instance as any).getPersonalModeDiagnostics?.().workMode === 'personal'
+    return (
+      (this.instance as any).workMode === 'personal' ||
+      (this.instance as any).getPersonalModeDiagnostics?.().workMode ===
+        'personal'
+    )
   }
 
   private getPersonalPairProvisioner(): PersonalPairProvisioner | undefined {
     const forwardMap = this.instance.forwardPairs as ForwardMap | undefined
-    const isForwardMap = forwardMap
-      && typeof (forwardMap as any).findByQQ === 'function'
-      && typeof (forwardMap as any).findByTG === 'function'
-    if (!isForwardMap)
-      return undefined
+    const isForwardMap =
+      forwardMap &&
+      typeof (forwardMap as any).findByQQ === 'function' &&
+      typeof (forwardMap as any).findByTG === 'function'
+    if (!isForwardMap) return undefined
 
     if (!this.personalPairProvisioner)
-      this.personalPairProvisioner = new PersonalPairProvisioner(this.instance, forwardMap, this.qqClient)
+      this.personalPairProvisioner = new PersonalPairProvisioner(
+        this.instance,
+        forwardMap,
+        this.qqClient,
+      )
 
     return this.personalPairProvisioner
   }
 
-  private async handleAddQQTargetCommand(msg: UnifiedMessage, args: string[], qqChatType: QqChatType): Promise<void> {
+  private async handleAddQQTargetCommand(
+    msg: UnifiedMessage,
+    args: string[],
+    qqChatType: QqChatType,
+  ): Promise<void> {
     if (!this.isPersonalMode()) {
       await this.replyWorkModeMessage(msg, '该命令仅在个人模式下可用')
       return
@@ -559,7 +714,10 @@ export class CommandsFeature {
     if (!qqRoomId || !/^\d+$/.test(qqRoomId)) {
       const commandName = qqChatType === 'private' ? 'addfriend' : 'addgroup'
       const targetName = qqChatType === 'private' ? 'qq_user_id' : 'qq_group_id'
-      await this.replyWorkModeMessage(msg, `用法：/${commandName} <${targetName}>`)
+      await this.replyWorkModeMessage(
+        msg,
+        `用法：/${commandName} <${targetName}>`,
+      )
       return
     }
 
@@ -572,7 +730,10 @@ export class CommandsFeature {
     const label = formatQqChatTypeLabel(qqChatType)
     const pair = await provisioner.ensurePairForQQTarget(qqRoomId, qqChatType)
     if (!pair) {
-      await this.replyWorkModeMessage(msg, `无法为 ${label} ${qqRoomId} 创建 Telegram 群，请检查个人模式 UserBot 状态`)
+      await this.replyWorkModeMessage(
+        msg,
+        `无法为 ${label} ${qqRoomId} 创建 Telegram 群，请检查个人模式 UserBot 状态`,
+      )
       return
     }
 
@@ -610,7 +771,8 @@ export class CommandsFeature {
     this.registerCommand({
       name: 'cmdpolicy',
       aliases: ['命令策略'],
-      description: '设置本会话斜线命令触发策略（slash/mention/off，多机器人群防误触）',
+      description:
+        '设置本会话斜线命令触发策略（slash/mention/off，多机器人群防误触）',
       usage: '/cmdpolicy <slash|mention|off>',
       permission: { level: 1 },
       adminOnly: true,
@@ -669,7 +831,8 @@ export class CommandsFeature {
       description: '为指定 QQ 好友创建 Telegram 群并绑定',
       usage: '/addfriend <qq_user_id>',
       permission: { level: 1 },
-      handler: (msg, args) => this.handleAddQQTargetCommand(msg, args, 'private'),
+      handler: (msg, args) =>
+        this.handleAddQQTargetCommand(msg, args, 'private'),
       adminOnly: true,
     })
 
@@ -706,7 +869,8 @@ export class CommandsFeature {
       name: 'forwardoff',
       description: '暂停双向转发',
       permission: { level: 1 },
-      handler: (msg, args) => this.forwardControlHandler.execute(msg, args, 'forwardoff'),
+      handler: (msg, args) =>
+        this.forwardControlHandler.execute(msg, args, 'forwardoff'),
       adminOnly: true,
     })
 
@@ -714,7 +878,8 @@ export class CommandsFeature {
       name: 'forwardon',
       description: '恢复双向转发',
       permission: { level: 1 },
-      handler: (msg, args) => this.forwardControlHandler.execute(msg, args, 'forwardon'),
+      handler: (msg, args) =>
+        this.forwardControlHandler.execute(msg, args, 'forwardon'),
       adminOnly: true,
     })
 
@@ -722,7 +887,8 @@ export class CommandsFeature {
       name: 'disable_qq_forward',
       description: '停止 QQ → TG 的转发',
       permission: { level: 1 },
-      handler: (msg, args) => this.forwardControlHandler.execute(msg, args, 'disable_qq_forward'),
+      handler: (msg, args) =>
+        this.forwardControlHandler.execute(msg, args, 'disable_qq_forward'),
       adminOnly: true,
     })
 
@@ -730,7 +896,8 @@ export class CommandsFeature {
       name: 'enable_qq_forward',
       description: '恢复 QQ → TG 的转发',
       permission: { level: 1 },
-      handler: (msg, args) => this.forwardControlHandler.execute(msg, args, 'enable_qq_forward'),
+      handler: (msg, args) =>
+        this.forwardControlHandler.execute(msg, args, 'enable_qq_forward'),
       adminOnly: true,
     })
 
@@ -738,7 +905,8 @@ export class CommandsFeature {
       name: 'disable_tg_forward',
       description: '停止 TG → QQ 的转发',
       permission: { level: 1 },
-      handler: (msg, args) => this.forwardControlHandler.execute(msg, args, 'disable_tg_forward'),
+      handler: (msg, args) =>
+        this.forwardControlHandler.execute(msg, args, 'disable_tg_forward'),
       adminOnly: true,
     })
 
@@ -746,7 +914,8 @@ export class CommandsFeature {
       name: 'enable_tg_forward',
       description: '恢复 TG → QQ 的转发',
       permission: { level: 1 },
-      handler: (msg, args) => this.forwardControlHandler.execute(msg, args, 'enable_tg_forward'),
+      handler: (msg, args) =>
+        this.forwardControlHandler.execute(msg, args, 'enable_tg_forward'),
       adminOnly: true,
     })
 
@@ -761,7 +930,9 @@ export class CommandsFeature {
 
     // QQ 交互命令由交互插件提供
 
-    logger.debug(`Registered ${this.registry.getUniqueCommandCount()} commands (${this.registry.getAll().size} including aliases)`)
+    logger.debug(
+      `Registered ${this.registry.getUniqueCommandCount()} commands (${this.registry.getAll().size} including aliases)`,
+    )
   }
 
   /**
@@ -785,7 +956,9 @@ export class CommandsFeature {
       const runtime = getGlobalRuntime()
 
       if (!runtime) {
-        logger.debug('Plugin runtime not initialized, skipping plugin command loading')
+        logger.debug(
+          'Plugin runtime not initialized, skipping plugin command loading',
+        )
         return loadedCommands
       }
 
@@ -802,7 +975,9 @@ export class CommandsFeature {
           }
 
           const commands = context.getCommands()
-          logger.debug(`Plugin ${pluginInfo.id}: found ${commands.size} command(s)`)
+          logger.debug(
+            `Plugin ${pluginInfo.id}: found ${commands.size} command(s)`,
+          )
 
           for (const [, config] of commands) {
             this.registerCommand({
@@ -813,9 +988,16 @@ export class CommandsFeature {
               permission: (config as any).permission,
               adminOnly: config.adminOnly,
               handler: async (msg, args) => {
-                if (QQ_GROUP_ONLY_PLUGIN_COMMANDS.has(config.name) && await this.isFriendPairCommand(msg)) {
+                if (
+                  QQ_GROUP_ONLY_PLUGIN_COMMANDS.has(config.name) &&
+                  (await this.isFriendPairCommand(msg))
+                ) {
                   const threadId = this.commandContext.extractThreadId(msg, [])
-                  await this.commandContext.replyTG(msg.chat.id, '❌ 当前绑定是 QQ 好友，QQ 群相关指令不可用', threadId)
+                  await this.commandContext.replyTG(
+                    msg.chat.id,
+                    '❌ 当前绑定是 QQ 好友，QQ 群相关指令不可用',
+                    threadId,
+                  )
                   return
                 }
 
@@ -826,22 +1008,27 @@ export class CommandsFeature {
 
             loadedCommands.add(config.name)
             if (config.aliases) {
-              config.aliases.forEach((alias: string) => loadedCommands.add(alias))
+              config.aliases.forEach((alias: string) =>
+                loadedCommands.add(alias),
+              )
             }
 
-            logger.debug(`  ✓ Loaded command: /${config.name}${config.aliases ? ` (aliases: ${config.aliases.join(', ')})` : ''} from plugin ${pluginInfo.id}`)
+            logger.debug(
+              `  ✓ Loaded command: /${config.name}${config.aliases ? ` (aliases: ${config.aliases.join(', ')})` : ''} from plugin ${pluginInfo.id}`,
+            )
           }
-        }
-        catch (error) {
-          logger.warn(`Failed to load commands from plugin ${pluginInfo.id}:`, error)
+        } catch (error) {
+          logger.warn(
+            `Failed to load commands from plugin ${pluginInfo.id}:`,
+            error,
+          )
         }
       }
 
       if (loadedCommands.size > 0) {
         logger.info(`✓ Loaded ${loadedCommands.size} command(s) from plugins`)
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.warn('Failed to load plugin commands:', error)
     }
 
@@ -849,12 +1036,16 @@ export class CommandsFeature {
   }
 
   private async isFriendPairCommand(msg: UnifiedMessage): Promise<boolean> {
-    if (msg.platform !== 'telegram')
-      return false
+    if (msg.platform !== 'telegram') return false
 
     const forwardMap = this.instance.forwardPairs as ForwardMap
     const threadId = this.commandContext.extractThreadId(msg, [])
-    const pair = await findPairByTGWithChatType(forwardMap, msg.chat.id, threadId, true)
+    const pair = await findPairByTGWithChatType(
+      forwardMap,
+      msg.chat.id,
+      threadId,
+      true,
+    )
     return pair?.qqChatType === 'private'
   }
 
@@ -865,12 +1056,10 @@ export class CommandsFeature {
     const commandContext = this.commandContext
     const eventLogger = pluginLogger || logger
     const segmentsToText = (segments: any[]): string => {
-      if (!Array.isArray(segments))
-        return ''
+      if (!Array.isArray(segments)) return ''
       return segments
         .map((seg) => {
-          if (!seg || typeof seg !== 'object')
-            return ''
+          if (!seg || typeof seg !== 'object') return ''
           switch (seg.type) {
             case 'text':
               return String(seg.data?.text ?? '')
@@ -894,7 +1083,8 @@ export class CommandsFeature {
 
     const platform = msg.platform === 'telegram' ? 'tg' : 'qq'
     const senderId = msg.sender.id
-    const senderUserId = platform === 'tg' ? `tg:u:${senderId}` : `qq:u:${senderId}`
+    const senderUserId =
+      platform === 'tg' ? `tg:u:${senderId}` : `qq:u:${senderId}`
 
     return {
       eventId: msg.id,
@@ -909,7 +1099,7 @@ export class CommandsFeature {
       },
       message: {
         id: msg.id,
-        text: msg.content.find(c => c.type === 'text')?.data.text || '',
+        text: msg.content.find((c) => c.type === 'text')?.data.text || '',
         segments: msg.content as any[],
         timestamp: msg.timestamp,
       },
@@ -922,10 +1112,10 @@ export class CommandsFeature {
         if (msg.platform === 'telegram') {
           const chatId = msg.chat.id
           const threadId = commandContext.extractThreadId(msg, [])
-          const text = typeof content === 'string' ? content : segmentsToText(content)
+          const text =
+            typeof content === 'string' ? content : segmentsToText(content)
           await commandContext.replyTG(chatId, text, threadId)
-        }
-        else {
+        } else {
           await this.sendQQCommandReply(msg, content, segmentsToText)
         }
         return { messageId: `qq:${msg.id}`, timestamp: Date.now() }
@@ -935,10 +1125,10 @@ export class CommandsFeature {
         if (msg.platform === 'telegram') {
           const chatId = msg.chat.id
           const threadId = commandContext.extractThreadId(msg, [])
-          const text = typeof content === 'string' ? content : segmentsToText(content)
+          const text =
+            typeof content === 'string' ? content : segmentsToText(content)
           await commandContext.replyTG(chatId, text, threadId)
-        }
-        else {
+        } else {
           await this.sendQQCommandReply(msg, content, segmentsToText)
         }
         return { messageId: `qq:${msg.id}`, timestamp: Date.now() }
@@ -953,45 +1143,79 @@ export class CommandsFeature {
     }
   }
 
-  private isForwardSegment(seg: any): seg is { type: 'forward', data: { messages: any[] } } {
+  private isForwardSegment(
+    seg: any,
+  ): seg is { type: 'forward'; data: { messages: any[] } } {
     return !!seg && seg.type === 'forward' && Array.isArray(seg.data?.messages)
   }
 
-  private resolveForwardUin(rawId: string | undefined, fallback: number): number {
-    if (!rawId)
-      return fallback
+  private resolveForwardUin(
+    rawId: string | undefined,
+    fallback: number,
+  ): number {
+    if (!rawId) return fallback
     const numeric = rawId.match(/\d+/g)?.join('')
     return numeric ? Number(numeric) : fallback
   }
 
   private pluginSegmentsToContents(segments: any[]): MessageContent[] {
     const out: MessageContent[] = []
-    if (!Array.isArray(segments))
-      return out
+    if (!Array.isArray(segments)) return out
     for (const seg of segments) {
-      if (!seg || typeof seg !== 'object')
-        continue
+      if (!seg || typeof seg !== 'object') continue
       switch (seg.type) {
         case 'text':
-          out.push({ type: 'text', data: { text: String(seg.data?.text ?? '') } })
+          out.push({
+            type: 'text',
+            data: { text: String(seg.data?.text ?? '') },
+          })
           break
         case 'at':
-          out.push({ type: 'at', data: { userId: String(seg.data?.userId ?? ''), userName: seg.data?.userName } })
+          out.push({
+            type: 'at',
+            data: {
+              userId: String(seg.data?.userId ?? ''),
+              userName: seg.data?.userName,
+            },
+          })
           break
         case 'reply':
-          out.push({ type: 'reply', data: { messageId: String(seg.data?.messageId ?? ''), senderId: '', senderName: '' } })
+          out.push({
+            type: 'reply',
+            data: {
+              messageId: String(seg.data?.messageId ?? ''),
+              senderId: '',
+              senderName: '',
+            },
+          })
           break
         case 'image':
-          out.push({ type: 'image', data: { url: seg.data?.url, file: seg.data?.file } })
+          out.push({
+            type: 'image',
+            data: { url: seg.data?.url, file: seg.data?.file },
+          })
           break
         case 'video':
-          out.push({ type: 'video', data: { url: seg.data?.url, file: seg.data?.file } })
+          out.push({
+            type: 'video',
+            data: { url: seg.data?.url, file: seg.data?.file },
+          })
           break
         case 'audio':
-          out.push({ type: 'audio', data: { url: seg.data?.url, file: seg.data?.file } })
+          out.push({
+            type: 'audio',
+            data: { url: seg.data?.url, file: seg.data?.file },
+          })
           break
         case 'file':
-          out.push({ type: 'file', data: { url: seg.data?.url, file: seg.data?.file, filename: seg.data?.name || 'file' } })
+          out.push({
+            type: 'file',
+            data: {
+              url: seg.data?.url,
+              file: seg.data?.file,
+              filename: seg.data?.name || 'file',
+            },
+          })
           break
         default:
           out.push({ type: 'text', data: { text: '' } })
@@ -1018,17 +1242,15 @@ export class CommandsFeature {
       return
     }
 
-    const forwardSegments = content.filter(seg => this.isForwardSegment(seg))
-    const normalSegments = content.filter(seg => !this.isForwardSegment(seg))
+    const forwardSegments = content.filter((seg) => this.isForwardSegment(seg))
+    const normalSegments = content.filter((seg) => !this.isForwardSegment(seg))
 
     if (normalSegments.length) {
       const text = segmentsToText(normalSegments)
-      if (text)
-        await this.commandContext.replyQQ(chatId, text, qqChatType)
+      if (text) await this.commandContext.replyQQ(chatId, text, qqChatType)
     }
 
-    if (!forwardSegments.length)
-      return
+    if (!forwardSegments.length) return
 
     if (msg.chat.type !== 'group') {
       const fallbackText = segmentsToText(content)
@@ -1047,7 +1269,9 @@ export class CommandsFeature {
         const userId = String(fwd?.userId || '')
         const parsedUin = this.resolveForwardUin(userId, botUin)
         const uin = botUin || parsedUin
-        const contentSegments = this.pluginSegmentsToContents(fwd?.segments || [])
+        const contentSegments = this.pluginSegmentsToContents(
+          fwd?.segments || [],
+        )
         const unified: UnifiedMessage = {
           id: `cmd-forward-${Date.now()}-${index++}`,
           platform: 'qq',
@@ -1094,20 +1318,38 @@ export class CommandsFeature {
     return await this.handleTgMessage(tgMsg)
   }
 
-  private buildTgCommandMessage(tgMsg: Message, text: string, chatId: any, senderId: any): UnifiedMessage {
+  private buildTgCommandMessage(
+    tgMsg: Message,
+    text: string,
+    chatId: any,
+    senderId: any,
+  ): UnifiedMessage {
     return {
       id: String((tgMsg as any).id ?? ''),
       platform: 'telegram',
       chat: {
         id: String(chatId),
-        type: (tgMsg.chat as any)?.type === 'private' ? 'private' : (tgMsg.chat as any)?.type === 'channel' ? 'channel' : 'group',
+        type:
+          (tgMsg.chat as any)?.type === 'private'
+            ? 'private'
+            : (tgMsg.chat as any)?.type === 'channel'
+              ? 'channel'
+              : 'group',
       },
       sender: {
         id: String(senderId),
-        name: (tgMsg.sender as any)?.displayName || (tgMsg.sender as any)?.username || String(senderId),
+        name:
+          (tgMsg.sender as any)?.displayName ||
+          (tgMsg.sender as any)?.username ||
+          String(senderId),
       },
       content: [{ type: 'text', data: { text } }],
-      timestamp: tgMsg.date instanceof Date ? tgMsg.date.getTime() : typeof tgMsg.date === 'number' ? tgMsg.date : Date.now(),
+      timestamp:
+        tgMsg.date instanceof Date
+          ? tgMsg.date.getTime()
+          : typeof tgMsg.date === 'number'
+            ? tgMsg.date
+            : Date.now(),
       metadata: { raw: tgMsg },
     } as UnifiedMessage
   }
@@ -1131,28 +1373,48 @@ export class CommandsFeature {
       // 忽略由 Bot 发送的消息（包含自身），避免被其他转发 Bot 再次触发命令导致重复回复
       const senderPeer = tgMsg.sender as any
       if (senderPeer?.isBot || (myId !== undefined && senderId === myId)) {
-        logger.debug(`Ignored bot/self message for command handling: ${senderId}`)
+        logger.debug(
+          `Ignored bot/self message for command handling: ${senderId}`,
+        )
         return false
       }
 
-      if (!this.isWorkModeConfigured() && text && !text.startsWith(this.registry.prefix)) {
-        const staleBindingState = this.stateManager.getBindingState(String(chatId), String(senderId))
+      if (
+        !this.isWorkModeConfigured() &&
+        text &&
+        !text.startsWith(this.registry.prefix)
+      ) {
+        const staleBindingState = this.stateManager.getBindingState(
+          String(chatId),
+          String(senderId),
+        )
         if (staleBindingState) {
           this.stateManager.deleteBindingState(String(chatId), String(senderId))
-          await this.replyTG(chatId, this.buildWorkModePrompt(), staleBindingState.threadId)
+          await this.replyTG(
+            chatId,
+            this.buildWorkModePrompt(),
+            staleBindingState.threadId,
+          )
           return true
         }
       }
 
       // 检查是否有正在进行的绑定操作
-      const bindingState = this.stateManager.getBindingState(String(chatId), String(senderId))
+      const bindingState = this.stateManager.getBindingState(
+        String(chatId),
+        String(senderId),
+      )
 
       // 如果有等待输入的绑定状态，且消息不是命令（防止命令嵌套）
       if (bindingState && text && !text.startsWith(this.registry.prefix)) {
         // 检查是否超时
         if (this.stateManager.isTimeout(bindingState)) {
           this.stateManager.deleteBindingState(String(chatId), String(senderId))
-          await this.replyTG(chatId, '绑定操作已超时，请重新开始', bindingState.threadId)
+          await this.replyTG(
+            chatId,
+            '绑定操作已超时，请重新开始',
+            bindingState.threadId,
+          )
           return true // 即使超时也视为已处理（防止误触其他逻辑）
         }
 
@@ -1167,44 +1429,80 @@ export class CommandsFeature {
           const forwardMap = this.instance.forwardPairs as ForwardMap
 
           // 检查冲突
-          const tgOccupied = await findPairByTGWithChatType(forwardMap, chatId, threadId, false)
-          if (tgOccupied && (tgOccupied.qqRoomId.toString() !== qqTargetId || tgOccupied.qqChatType !== qqChatType)) {
-            await this.replyTG(chatId, `绑定失败：该 TG 话题已绑定到其他 ${formatQqChatTypeLabel(tgOccupied.qqChatType)} (${tgOccupied.qqRoomId})`, threadId)
-            this.stateManager.deleteBindingState(String(chatId), String(senderId))
+          const tgOccupied = await findPairByTGWithChatType(
+            forwardMap,
+            chatId,
+            threadId,
+            false,
+          )
+          if (
+            tgOccupied &&
+            (tgOccupied.qqRoomId.toString() !== qqTargetId ||
+              tgOccupied.qqChatType !== qqChatType)
+          ) {
+            await this.replyTG(
+              chatId,
+              `绑定失败：该 TG 话题已绑定到其他 ${formatQqChatTypeLabel(tgOccupied.qqChatType)} (${tgOccupied.qqRoomId})`,
+              threadId,
+            )
+            this.stateManager.deleteBindingState(
+              String(chatId),
+              String(senderId),
+            )
             return true
           }
 
           try {
-            const rec = await addForwardPairWithChatType(forwardMap, this.instance.id, qqTargetId, chatId, threadId, qqChatType)
-            if (rec && (rec.qqRoomId.toString() !== qqTargetId || rec.qqChatType !== qqChatType)) {
-              await this.replyTG(chatId, '绑定失败：检测到冲突，请检查现有绑定', threadId)
-            }
-            else {
+            const rec = await addForwardPairWithChatType(
+              forwardMap,
+              this.instance.id,
+              qqTargetId,
+              chatId,
+              threadId,
+              qqChatType,
+            )
+            if (
+              rec &&
+              (rec.qqRoomId.toString() !== qqTargetId ||
+                rec.qqChatType !== qqChatType)
+            ) {
+              await this.replyTG(
+                chatId,
+                '绑定失败：检测到冲突，请检查现有绑定',
+                threadId,
+              )
+            } else {
               const threadInfo = threadId ? ` (话题 ${threadId})` : ''
-              await this.replyTG(chatId, `绑定成功：${qqLabel} ${qqTargetId} <-> TG ${chatId}${threadInfo}`, threadId)
-              logger.info(`Interactive Bind: ${qqLabel} ${qqTargetId} <-> TG ${chatId}${threadInfo}`)
+              await this.replyTG(
+                chatId,
+                `绑定成功：${qqLabel} ${qqTargetId} <-> TG ${chatId}${threadInfo}`,
+                threadId,
+              )
+              logger.info(
+                `Interactive Bind: ${qqLabel} ${qqTargetId} <-> TG ${chatId}${threadInfo}`,
+              )
             }
-          }
-          catch (e) {
+          } catch (e) {
             logger.error('Interactive bind failed:', e)
             await this.replyTG(chatId, '绑定过程中发生错误', threadId)
           }
 
           this.stateManager.deleteBindingState(String(chatId), String(senderId))
           return true
-        }
-        else {
+        } else {
           // 输入非数字，视为取消
-          await this.replyTG(chatId, '输入格式错误或已取消绑定操作', bindingState.threadId)
+          await this.replyTG(
+            chatId,
+            '输入格式错误或已取消绑定操作',
+            bindingState.threadId,
+          )
           this.stateManager.deleteBindingState(String(chatId), String(senderId))
           return true
         }
       }
 
-      if (!text || !text.startsWith(this.registry.prefix))
-        return false
-      if (!chatId)
-        return false
+      if (!text || !text.startsWith(this.registry.prefix)) return false
+      if (!chatId) return false
 
       logger.info('[Commands] TG message', {
         id: tgMsg.id,
@@ -1220,11 +1518,15 @@ export class CommandsFeature {
       const mentionedBots = this.extractMentionedBotUsernames(tgMsg, parts)
       if (mentionedBots.size > 0) {
         if (!myUsername) {
-          logger.debug('Bot username unavailable, skip explicitly-targeted command')
+          logger.debug(
+            'Bot username unavailable, skip explicitly-targeted command',
+          )
           return false
         }
         if (!mentionedBots.has(myUsername)) {
-          logger.debug(`Ignored command for other bot(s): ${Array.from(mentionedBots).join(',')}`)
+          logger.debug(
+            `Ignored command for other bot(s): ${Array.from(mentionedBots).join(',')}`,
+          )
           return false
         }
       }
@@ -1247,17 +1549,20 @@ export class CommandsFeature {
       // 场景 2：/cmd ... @bot（检查所有参数中的 @ 提及）
       else {
         // 查找参数里的 @ 提及（跳过命令本身）
-        const botMentionIndex = parts.findIndex((part, idx) => idx > 0 && part.startsWith('@'))
+        const botMentionIndex = parts.findIndex(
+          (part, idx) => idx > 0 && part.startsWith('@'),
+        )
 
         if (botMentionIndex > 0) {
           const targetBot = parts[botMentionIndex].slice(1)
 
           if (myUsername && targetBot.toLowerCase() !== myUsername) {
             // 发给别的 bot，忽略
-            logger.debug(`Ignored command for other bot at position ${botMentionIndex}: ${targetBot}`)
+            logger.debug(
+              `Ignored command for other bot at position ${botMentionIndex}: ${targetBot}`,
+            )
             return false
-          }
-          else if (myUsername && targetBot.toLowerCase() === myUsername) {
+          } else if (myUsername && targetBot.toLowerCase() === myUsername) {
             // 明确发给我，移除 @ 提及
             parts.splice(botMentionIndex, 1)
           }
@@ -1267,7 +1572,15 @@ export class CommandsFeature {
       commandName = commandName.toLowerCase()
       const args = parts.slice(1 + shiftArgs)
 
-      if (await this.blockCommandByPolicy(commandName, { platform: 'tg', chatId, tgMsg, parts, threadId: undefined })) {
+      if (
+        await this.blockCommandByPolicy(commandName, {
+          platform: 'tg',
+          chatId,
+          tgMsg,
+          parts,
+          threadId: undefined,
+        })
+      ) {
         logger.debug(`Ignored TG command for command policy: ${commandName}`)
         return false
       }
@@ -1278,7 +1591,12 @@ export class CommandsFeature {
         return false
       }
 
-      const commandMsg = this.buildTgCommandMessage(tgMsg, text, chatId, senderId)
+      const commandMsg = this.buildTgCommandMessage(
+        tgMsg,
+        text,
+        chatId,
+        senderId,
+      )
       if (isWorkModeCommand(command)) {
         await this.handleWorkModeCommand(commandMsg, args)
         return true
@@ -1318,44 +1636,58 @@ export class CommandsFeature {
 
       // 如果有回复但回复对象不完整，尝试获取完整消息
       let replenishedReply: Message | undefined
-      const replyToId = ((tgMsg as any).replyTo as any)?.messageId || (tgMsg.replyToMessage as any)?.id
+      const replyToId =
+        ((tgMsg as any).replyTo as any)?.messageId ||
+        (tgMsg.replyToMessage as any)?.id
 
-      if (replyToId && (!tgMsg.replyToMessage || !(tgMsg.replyToMessage as any).text)) {
+      if (
+        replyToId &&
+        (!tgMsg.replyToMessage || !(tgMsg.replyToMessage as any).text)
+      ) {
         try {
-          const repliedMsg = await this.tgBot.client.getMessages(tgMsg.chat.id, [replyToId])
+          const repliedMsg = await this.tgBot.client.getMessages(
+            tgMsg.chat.id,
+            [replyToId],
+          )
           if (repliedMsg[0]) {
             replenishedReply = repliedMsg[0]
-            logger.debug(`Fetched full replenished replied message for ${tgMsg.id}`)
+            logger.debug(
+              `Fetched full replenished replied message for ${tgMsg.id}`,
+            )
           }
-        }
-        catch (e) {
+        } catch (e) {
           logger.warn(`Failed to fetch replied message for ${tgMsg.id}:`, e)
         }
       }
 
       const unifiedMsg = messageConverter.fromTelegram(tgMsg, replenishedReply)
       if (replenishedReply) {
-        unifiedMsg.metadata = { ...unifiedMsg.metadata, rawReply: replenishedReply }
+        unifiedMsg.metadata = {
+          ...unifiedMsg.metadata,
+          rawReply: replenishedReply,
+        }
         logger.debug(`Added rawReply to metadata for msg ${tgMsg.id}`)
       }
 
       try {
         const eventPublisher = getEventPublisher()
-        const threadId = new ThreadIdExtractor().extractFromRaw((tgMsg as any).raw || tgMsg)
-        const channelType = (tgMsg.chat as any)?.type === 'private' ? 'private' : (tgMsg.chat as any)?.type === 'channel' ? 'channel' : 'group'
+        const threadId = new ThreadIdExtractor().extractFromRaw(
+          (tgMsg as any).raw || tgMsg,
+        )
+        const channelType =
+          (tgMsg.chat as any)?.type === 'private'
+            ? 'private'
+            : (tgMsg.chat as any)?.type === 'channel'
+              ? 'channel'
+              : 'group'
         const contentToText = (content: string | any[]) => {
-          if (typeof content === 'string')
-            return content
-          if (!Array.isArray(content))
-            return String(content ?? '')
+          if (typeof content === 'string') return content
+          if (!Array.isArray(content)) return String(content ?? '')
           return content
             .map((seg: any) => {
-              if (!seg)
-                return ''
-              if (typeof seg === 'string')
-                return seg
-              if (seg.type === 'text')
-                return String(seg.data?.text ?? '')
+              if (!seg) return ''
+              if (typeof seg === 'string') return seg
+              if (seg.type === 'text') return String(seg.data?.text ?? '')
               if (seg.type === 'at')
                 return seg.data?.userName ? `@${seg.data.userName}` : '@'
               return ''
@@ -1373,13 +1705,18 @@ export class CommandsFeature {
           threadId: threadId as any,
           sender: {
             userId: `tg:u:${tgMsg.sender?.id || 0}`,
-            userName: tgMsg.sender?.displayName || tgMsg.sender?.username || 'Unknown',
+            userName:
+              tgMsg.sender?.displayName || tgMsg.sender?.username || 'Unknown',
           },
           message: {
             id: String(tgMsg.id),
             text: text || '',
             segments: [{ type: 'text', data: { text: text || '' } }],
-            timestamp: tgMsg.date ? (typeof tgMsg.date === 'number' ? tgMsg.date : tgMsg.date.getTime()) : Date.now(),
+            timestamp: tgMsg.date
+              ? typeof tgMsg.date === 'number'
+                ? tgMsg.date
+                : tgMsg.date.getTime()
+              : Date.now(),
           },
           raw: tgMsg,
           reply: async (content) => {
@@ -1387,38 +1724,41 @@ export class CommandsFeature {
             const textContent = contentToText(content)
             const params: any = {}
             const replyTo = telegramSend.normalizeTelegramMessageId(tgMsg.id)
-            if (replyTo)
-              params.replyTo = replyTo
+            if (replyTo) params.replyTo = replyTo
             const sent = await this.tgBot.sendText(chatId, textContent, params)
-            return { messageId: `tg:${String(tgMsg.chat.id)}:${String((sent as any)?.id ?? '')}`, timestamp: Date.now() }
+            return {
+              messageId: `tg:${String(tgMsg.chat.id)}:${String((sent as any)?.id ?? '')}`,
+              timestamp: Date.now(),
+            }
           },
           send: async (content) => {
             const chatId = telegramSend.normalizeTelegramChatId(tgMsg.chat.id)
             const textContent = contentToText(content)
             const params: any = {}
             const replyTo = telegramSend.normalizeTelegramMessageId(threadId)
-            if (replyTo)
-              params.replyTo = replyTo
+            if (replyTo) params.replyTo = replyTo
             const sent = await this.tgBot.sendText(chatId, textContent, params)
-            return { messageId: `tg:${String(tgMsg.chat.id)}:${String((sent as any)?.id ?? '')}`, timestamp: Date.now() }
+            return {
+              messageId: `tg:${String(tgMsg.chat.id)}:${String((sent as any)?.id ?? '')}`,
+              timestamp: Date.now(),
+            }
           },
           recall: async () => {
-            const chat = await this.tgBot.getChat(telegramSend.normalizeTelegramChatId(tgMsg.chat.id) as any)
+            const chat = await this.tgBot.getChat(
+              telegramSend.normalizeTelegramChatId(tgMsg.chat.id) as any,
+            )
             const messageId = telegramSend.normalizeTelegramMessageId(tgMsg.id)
-            if (!messageId)
-              return
+            if (!messageId) return
             await chat.deleteMessages([messageId])
           },
         })
-      }
-      catch (error) {
+      } catch (error) {
         logger.debug(error, '[Commands] publishMessage (TG command) failed')
       }
 
       await command.handler(unifiedMsg, args)
       return true
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('Failed to handle command:', error)
       return false
     }
@@ -1427,18 +1767,21 @@ export class CommandsFeature {
   private handleQqMessage = async (qqMsg: UnifiedMessage): Promise<void> => {
     try {
       if (hasQ2tgSkipMarker(qqMsg)) {
-        logger.debug(`[Commands] Ignored q2tgSkip QQ loopback message: ${qqMsg.id}`)
+        logger.debug(
+          `[Commands] Ignored q2tgSkip QQ loopback message: ${qqMsg.id}`,
+        )
         return
       }
 
       // 提取所有文本内容并合并
-      const textContents = qqMsg.content.filter(c => c.type === 'text')
-      if (textContents.length === 0)
-        return
+      const textContents = qqMsg.content.filter((c) => c.type === 'text')
+      if (textContents.length === 0) return
 
-      const text = textContents.map(c => c.data.text || '').join('').trim()
-      if (!text || !text.startsWith(this.registry.prefix))
-        return
+      const text = textContents
+        .map((c) => c.data.text || '')
+        .join('')
+        .trim()
+      if (!text || !text.startsWith(this.registry.prefix)) return
 
       const chatId = qqMsg.chat.id
       const senderId = qqMsg.sender.id
@@ -1457,8 +1800,16 @@ export class CommandsFeature {
       const commandName = parts[0].toLowerCase()
       const args = parts.slice(1)
 
-      if (await this.blockCommandByPolicy(commandName, { platform: 'qq', chatId, msg: qqMsg })) {
-        logger.debug(`[Commands] QQ command ${commandName} blocked by command policy`)
+      if (
+        await this.blockCommandByPolicy(commandName, {
+          platform: 'qq',
+          chatId,
+          msg: qqMsg,
+        })
+      ) {
+        logger.debug(
+          `[Commands] QQ command ${commandName} blocked by command policy`,
+        )
         return
       }
 
@@ -1482,7 +1833,9 @@ export class CommandsFeature {
       const permissionCheck = await this.checkPermission(userId, command)
 
       if (!permissionCheck.allowed) {
-        logger.warn(`QQ User ${senderId} denied access to command: ${commandName}`)
+        logger.warn(
+          `QQ User ${senderId} denied access to command: ${commandName}`,
+        )
         // QQ侧暂不回复权限错误，以免干扰正常聊天
         // 记录审计日志
         await this.logAudit({
@@ -1511,18 +1864,19 @@ export class CommandsFeature {
         try {
           await this.qqClient.recallMessage(qqMsg.id)
           logger.info(`QQ command message ${qqMsg.id} recalled`)
-        }
-        catch (e) {
+        } catch (e) {
           logger.warn(e, 'Failed to recall QQ command message')
         }
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error('Failed to handle QQ command:', error)
     }
   }
 
-  private extractThreadId(msg: UnifiedMessage, args: string[]): bigint | undefined {
+  private extractThreadId(
+    msg: UnifiedMessage,
+    args: string[],
+  ): bigint | undefined {
     // 1. 优先从命令参数获取（显式指定）
     const arg = args[1]
     if (arg && /^-?\d+$/.test(arg)) {
@@ -1534,9 +1888,10 @@ export class CommandsFeature {
     const raw = (msg.metadata as any)?.raw
     if (raw) {
       const threadId = new ThreadIdExtractor().extractFromRaw(raw)
-      logger.debug(`[extractThreadId] From raw: ${threadId}, raw keys: ${Object.keys(raw).join(',')}`)
-      if (threadId)
-        return threadId
+      logger.debug(
+        `[extractThreadId] From raw: ${threadId}, raw keys: ${Object.keys(raw).join(',')}`,
+      )
+      if (threadId) return threadId
     }
 
     // 3. 回退：无 thread
@@ -1544,7 +1899,11 @@ export class CommandsFeature {
     return undefined
   }
 
-  private async replyTG(chatId: string | number | bigint, text: any, threadId?: bigint | number): Promise<number | undefined> {
+  private async replyTG(
+    chatId: string | number | bigint,
+    text: any,
+    threadId?: bigint | number,
+  ): Promise<number | undefined> {
     try {
       const normalizedChatId = telegramSend.normalizeTelegramChatId(chatId)
 
@@ -1557,10 +1916,13 @@ export class CommandsFeature {
         msgContent = md(parts as TemplateStringsArray)
       }
 
-      const sent = await this.tgBot.sendText(normalizedChatId, msgContent, telegramSend.buildTelegramTextSendParams(threadId))
+      const sent = await this.tgBot.sendText(
+        normalizedChatId,
+        msgContent,
+        telegramSend.buildTelegramTextSendParams(threadId),
+      )
       return Number((sent as any)?.id) || undefined
-    }
-    catch (error) {
+    } catch (error) {
       logger.warn(`Failed to send reply to ${chatId}: ${error}`)
       return undefined
     }
@@ -1569,11 +1931,13 @@ export class CommandsFeature {
   /**
    * 提取消息中显式 @ 的 Bot 名称（只识别以 bot 结尾的用户名）
    */
-  private extractMentionedBotUsernames(tgMsg: Message, parts: string[]): Set<string> {
+  private extractMentionedBotUsernames(
+    tgMsg: Message,
+    parts: string[],
+  ): Set<string> {
     const mentioned = new Set<string>()
     const tryAdd = (raw?: string) => {
-      if (!raw)
-        return
+      if (!raw) return
       const normalized = raw.trim().toLowerCase()
       if (normalized.endsWith('bot')) {
         mentioned.add(normalized)
@@ -1582,12 +1946,10 @@ export class CommandsFeature {
 
     // 1) 文本拆分片段
     for (const part of parts) {
-      if (!part)
-        continue
+      if (!part) continue
       if (part.startsWith('@')) {
         tryAdd(part.slice(1))
-      }
-      else if (part.includes('@')) {
+      } else if (part.includes('@')) {
         const [, bot] = part.split('@')
         tryAdd(bot)
       }

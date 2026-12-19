@@ -7,7 +7,11 @@ mock.module('../db.js', () => ({
     select: mock().mockReturnThis(),
     from: mock().mockReturnThis(),
     where: mock().mockReturnThis(),
-    update: mock().mockReturnValue({ set: mock().mockReturnValue({ where: mock().mockReturnValue(mockThenable) }) }),
+    update: mock().mockReturnValue({
+      set: mock().mockReturnValue({
+        where: mock().mockReturnValue(mockThenable),
+      }),
+    }),
     set: mock().mockReturnThis(),
     insert: mock().mockReturnThis(),
     values: mock().mockReturnThis(),
@@ -59,7 +63,15 @@ describe('Pair', () => {
       const mockTgUser = { id: '456' } as any
       const mockQqClient = {} as any
 
-      const pair = new Pair(mockQq, mockTg, mockTgUser, 1, 0, 'testkey', mockQqClient)
+      const pair = new Pair(
+        mockQq,
+        mockTg,
+        mockTgUser,
+        1,
+        0,
+        'testkey',
+        mockQqClient,
+      )
 
       expect(Pair.getByApiKey('testkey')).toBe(pair)
       expect(Pair.getByDbId(1)).toBe(pair)
@@ -75,7 +87,15 @@ describe('Pair', () => {
       const mockTgUser = { id: '456' } as any
       const mockQqClient = {} as any
 
-      const pair = new Pair(mockQq, mockTg, mockTgUser, 1, 0, 'key', mockQqClient)
+      const pair = new Pair(
+        mockQq,
+        mockTg,
+        mockTgUser,
+        1,
+        0,
+        'key',
+        mockQqClient,
+      )
       expect(pair.qqRoomId).toBe(12345)
     })
 
@@ -87,7 +107,15 @@ describe('Pair', () => {
       const mockTgUser = { id: '456' } as any
       const mockQqClient = {} as any
 
-      const pair = new Pair(mockQq, mockTg, mockTgUser, 1, 0, 'key', mockQqClient)
+      const pair = new Pair(
+        mockQq,
+        mockTg,
+        mockTgUser,
+        1,
+        0,
+        'key',
+        mockQqClient,
+      )
       expect(pair.qqRoomId).toBe(-789)
     })
   })
@@ -101,7 +129,15 @@ describe('Pair', () => {
       const mockTgUser = { id: '456' } as any
       const mockQqClient = {} as any
 
-      const pair = new Pair(mockQq, mockTg, mockTgUser, 1, 0, 'key', mockQqClient)
+      const pair = new Pair(
+        mockQq,
+        mockTg,
+        mockTgUser,
+        1,
+        0,
+        'key',
+        mockQqClient,
+      )
       expect(pair.tgId).toBe(-100123)
     })
   })
@@ -115,7 +151,15 @@ describe('Pair', () => {
       const mockTgUser = { id: '456' } as any
       const mockQqClient = {} as any
 
-      const pair = new Pair(mockQq, mockTg, mockTgUser, 1, 0, 'key', mockQqClient)
+      const pair = new Pair(
+        mockQq,
+        mockTg,
+        mockTgUser,
+        1,
+        0,
+        'key',
+        mockQqClient,
+      )
       expect(pair.flags).toBe(0)
 
       pair.flags = 42

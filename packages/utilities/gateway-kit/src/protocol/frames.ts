@@ -131,16 +131,16 @@ export interface ErrorFrame extends BaseFrame {
 }
 
 // ============= 联合类型 =============
-export type Frame
-  = | HelloFrame
-    | IdentifyFrame
-    | ReadyFrame
-    | PingFrame
-    | PongFrame
-    | EventFrame
-    | CallFrame
-    | ResultFrame
-    | ErrorFrame
+export type Frame =
+  | HelloFrame
+  | IdentifyFrame
+  | ReadyFrame
+  | PingFrame
+  | PongFrame
+  | EventFrame
+  | CallFrame
+  | ResultFrame
+  | ErrorFrame
 
 // ============= 帧创建辅助函数 =============
 export function createHelloFrame(sessionId: string): HelloFrame {
@@ -164,7 +164,11 @@ export function createHelloFrame(sessionId: string): HelloFrame {
   }
 }
 
-export function createReadyFrame(userId: string, userName: string, instances: Array<{ id: number, name: string }>): ReadyFrame {
+export function createReadyFrame(
+  userId: string,
+  userName: string,
+  instances: Array<{ id: number; name: string }>,
+): ReadyFrame {
   return {
     op: 'ready',
     v: 1,
@@ -176,7 +180,11 @@ export function createReadyFrame(userId: string, userName: string, instances: Ar
   }
 }
 
-export function createErrorFrame(code: string, message: string, fatal = false): ErrorFrame {
+export function createErrorFrame(
+  code: string,
+  message: string,
+  fatal = false,
+): ErrorFrame {
   return {
     op: 'error',
     v: 1,

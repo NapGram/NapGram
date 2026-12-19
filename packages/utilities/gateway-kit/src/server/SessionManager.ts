@@ -8,7 +8,8 @@ interface BunRandomRuntime {
 }
 
 function createSessionId(): string {
-  const runtime = (globalThis as typeof globalThis & { Bun?: BunRandomRuntime }).Bun
+  const runtime = (globalThis as typeof globalThis & { Bun?: BunRandomRuntime })
+    .Bun
   return runtime?.randomUUIDv7?.() ?? crypto.randomUUID()
 }
 
@@ -64,7 +65,12 @@ export class SessionManager {
   /**
    * 认证会话
    */
-  authenticate(sessionId: string, userId: string, userName: string, instances: number[]): void {
+  authenticate(
+    sessionId: string,
+    userId: string,
+    userName: string,
+    instances: number[],
+  ): void {
     const session = this.sessions.get(sessionId)
     if (!session) {
       throw new Error(`Session not found: ${sessionId}`)
@@ -74,7 +80,9 @@ export class SessionManager {
     session.userId = userId
     session.userName = userName
     session.instances = instances
-    logger.info(`Session authenticated: ${sessionId}, user: ${userId}, instances: ${instances.join(',')}`)
+    logger.info(
+      `Session authenticated: ${sessionId}, user: ${userId}, instances: ${instances.join(',')}`,
+    )
   }
 
   /**
@@ -103,7 +111,7 @@ export class SessionManager {
    */
   getByScope(instanceId: number): Session[] {
     return Array.from(this.sessions.values()).filter(
-      s => s.authenticated && s.instances.includes(instanceId),
+      (s) => s.authenticated && s.instances.includes(instanceId),
     )
   }
 
@@ -125,7 +133,9 @@ export class SessionManager {
    * 获取所有会话统计
    */
   getStats() {
-    const authenticated = Array.from(this.sessions.values()).filter(s => s.authenticated).length
+    const authenticated = Array.from(this.sessions.values()).filter(
+      (s) => s.authenticated,
+    ).length
     return {
       total: this.sessions.size,
       authenticated,

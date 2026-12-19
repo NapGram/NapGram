@@ -13,15 +13,20 @@ const runtimeFileIO = {
   write: async (filePath: string, data: any) => await Bun.write(filePath, data),
   exists: async (filePath: string) => await Bun.file(filePath).exists(),
   access: async (filePath: string) => {
-    if (!await Bun.file(filePath).exists())
+    if (!(await Bun.file(filePath).exists()))
       throw new Error(`Missing file: ${filePath}`)
   },
   mkdir: async (filePath: string) => {
     await Bun.$`mkdir -p ${filePath}`
   },
-  mkdtemp: async (prefix: string) => (await Bun.$`mktemp -d ${prefix}XXXXXX`).text().then(value => value.trim()),
+  mkdtemp: async (prefix: string) =>
+    (await Bun.$`mktemp -d ${prefix}XXXXXX`)
+      .text()
+      .then((value) => value.trim()),
   stat: async (filePath: string) => ({ size: Bun.file(filePath).size }),
-  readdir: async (filePath: string) => [...new Bun.Glob('*').scanSync({ cwd: filePath })],
+  readdir: async (filePath: string) => [
+    ...new Bun.Glob('*').scanSync({ cwd: filePath }),
+  ],
   remove: async (filePath: string) => {
     await Bun.$`rm -rf ${filePath}`
   },
@@ -66,12 +71,20 @@ describe('forwardMediaPreparer audio', () => {
   const silkMock = silk as any
 
   beforeEach(() => {
-    spawnFileMock.mockResolvedValue({ command: [], stdout: '', stderr: '', exitCode: 0 })
+    spawnFileMock.mockResolvedValue({
+      command: [],
+      stdout: '',
+      stderr: '',
+      exitCode: 0,
+    })
   })
 
   it('encodes audio to silk and updates content', async () => {
     const preparer = new ForwardMediaPreparer(instance as any, media as any)
-    const ensureBufferSpy = spyOn(preparer, 'ensureBufferOrPath').mockResolvedValue(bytesFromUtf8('ogg'))
+    const ensureBufferSpy = spyOn(
+      preparer,
+      'ensureBufferOrPath',
+    ).mockResolvedValue(bytesFromUtf8('ogg'))
     const ensureFileSpy = spyOn(preparer, 'ensureFilePath')
       .mockResolvedValueOnce('/tmp/audio.ogg')
       .mockResolvedValueOnce('http://example.com/audio.silk')
@@ -97,7 +110,9 @@ describe('forwardMediaPreparer audio', () => {
 
   it('falls back to file when silk encode fails', async () => {
     const preparer = new ForwardMediaPreparer(instance as any, media as any)
-    spyOn(preparer, 'ensureBufferOrPath').mockResolvedValue(bytesFromUtf8('ogg'))
+    spyOn(preparer, 'ensureBufferOrPath').mockResolvedValue(
+      bytesFromUtf8('ogg'),
+    )
     spyOn(preparer, 'ensureFilePath').mockResolvedValueOnce('/tmp/audio.ogg')
 
     silkMock.encode.mockRejectedValueOnce(new Error('encode failed'))
@@ -134,7 +149,9 @@ describe('forwardMediaPreparer audio', () => {
     spawnFileMock.mockRejectedValueOnce(new Error('ffmpeg failed'))
     silkMock.decode.mockRejectedValueOnce(new Error('silk failed'))
 
-    const result = await preparer.convertAudioToOgg(bytesFromUtf8('no-silk-data'))
+    const result = await preparer.convertAudioToOgg(
+      bytesFromUtf8('no-silk-data'),
+    )
 
     expect(result.voicePath).toBeUndefined()
     expect(result.fallbackPath).toBeTruthy()

@@ -107,7 +107,10 @@ describe('renderContent', () => {
   })
 
   it('renders reply with text', () => {
-    const content = { type: 'reply', data: { messageId: '123', text: 'Original message' } }
+    const content = {
+      type: 'reply',
+      data: { messageId: '123', text: 'Original message' },
+    }
 
     const result = renderContent(content as any)
 
@@ -144,7 +147,7 @@ describe('renderContent', () => {
       data: {
         title: 'Coffee Shop',
         latitude: 40.7128,
-        longitude: -74.0060,
+        longitude: -74.006,
         address: '123 Main St',
       },
     }

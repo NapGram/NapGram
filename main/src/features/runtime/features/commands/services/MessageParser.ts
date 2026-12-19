@@ -18,8 +18,7 @@ export class MessageParser {
   extractMentionedBotUsernames(tgMsg: Message, parts: string[]): Set<string> {
     const mentioned = new Set<string>()
     const tryAdd = (raw?: string) => {
-      if (!raw)
-        return
+      if (!raw) return
       const normalized = raw.trim().toLowerCase()
       if (normalized.endsWith('bot')) {
         mentioned.add(normalized)
@@ -28,12 +27,10 @@ export class MessageParser {
 
     // 1) 文本拆分片段
     for (const part of parts) {
-      if (!part)
-        continue
+      if (!part) continue
       if (part.startsWith('@')) {
         tryAdd(part.slice(1))
-      }
-      else if (part.includes('@')) {
+      } else if (part.includes('@')) {
         const [, bot] = part.split('@')
         tryAdd(bot)
       }
@@ -75,7 +72,9 @@ export class MessageParser {
   /**
    * 解析命令基础信息
    */
-  parseCommandParts(text: string): { commandName: string, args: string[] } | null {
+  parseCommandParts(
+    text: string,
+  ): { commandName: string; args: string[] } | null {
     if (!text || !text.startsWith(this.prefix)) {
       return null
     }

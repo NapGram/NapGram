@@ -97,7 +97,8 @@ describe('runtime-holder', () => {
     })
 
     it('should set and get global runtime', async () => {
-      const { setGlobalRuntime, getGlobalRuntime } = await import('../runtime-holder.js')
+      const { setGlobalRuntime, getGlobalRuntime } =
+        await import('../runtime-holder.js')
       const mockRuntime = { id: 'test' } as any
 
       setGlobalRuntime(mockRuntime)
@@ -111,7 +112,8 @@ describe('runtime-holder', () => {
     })
 
     it('should reset global runtime', async () => {
-      const { setGlobalRuntime, resetGlobalRuntime, tryGetGlobalRuntime } = await import('../runtime-holder.js')
+      const { setGlobalRuntime, resetGlobalRuntime, tryGetGlobalRuntime } =
+        await import('../runtime-holder.js')
 
       setGlobalRuntime({ id: 'test' } as any)
       resetGlobalRuntime()
@@ -126,7 +128,8 @@ describe('runtime-holder', () => {
     })
 
     it('should tryGetGlobalRuntime return runtime when initialized', async () => {
-      const { setGlobalRuntime, tryGetGlobalRuntime } = await import('../runtime-holder.js')
+      const { setGlobalRuntime, tryGetGlobalRuntime } =
+        await import('../runtime-holder.js')
       const mockRuntime = { id: 'test' } as any
 
       setGlobalRuntime(mockRuntime)

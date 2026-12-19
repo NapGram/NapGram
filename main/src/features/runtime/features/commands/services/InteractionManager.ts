@@ -13,7 +13,11 @@ export class InteractionManager {
    * @param userId 用户 ID
    * @param action 待处理的动作
    */
-  setPending(chatId: string | number, userId: string | number, action: PendingAction): void {
+  setPending(
+    chatId: string | number,
+    userId: string | number,
+    action: PendingAction,
+  ): void {
     const key = `${chatId}:${userId}`
     this.pendingActions.set(key, action)
   }
@@ -24,7 +28,10 @@ export class InteractionManager {
    * @param userId 用户 ID
    * @returns 待处理的动作（如果存在）
    */
-  getPending(chatId: string | number, userId: string | number): PendingAction | undefined {
+  getPending(
+    chatId: string | number,
+    userId: string | number,
+  ): PendingAction | undefined {
     const key = `${chatId}:${userId}`
     return this.pendingActions.get(key)
   }

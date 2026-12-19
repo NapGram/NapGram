@@ -1,5 +1,13 @@
 /// <reference types="bun-types" />
-import { describe, expect, it, beforeEach, afterEach, mock, spyOn } from 'bun:test'
+import {
+  describe,
+  expect,
+  it,
+  beforeEach,
+  afterEach,
+  mock,
+  spyOn,
+} from 'bun:test'
 
 describe('logger', () => {
   describe('getLogger', () => {
@@ -41,17 +49,25 @@ describe('logger', () => {
     it('redacts credentials in URLs, key-value logs, and authorization headers', async () => {
       const { redactSensitiveLogText } = await import('../logger.js')
 
-      expect(redactSensitiveLogText('connecting to ws://service/?access_token=secret-value&mode=ws'))
-        .toBe('connecting to ws://service/?access_token=[REDACTED]&mode=ws')
-      expect(redactSensitiveLogText("{ token: 'secret-value', status: 'ready' }"))
-        .toBe("{ token: '[REDACTED]', status: 'ready' }")
-      expect(redactSensitiveLogText('Authorization: Bearer secret-value'))
-        .toBe('Authorization: Bearer [REDACTED]')
+      expect(
+        redactSensitiveLogText(
+          'connecting to ws://service/?access_token=secret-value&mode=ws',
+        ),
+      ).toBe('connecting to ws://service/?access_token=[REDACTED]&mode=ws')
+      expect(
+        redactSensitiveLogText("{ token: 'secret-value', status: 'ready' }"),
+      ).toBe("{ token: '[REDACTED]', status: 'ready' }")
+      expect(redactSensitiveLogText('Authorization: Bearer secret-value')).toBe(
+        'Authorization: Bearer [REDACTED]',
+      )
     })
 
     it('redacts credentials inside structured console arguments', async () => {
-      const stdout = spyOn(Bun.stdout, 'write').mockImplementation(async () => 0)
-      const { default: getLogger, setConsoleLogLevel } = await import('../logger.js')
+      const stdout = spyOn(Bun.stdout, 'write').mockImplementation(
+        async () => 0,
+      )
+      const { default: getLogger, setConsoleLogLevel } =
+        await import('../logger.js')
       setConsoleLogLevel('info')
 
       getLogger('test').info({ token: 'secret-value', status: 'ready' })

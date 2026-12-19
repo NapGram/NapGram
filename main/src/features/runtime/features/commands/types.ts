@@ -3,7 +3,10 @@ import type { UnifiedMessage } from '@napgram/message-kit'
 /**
  * 命令处理函数类型
  */
-export type CommandHandler = (msg: UnifiedMessage, args: string[]) => Promise<void>
+export type CommandHandler = (
+  msg: UnifiedMessage,
+  args: string[],
+) => Promise<void>
 
 /**
  * 命令权限配置

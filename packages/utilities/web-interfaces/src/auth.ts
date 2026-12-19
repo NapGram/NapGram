@@ -1,4 +1,8 @@
-const bunEnv = (globalThis as typeof globalThis & { Bun: { env: Record<string, string | undefined> } }).Bun.env
+const bunEnv = (
+  globalThis as typeof globalThis & {
+    Bun: { env: Record<string, string | undefined> }
+  }
+).Bun.env
 import type { FastifyInstance } from 'fastify'
 import '@fastify/cookie'
 import { z } from 'zod'
@@ -47,9 +51,9 @@ export default async function (fastify: FastifyInstance) {
       )
 
       if (!result) {
-        return reply.code(401).send(
-          ApiResponse.error('Invalid username or password'),
-        )
+        return reply
+          .code(401)
+          .send(ApiResponse.error('Invalid username or password'))
       }
 
       // 设置 cookie
@@ -65,8 +69,7 @@ export default async function (fastify: FastifyInstance) {
         token: result.token,
         user: result.user,
       }
-    }
-    catch (error) {
+    } catch (error) {
       if (error instanceof z.ZodError) {
         return reply.code(400).send({
           success: false,
@@ -89,9 +92,7 @@ export default async function (fastify: FastifyInstance) {
       const result = await AuthService.loginWithToken(body.token)
 
       if (!result) {
-        return reply.code(401).send(
-          ApiResponse.error('Invalid token'),
-        )
+        return reply.code(401).send(ApiResponse.error('Invalid token'))
       }
 
       // 设置 cookie
@@ -108,8 +109,7 @@ export default async function (fastify: FastifyInstance) {
         userId: result.userId,
         role: result.role,
       }
-    }
-    catch (error) {
+    } catch (error) {
       if (error instanceof z.ZodError) {
         return reply.code(400).send({
           success: false,
@@ -142,127 +142,136 @@ export default async function (fastify: FastifyInstance) {
    * GET /api/auth/me
    * 获取当前用户信息（需要认证）
    */
-  fastify.get('/api/auth/me', {
-    preHandler: requirePermission('admin:read'),
-  }, async (request) => {
-    const auth = (request as any).auth
+  fastify.get(
+    '/api/auth/me',
+    {
+      preHandler: requirePermission('admin:read'),
+    },
+    async (request) => {
+      const auth = (request as any).auth
 
-    if (auth.type === 'env' || auth.type === 'access') {
-      return {
-        type: auth.type,
-        role: auth.role,
-        user: null,
+      if (auth.type === 'env' || auth.type === 'access') {
+        return {
+          type: auth.type,
+          role: auth.role,
+          user: null,
+        }
       }
-    }
 
-    if (auth.userId) {
-      const user = await db.query.adminUser.findFirst({
-        where: eq(schema.adminUser.id, auth.userId),
-        columns: {
-          id: true,
-          username: true,
-          displayName: true,
-          email: true,
-          role: true,
-          createdAt: true,
-        },
-      })
+      if (auth.userId) {
+        const user = await db.query.adminUser.findFirst({
+          where: eq(schema.adminUser.id, auth.userId),
+          columns: {
+            id: true,
+            username: true,
+            displayName: true,
+            email: true,
+            role: true,
+            createdAt: true,
+          },
+        })
 
-      return {
-        type: auth.type,
-        role: auth.role,
-        user,
+        return {
+          type: auth.type,
+          role: auth.role,
+          user,
+        }
       }
-    }
 
-    return { type: auth.type, user: null }
-  })
+      return { type: auth.type, user: null }
+    },
+  )
 
   /**
    * POST /api/auth/users
    * 创建新管理员用户（需要认证）
    */
-  fastify.post('/api/auth/users', {
-    preHandler: requirePermission('users:manage'),
-  }, async (request, reply) => {
-    try {
-      const body = createUserSchema.parse(request.body)
-      const auth = (request as any).auth
+  fastify.post(
+    '/api/auth/users',
+    {
+      preHandler: requirePermission('users:manage'),
+    },
+    async (request, reply) => {
+      try {
+        const body = createUserSchema.parse(request.body)
+        const auth = (request as any).auth
 
-      const user = await AuthService.createAdminUser(
-        body.username,
-        body.password,
-        body.displayName,
-        body.email,
-        auth.userId,
-        body.role,
-      )
-
-      return {
-        success: true,
-        user,
-      }
-    }
-    catch (error: any) {
-      if (error instanceof z.ZodError) {
-        return reply.code(400).send({
-          success: false,
-          error: 'Invalid request',
-          details: error.issues,
-        })
-      }
-      if (error.code === 'P2002') {
-        return reply.code(409).send(
-          ApiResponse.error('Username already exists'),
+        const user = await AuthService.createAdminUser(
+          body.username,
+          body.password,
+          body.displayName,
+          body.email,
+          auth.userId,
+          body.role,
         )
+
+        return {
+          success: true,
+          user,
+        }
+      } catch (error: any) {
+        if (error instanceof z.ZodError) {
+          return reply.code(400).send({
+            success: false,
+            error: 'Invalid request',
+            details: error.issues,
+          })
+        }
+        if (error.code === 'P2002') {
+          return reply
+            .code(409)
+            .send(ApiResponse.error('Username already exists'))
+        }
+        throw error
       }
-      throw error
-    }
-  })
+    },
+  )
 
   /**
    * POST /api/auth/change-password
    * 修改密码（需要认证）
    */
-  fastify.post('/api/auth/change-password', {
-    preHandler: async (request, reply) => {
-      const { authMiddleware } = await import('@napgram/auth-kit')
-      if (!await authMiddleware(request, reply))
-        return
+  fastify.post(
+    '/api/auth/change-password',
+    {
+      preHandler: async (request, reply) => {
+        const { authMiddleware } = await import('@napgram/auth-kit')
+        if (!(await authMiddleware(request, reply))) return
+      },
     },
-  }, async (request, reply) => {
-    try {
-      const body = changePasswordSchema.parse(request.body)
-      const auth = (request as any).auth
+    async (request, reply) => {
+      try {
+        const body = changePasswordSchema.parse(request.body)
+        const auth = (request as any).auth
 
-      if (!auth.userId) {
-        return reply.code(403).send(
-          ApiResponse.error('Cannot change password for token-based auth'),
+        if (!auth.userId) {
+          return reply
+            .code(403)
+            .send(
+              ApiResponse.error('Cannot change password for token-based auth'),
+            )
+        }
+
+        const success = await AuthService.changePassword(
+          auth.userId,
+          body.oldPassword,
+          body.newPassword,
         )
-      }
 
-      const success = await AuthService.changePassword(
-        auth.userId,
-        body.oldPassword,
-        body.newPassword,
-      )
+        if (!success) {
+          return reply.code(400).send(ApiResponse.error('Invalid old password'))
+        }
 
-      if (!success) {
-        return reply.code(400).send(
-          ApiResponse.error('Invalid old password'),
-        )
+        return ApiResponse.success(undefined, 'Password changed successfully')
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          return reply.code(400).send({
+            ...ApiResponse.error('Invalid request'),
+            details: error.issues,
+          })
+        }
+        throw error
       }
-
-      return ApiResponse.success(undefined, 'Password changed successfully')
-    }
-    catch (error) {
-      if (error instanceof z.ZodError) {
-        return reply.code(400).send({
-          ...ApiResponse.error('Invalid request'),
-          details: error.issues,
-        })
-      }
-      throw error
-    }
-  })
+    },
+  )
 }

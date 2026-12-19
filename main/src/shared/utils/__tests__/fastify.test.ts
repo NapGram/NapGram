@@ -13,8 +13,18 @@ describe('fastify utility', () => {
       registerDualRoute(fastify, '/p1', '/p2', handler, opts)
 
       expect(fastify.get).toHaveBeenCalledTimes(2)
-      expect(fastify.get).toHaveBeenNthCalledWith(1, '/p1', { schema: opts.schema }, handler)
-      expect(fastify.get).toHaveBeenNthCalledWith(2, '/p2', { schema: opts.schema }, handler)
+      expect(fastify.get).toHaveBeenNthCalledWith(
+        1,
+        '/p1',
+        { schema: opts.schema },
+        handler,
+      )
+      expect(fastify.get).toHaveBeenNthCalledWith(
+        2,
+        '/p2',
+        { schema: opts.schema },
+        handler,
+      )
     })
 
     it('should handle missing opts', () => {
@@ -69,7 +79,9 @@ describe('fastify utility', () => {
       const reply = createMockReply()
       ErrorResponses.internalError(reply)
       expect(reply.code).toHaveBeenCalledWith(500)
-      expect(reply.send).toHaveBeenCalledWith({ error: 'Internal Server Error' })
+      expect(reply.send).toHaveBeenCalledWith({
+        error: 'Internal Server Error',
+      })
     })
   })
 })

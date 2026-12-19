@@ -1,4 +1,8 @@
-import type { IQQClient, IQQClientFactory, QQClientCreateParams } from './interface.js'
+import type {
+  IQQClient,
+  IQQClientFactory,
+  QQClientCreateParams,
+} from './interface.js'
 import { getQQClientDependencies, resolveLoggerFactory } from './deps.js'
 
 function getFactoryLogger() {
@@ -7,7 +11,10 @@ function getFactoryLogger() {
 }
 
 export class QQClientFactory implements IQQClientFactory {
-  private creators = new Map<string, (params: QQClientCreateParams) => Promise<IQQClient>>()
+  private creators = new Map<
+    string,
+    (params: QQClientCreateParams) => Promise<IQQClient>
+  >()
 
   async create(params: QQClientCreateParams): Promise<IQQClient> {
     const logger = getFactoryLogger()
@@ -20,7 +27,10 @@ export class QQClientFactory implements IQQClientFactory {
     return creator(params)
   }
 
-  register(type: string, creator: (params: QQClientCreateParams) => Promise<IQQClient>) {
+  register(
+    type: string,
+    creator: (params: QQClientCreateParams) => Promise<IQQClient>,
+  ) {
     const logger = getFactoryLogger()
     if (this.creators.has(type)) {
       logger.warn({ type }, 'QQ client creator already registered, overriding')

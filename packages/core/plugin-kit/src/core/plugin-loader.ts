@@ -61,9 +61,10 @@ export class PluginLoader {
       const modulePath = this.resolveModulePath(spec.module)
 
       // 加载模块（优先使用 spec.load，便于内置插件/受控加载/沙箱策略）
-      const module = typeof spec.load === 'function'
-        ? await spec.load()
-        : await this.importModule(modulePath)
+      const module =
+        typeof spec.load === 'function'
+          ? await spec.load()
+          : await this.importModule(modulePath)
 
       // 检测插件类型
       const type = this.detectPluginType(module)
@@ -74,13 +75,16 @@ export class PluginLoader {
       // 验证插件
       this.validatePlugin(plugin, spec.id)
 
-      logger.info(`Plugin loaded: { id: '${spec.id}', module: '${spec.module}', type: '${type}', version: '${plugin.version}' }`)
+      logger.info(
+        `Plugin loaded: { id: '${spec.id}', module: '${spec.module}', type: '${type}', version: '${plugin.version}' }`,
+      )
 
       return { plugin, type, modulePath }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, module: spec.module }, 'Failed to load plugin')
-      throw new Error(`Failed to load plugin ${spec.id}: ${(error as Error).message}`)
+      throw new Error(
+        `Failed to load plugin ${spec.id}: ${(error as Error).message}`,
+      )
     }
   }
 
@@ -145,9 +149,9 @@ export class PluginLoader {
 
     // 以 id/name 判定为原生插件；其余字段交给校验报错
     return (
-      typeof plugin === 'object'
-      && typeof plugin.id === 'string'
-      && typeof plugin.name === 'string'
+      typeof plugin === 'object' &&
+      typeof plugin.id === 'string' &&
+      typeof plugin.name === 'string'
     )
   }
 
@@ -159,7 +163,11 @@ export class PluginLoader {
    * @param type 插件类型
    * @returns 插件对象
    */
-  private extractPlugin(module: any, spec: PluginSpec, type: PluginType): NapGramPlugin {
+  private extractPlugin(
+    module: any,
+    spec: PluginSpec,
+    type: PluginType,
+  ): NapGramPlugin {
     if (type === PluginType.Native) {
       return module.default || module
     }
@@ -222,8 +230,7 @@ export class PluginLoader {
       try {
         const result = await this.load(spec)
         results.push(result)
-      }
-      catch (error) {
+      } catch (error) {
         logger.error({ error, id: spec.id }, 'Failed to load plugin')
         // 继续加载其他插件
       }

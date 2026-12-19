@@ -4,7 +4,11 @@ export interface BunFileWriterLike {
 }
 
 export interface BunGlobRuntime {
-  scan(options?: { cwd?: string, dot?: boolean, onlyFiles?: boolean }): AsyncIterable<string>
+  scan(options?: {
+    cwd?: string
+    dot?: boolean
+    onlyFiles?: boolean
+  }): AsyncIterable<string>
 }
 
 export interface BunFileProcess {
@@ -14,10 +18,13 @@ export interface BunFileProcess {
 }
 
 export interface BunFileSpawnRuntime {
-  spawn(argv: string[], options?: {
-    stdout?: 'pipe' | 'ignore' | 'inherit'
-    stderr?: 'pipe' | 'ignore' | 'inherit'
-  }): BunFileProcess
+  spawn(
+    argv: string[],
+    options?: {
+      stdout?: 'pipe' | 'ignore' | 'inherit'
+      stderr?: 'pipe' | 'ignore' | 'inherit'
+    },
+  ): BunFileProcess
 }
 
 export interface BunFileLike {
@@ -31,7 +38,10 @@ export interface BunFileLike {
 
 export interface BunFileRuntime {
   file(path: string): BunFileLike
-  write(path: string, data: string | Uint8Array | ArrayBuffer | Blob | BunFileLike): Promise<number>
+  write(
+    path: string,
+    data: string | Uint8Array | ArrayBuffer | Blob | BunFileLike,
+  ): Promise<number>
   Glob?: new (pattern: string) => BunGlobRuntime
   spawn?: BunFileSpawnRuntime['spawn']
 }
@@ -58,7 +68,10 @@ export interface FileWriterLike {
 export interface BunFileIO {
   readBytes(path: string): Promise<Uint8Array>
   readText(path: string): Promise<string>
-  write(path: string, data: string | Uint8Array | ArrayBuffer | Blob): Promise<number>
+  write(
+    path: string,
+    data: string | Uint8Array | ArrayBuffer | Blob,
+  ): Promise<number>
   copyFile(from: string, to: string): Promise<void>
   openWrite(path: string): Promise<FileWriterLike>
   exists(path: string): Promise<boolean>
@@ -68,7 +81,10 @@ export interface BunFileIO {
   stat(path: string): Promise<FileStatLike>
   readdir(path: string): Promise<string[]>
   readdirEntries(path: string): Promise<FileDirentLike[]>
-  remove(path: string, options?: { recursive?: boolean, force?: boolean }): Promise<void>
+  remove(
+    path: string,
+    options?: { recursive?: boolean; force?: boolean },
+  ): Promise<void>
   unlink(path: string): Promise<void>
   rename(from: string, to: string): Promise<void>
 }
@@ -83,7 +99,10 @@ function joinPath(directory: string, name: string): string {
   return `${directory.replace(/[\\/]+$/, '')}/${name.replace(/^[/\\]+/, '')}`
 }
 
-async function runBunCommand(runtime: BunFileRuntime, argv: string[]): Promise<string> {
+async function runBunCommand(
+  runtime: BunFileRuntime,
+  argv: string[],
+): Promise<string> {
   if (!runtime.spawn)
     throw new Error('Bun.spawn is unavailable; run this adapter under Bun')
   const process = runtime.spawn(argv, { stdout: 'pipe', stderr: 'pipe' })
@@ -99,20 +118,29 @@ async function runBunCommand(runtime: BunFileRuntime, argv: string[]): Promise<s
   return stdout
 }
 
-async function listDirectoryNames(runtime: BunFileRuntime, path: string): Promise<string[]> {
+async function listDirectoryNames(
+  runtime: BunFileRuntime,
+  path: string,
+): Promise<string[]> {
   if (!runtime.Glob)
     throw new Error('Bun.Glob is unavailable; run this adapter under Bun')
   const glob = new runtime.Glob('*')
-  return await Array.fromAsync(glob.scan({ cwd: path, dot: true, onlyFiles: false }))
+  return await Array.fromAsync(
+    glob.scan({ cwd: path, dot: true, onlyFiles: false }),
+  )
 }
 
 export function isBunFileIOAvailable(): boolean {
   return detectRuntime() !== undefined
 }
 
-export function createBunFileIO(runtime: BunFileRuntime | undefined = detectRuntime()): BunFileIO {
+export function createBunFileIO(
+  runtime: BunFileRuntime | undefined = detectRuntime(),
+): BunFileIO {
   if (!runtime) {
-    throw new Error('Bun.file/Bun.write are unavailable; run this adapter under Bun')
+    throw new Error(
+      'Bun.file/Bun.write are unavailable; run this adapter under Bun',
+    )
   }
 
   return {
@@ -131,14 +159,14 @@ export function createBunFileIO(runtime: BunFileRuntime | undefined = detectRunt
     async openWrite(path) {
       const file = runtime.file(path)
       if (await file.exists()) {
-        if (file.unlink)
-          await file.unlink()
-        else
-          await runBunCommand(runtime, ['rm', '--', path])
+        if (file.unlink) await file.unlink()
+        else await runBunCommand(runtime, ['rm', '--', path])
       }
       const sink = file.writer?.()
       if (!sink)
-        throw new Error('Bun FileSink is unavailable; run this adapter under Bun')
+        throw new Error(
+          'Bun FileSink is unavailable; run this adapter under Bun',
+        )
       return {
         async write(data) {
           const value = data instanceof Blob ? await data.arrayBuffer() : data
@@ -151,39 +179,40 @@ export function createBunFileIO(runtime: BunFileRuntime | undefined = detectRunt
     },
     async exists(path) {
       const file = runtime.file(path)
-      if (await file.exists())
-        return true
+      if (await file.exists()) return true
       try {
         const stat = await file.stat?.()
         return stat !== undefined
-      }
-      catch {
+      } catch {
         return false
       }
     },
     async access(path) {
       const file = runtime.file(path)
-      if (await file.exists())
-        return
+      if (await file.exists()) return
       try {
-        if (await file.stat?.())
-          return
-      }
-      catch {
+        if (await file.stat?.()) return
+      } catch {
         // Report the same missing-path error below.
       }
       throw new Error(`Bun file does not exist: ${path}`)
     },
     async mkdir(path, options) {
-      await runBunCommand(runtime, ['mkdir', ...(options?.recursive ? ['-p'] : []), '--', path])
+      await runBunCommand(runtime, [
+        'mkdir',
+        ...(options?.recursive ? ['-p'] : []),
+        '--',
+        path,
+      ])
     },
     async mkdtemp(prefix) {
-      return (await runBunCommand(runtime, ['mktemp', '-d', '--', `${prefix}XXXXXX`])).trim()
+      return (
+        await runBunCommand(runtime, ['mktemp', '-d', '--', `${prefix}XXXXXX`])
+      ).trim()
     },
     async stat(path) {
       const stat = await runtime.file(path).stat?.()
-      if (!stat)
-        throw new Error(`Bun file stat is unavailable: ${path}`)
+      if (!stat) throw new Error(`Bun file stat is unavailable: ${path}`)
       return stat
     },
     async readdir(path) {
@@ -191,27 +220,34 @@ export function createBunFileIO(runtime: BunFileRuntime | undefined = detectRunt
     },
     async readdirEntries(path) {
       const names = await listDirectoryNames(runtime, path)
-      return await Promise.all(names.map(async (name) => {
-        const stat = await runtime.file(joinPath(path, name)).stat?.()
-        if (!stat)
-          throw new Error(`Bun file stat is unavailable for directory entry: ${name}`)
-        return {
-          name,
-          isDirectory: () => stat.isDirectory(),
-          isFile: () => stat.isFile?.() ?? !stat.isDirectory(),
-        }
-      }))
+      return await Promise.all(
+        names.map(async (name) => {
+          const stat = await runtime.file(joinPath(path, name)).stat?.()
+          if (!stat)
+            throw new Error(
+              `Bun file stat is unavailable for directory entry: ${name}`,
+            )
+          return {
+            name,
+            isDirectory: () => stat.isDirectory(),
+            isFile: () => stat.isFile?.() ?? !stat.isDirectory(),
+          }
+        }),
+      )
     },
     async remove(path, options) {
       const flags = `${options?.recursive ? 'r' : ''}${options?.force ? 'f' : ''}`
-      await runBunCommand(runtime, ['rm', ...(flags ? [`-${flags}`] : []), '--', path])
+      await runBunCommand(runtime, [
+        'rm',
+        ...(flags ? [`-${flags}`] : []),
+        '--',
+        path,
+      ])
     },
     async unlink(path) {
       const file = runtime.file(path)
-      if (file.unlink)
-        await file.unlink()
-      else
-        await runBunCommand(runtime, ['rm', '--', path])
+      if (file.unlink) await file.unlink()
+      else await runBunCommand(runtime, ['rm', '--', path])
     },
     async rename(from, to) {
       await runBunCommand(runtime, ['mv', '--', from, to])
@@ -219,7 +255,9 @@ export function createBunFileIO(runtime: BunFileRuntime | undefined = detectRunt
   }
 }
 
-export function createRuntimeFileIO(runtime: BunFileRuntime | undefined = detectRuntime()): BunFileIO {
+export function createRuntimeFileIO(
+  runtime: BunFileRuntime | undefined = detectRuntime(),
+): BunFileIO {
   return createBunFileIO(runtime)
 }
 

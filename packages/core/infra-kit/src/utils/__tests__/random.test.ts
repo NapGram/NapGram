@@ -29,13 +29,18 @@ describe('random utility', () => {
   it('should generate fake uuid', () => {
     const uuid = random.fakeUuid()
     // 8-4-4-4-12 hex chars
-    expect(uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    expect(uuid).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    )
   })
 
   it('should use Bun native UUIDv7 when available', () => {
-    const runtime = (globalThis as typeof globalThis & { Bun?: { randomUUIDv7?: () => string } }).Bun
-    if (typeof runtime?.randomUUIDv7 !== 'function')
-      return
+    const runtime = (
+      globalThis as typeof globalThis & {
+        Bun?: { randomUUIDv7?: () => string }
+      }
+    ).Bun
+    if (typeof runtime?.randomUUIDv7 !== 'function') return
 
     expect(random.fakeUuid()[14]).toBe('7')
   })
@@ -88,7 +93,7 @@ describe('random utility', () => {
     const originalInt = random.int
     // Use a UIN value where the first 16 bits (big-endian) > 9999
     // 0xFFFF0000 -> buf.readUInt16BE() = 0xFFFF = 65535 > 9999
-    random.int = () => 0xFFFF0000
+    random.int = () => 0xffff0000
     const imei = random.imei()
     expect(imei).toBeTruthy()
     expect(imei).toMatch(/^\d+$/)

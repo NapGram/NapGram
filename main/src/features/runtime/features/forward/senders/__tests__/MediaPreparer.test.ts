@@ -21,7 +21,12 @@ const fileIOMocks = {
 
 mock.module('@napgram/runtime-kit', () => ({
   runtimeFileIO: fileIOMocks,
-  spawnFileWithBun: mock().mockResolvedValue({ command: [], stdout: '', stderr: '', exitCode: 0 }),
+  spawnFileWithBun: mock().mockResolvedValue({
+    command: [],
+    stdout: '',
+    stderr: '',
+    exitCode: 0,
+  }),
 }))
 
 mock.module('@napgram/media-kit', () => ({
@@ -88,7 +93,9 @@ describe('forwardMediaPreparer', () => {
       ],
     }
     spyOn(preparer, 'ensureBufferOrPath').mockResolvedValue('path/to/file')
-    spyOn(preparer, 'ensureFilePath').mockResolvedValue('http://example.com/file')
+    spyOn(preparer, 'ensureFilePath').mockResolvedValue(
+      'http://example.com/file',
+    )
 
     await preparer.prepareMediaForQQ(msg)
     expect(msg.content[0].data.file).toBe('http://example.com/file')
@@ -130,18 +137,36 @@ describe('forwardMediaPreparer', () => {
 
     // Case 1: Already buffer
     const buf = bytesFromUtf8('data')
-    expect(await preparer.ensureBufferOrPath({ data: { file: buf } } as any)).toBe(buf)
+    expect(
+      await preparer.ensureBufferOrPath({ data: { file: buf } } as any),
+    ).toBe(buf)
 
     // Case 2: Local file
-    expect(await preparer.ensureBufferOrPath({ data: { file: '/local/path' } } as any)).toBe('/local/path')
+    expect(
+      await preparer.ensureBufferOrPath({
+        data: { file: '/local/path' },
+      } as any),
+    ).toBe('/local/path')
 
     // Case 3: URL
-    mockMediaFeature.downloadMedia.mockResolvedValueOnce(bytesFromUtf8('downloaded'))
-    expect(await preparer.ensureBufferOrPath({ data: { file: 'http://example.com/img' } } as any)).toEqual(bytesFromUtf8('downloaded'))
+    mockMediaFeature.downloadMedia.mockResolvedValueOnce(
+      bytesFromUtf8('downloaded'),
+    )
+    expect(
+      await preparer.ensureBufferOrPath({
+        data: { file: 'http://example.com/img' },
+      } as any),
+    ).toEqual(bytesFromUtf8('downloaded'))
 
     // Case 4: TG object
-    mockInstance.tgBot.downloadMedia.mockResolvedValueOnce(bytesFromUtf8('tg-data'))
-    expect(await preparer.ensureBufferOrPath({ data: { file: { fileId: '123' } } } as any)).toEqual(bytesFromUtf8('tg-data'))
+    mockInstance.tgBot.downloadMedia.mockResolvedValueOnce(
+      bytesFromUtf8('tg-data'),
+    )
+    expect(
+      await preparer.ensureBufferOrPath({
+        data: { file: { fileId: '123' } },
+      } as any),
+    ).toEqual(bytesFromUtf8('tg-data'))
   })
 
   it('prepareMediaForQQ converts failing media to text', async () => {
@@ -149,7 +174,9 @@ describe('forwardMediaPreparer', () => {
     const msg: any = {
       content: [{ type: 'image', data: { file: 'img.jpg' } }],
     }
-    spyOn(preparer, 'ensureBufferOrPath').mockRejectedValueOnce(new Error('boom'))
+    spyOn(preparer, 'ensureBufferOrPath').mockRejectedValueOnce(
+      new Error('boom'),
+    )
 
     await preparer.prepareMediaForQQ(msg)
     expect(msg.content[0].type).toBe('text')
@@ -159,9 +186,13 @@ describe('forwardMediaPreparer', () => {
   it('ensureBufferOrPath downloads when local file missing', async () => {
     const preparer = new ForwardMediaPreparer(mockInstance, mockMediaFeature)
     fileIOMocks.access.mockRejectedValueOnce(new Error('missing'))
-    mockMediaFeature.downloadMedia.mockResolvedValueOnce(bytesFromUtf8('fallback'))
+    mockMediaFeature.downloadMedia.mockResolvedValueOnce(
+      bytesFromUtf8('fallback'),
+    )
 
-    const result = await preparer.ensureBufferOrPath({ data: { file: '/missing/path' } } as any)
+    const result = await preparer.ensureBufferOrPath({
+      data: { file: '/missing/path' },
+    } as any)
     expect(mockMediaFeature.downloadMedia).toHaveBeenCalledWith('/missing/path')
     expect(result).toEqual(bytesFromUtf8('fallback'))
   })
@@ -179,7 +210,10 @@ describe('forwardMediaPreparer', () => {
   it('prepareAudioSource uses wav sibling when stable', async () => {
     const preparer = new ForwardMediaPreparer(mockInstance, mockMediaFeature)
     spyOn(preparer as any, 'waitFileStable').mockResolvedValue(true)
-    const audioContent: any = { type: 'audio', data: { file: '/tmp/voice.amr' } }
+    const audioContent: any = {
+      type: 'audio',
+      data: { file: '/tmp/voice.amr' },
+    }
 
     const result = await preparer.prepareAudioSource(audioContent)
     expect(result).toBe('/tmp/voice.amr.wav')
@@ -206,7 +240,9 @@ describe('forwardMediaPreparer', () => {
 
   it('ensureBufferOrPath supports TG download to temp file when prefer path', async () => {
     const preparer = new ForwardMediaPreparer(mockInstance, mockMediaFeature)
-    mockInstance.tgBot.downloadMediaToTempFile.mockResolvedValueOnce('/tmp/file.png')
+    mockInstance.tgBot.downloadMediaToTempFile.mockResolvedValueOnce(
+      '/tmp/file.png',
+    )
 
     const result = await preparer.ensureBufferOrPath(
       { data: { file: { fileId: '123' } } } as any,

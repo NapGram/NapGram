@@ -53,11 +53,9 @@ export class UserAPIImpl implements UserAPI {
 
       if (platform === 'qq') {
         userInfo = await this.getQQUserInfo(instance, id)
-      }
-      else if (platform === 'tg') {
+      } else if (platform === 'tg') {
         userInfo = await this.getTGUserInfo(instance, id)
-      }
-      else {
+      } else {
         throw new Error(`Unknown platform: ${platform}`)
       }
 
@@ -66,8 +64,7 @@ export class UserAPIImpl implements UserAPI {
       }
 
       return userInfo
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, params }, 'Failed to get user info')
       throw error
     }
@@ -98,8 +95,7 @@ export class UserAPIImpl implements UserAPI {
 
       if (platform === 'qq') {
         isFriend = await this.isQQFriend(instance, id)
-      }
-      else if (platform === 'tg') {
+      } else if (platform === 'tg') {
         // Telegram 没有好友概念，返回 false
         isFriend = false
       }
@@ -107,8 +103,7 @@ export class UserAPIImpl implements UserAPI {
       logger.debug({ params, isFriend }, 'Friend check completed')
 
       return isFriend
-    }
-    catch (error) {
+    } catch (error) {
       logger.error({ error, params }, 'Failed to check friend status')
       throw error
     }
@@ -119,7 +114,7 @@ export class UserAPIImpl implements UserAPI {
   /**
    * 解析用户 ID
    */
-  private parseUserId(userId: string): { platform: 'qq' | 'tg', id: string } {
+  private parseUserId(userId: string): { platform: 'qq' | 'tg'; id: string } {
     // 格式: qq:u:123456 或 tg:u:123456
     const parts = userId.split(':')
 
@@ -136,7 +131,10 @@ export class UserAPIImpl implements UserAPI {
   /**
    * 获取 QQ 用户信息（Phase 4 实现）
    */
-  private async getQQUserInfo(_instance: PluginRuntimeInstance, _uin: string): Promise<UserInfo | null> {
+  private async getQQUserInfo(
+    _instance: PluginRuntimeInstance,
+    _uin: string,
+  ): Promise<UserInfo | null> {
     // Phase 4: 调用 instance.qqClient.getUserInfo()
     // 目前返回模拟数据
     return null
@@ -145,7 +143,10 @@ export class UserAPIImpl implements UserAPI {
   /**
    * 获取 TG 用户信息（Phase 4 实现）
    */
-  private async getTGUserInfo(_instance: PluginRuntimeInstance, _userId: string): Promise<UserInfo | null> {
+  private async getTGUserInfo(
+    _instance: PluginRuntimeInstance,
+    _userId: string,
+  ): Promise<UserInfo | null> {
     // Phase 4: 调用 instance.tgBot.getUser()
     // 目前返回模拟数据
     return null
@@ -154,7 +155,10 @@ export class UserAPIImpl implements UserAPI {
   /**
    * 检查是否为 QQ 好友（Phase 4 实现）
    */
-  private async isQQFriend(_instance: PluginRuntimeInstance, _uin: string): Promise<boolean> {
+  private async isQQFriend(
+    _instance: PluginRuntimeInstance,
+    _uin: string,
+  ): Promise<boolean> {
     // Phase 4: 调用 instance.qqClient.isFriend()
     return false
   }
@@ -163,6 +167,8 @@ export class UserAPIImpl implements UserAPI {
 /**
  * 创建用户 API
  */
-export function createUserAPI(instanceResolver?: PluginInstanceResolver): UserAPI {
+export function createUserAPI(
+  instanceResolver?: PluginInstanceResolver,
+): UserAPI {
   return new UserAPIImpl(instanceResolver)
 }

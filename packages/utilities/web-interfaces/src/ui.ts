@@ -1,7 +1,11 @@
 import { runtimeFileIO } from '@napgram/runtime-kit'
 import type { FastifyInstance } from 'fastify'
 import { basename, joinPath, resolvePath } from './path-utils.js'
-const bunRuntime = (globalThis as typeof globalThis & { Bun: { file(path: string): { stream(): ReadableStream<Uint8Array> } } }).Bun
+const bunRuntime = (
+  globalThis as typeof globalThis & {
+    Bun: { file(path: string): { stream(): ReadableStream<Uint8Array> } }
+  }
+).Bun
 
 import { env } from './web-deps.js'
 import { ErrorResponses, getMimeType } from './web-http.js'
@@ -38,14 +42,12 @@ export default async function (fastify: FastifyInstance) {
 
         // 直接返回响应体
         return new Uint8Array(await response.arrayBuffer())
-      }
-      catch (err) {
+      } catch (err) {
         request.log.error('Proxy error', err)
         return reply.code(502).send({ error: 'Bad Gateway' })
       }
     })
-  }
-  else if (env.UI_PATH) {
+  } else if (env.UI_PATH) {
     // 提供静态资源
     const assetsPath = joinPath(env.UI_PATH, 'assets')
     fastify.get('/assets/*', async (req: any, reply: any) => {
@@ -61,7 +63,7 @@ export default async function (fastify: FastifyInstance) {
         return ErrorResponses.forbidden(reply)
       }
 
-      if (!await runtimeFileIO.exists(filePath)) {
+      if (!(await runtimeFileIO.exists(filePath))) {
         return ErrorResponses.notFound(reply)
       }
 

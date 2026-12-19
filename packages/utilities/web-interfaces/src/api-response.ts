@@ -1,6 +1,8 @@
 export class ApiResponse {
   static success<T = unknown>(data?: T, message?: string) {
-    const response: { success: true, data?: T, message?: string } = { success: true }
+    const response: { success: true; data?: T; message?: string } = {
+      success: true,
+    }
 
     if (data !== undefined) {
       response.data = data
@@ -14,19 +16,27 @@ export class ApiResponse {
   }
 
   static error(message: string, error?: unknown) {
-    const response: { success: false, message: string, error?: string } = {
+    const response: { success: false; message: string; error?: string } = {
       success: false,
       message,
     }
 
     if (error) {
-      response.error = typeof error === 'string' ? error : ((error as any)?.message || String(error))
+      response.error =
+        typeof error === 'string'
+          ? error
+          : (error as any)?.message || String(error)
     }
 
     return response
   }
 
-  static paginated<T = unknown>(items: T[], total: number, page: number, pageSize: number) {
+  static paginated<T = unknown>(
+    items: T[],
+    total: number,
+    page: number,
+    pageSize: number,
+  ) {
     return {
       success: true as const,
       items,

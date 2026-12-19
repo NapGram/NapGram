@@ -59,13 +59,21 @@ const PERMISSION_LEVEL: Record<AdminPermission, number> = {
 }
 
 export function normalizeAdminRole(value: unknown): AdminRole {
-  if (value === 'super_admin' || value === 'admin' || value === 'moderator' || value === 'viewer') {
+  if (
+    value === 'super_admin' ||
+    value === 'admin' ||
+    value === 'moderator' ||
+    value === 'viewer'
+  ) {
     return value
   }
   return 'admin'
 }
 
-export function hasAdminPermission(role: AdminRole | undefined, permission: AdminPermission): boolean {
+export function hasAdminPermission(
+  role: AdminRole | undefined,
+  permission: AdminPermission,
+): boolean {
   if (!role) {
     return false
   }

@@ -1,6 +1,8 @@
 export type WorkMode = 'personal' | 'group' | 'public'
-export type InstanceLifecycleStatus = 'starting' | 'running' | 'stopping' | 'stopped' | 'error'
-export type PersonalUserBotStatus = 'disabled' | 'not-configured' | 'starting' | 'running' | 'stopped' | 'error'
+export type InstanceLifecycleStatus =
+  'starting' | 'running' | 'stopping' | 'stopped' | 'error'
+export type PersonalUserBotStatus =
+  'disabled' | 'not-configured' | 'starting' | 'running' | 'stopped' | 'error'
 
 export interface PersonalModeDiagnostics {
   workMode: WorkMode

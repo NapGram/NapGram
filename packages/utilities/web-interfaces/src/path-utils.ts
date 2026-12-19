@@ -7,8 +7,7 @@ function normalizePath(value: string): string {
     if (part === '..') {
       if (normalized.at(-1) && normalized.at(-1) !== '..') normalized.pop()
       else if (!absolute) normalized.push(part)
-    }
-    else normalized.push(part)
+    } else normalized.push(part)
   }
   const result = normalized.join('/')
   if (absolute) return `/${result}`
@@ -27,7 +26,11 @@ export function resolvePath(...parts: string[]): string {
 export function dirname(filePath: string): string {
   const normalized = normalizePath(filePath)
   const index = normalized.lastIndexOf('/')
-  return index > 0 ? normalized.slice(0, index) : normalized.startsWith('/') ? '/' : '.'
+  return index > 0
+    ? normalized.slice(0, index)
+    : normalized.startsWith('/')
+      ? '/'
+      : '.'
 }
 
 export function basename(filePath: string): string {
@@ -45,8 +48,17 @@ export function relativePath(from: string, to: string): string {
   const base = resolvePath(from).split('/').filter(Boolean)
   const target = resolvePath(to).split('/').filter(Boolean)
   let common = 0
-  while (common < base.length && common < target.length && base[common] === target[common]) common++
-  return [...base.slice(common).map(() => '..'), ...target.slice(common)].join('/') || ''
+  while (
+    common < base.length &&
+    common < target.length &&
+    base[common] === target[common]
+  )
+    common++
+  return (
+    [...base.slice(common).map(() => '..'), ...target.slice(common)].join(
+      '/',
+    ) || ''
+  )
 }
 
 export function isAbsolute(filePath: string): boolean {

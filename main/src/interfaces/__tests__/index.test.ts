@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 
 const fileManagerRoutes = (() => mock())()
 const logger = (() => ({
@@ -12,7 +20,9 @@ const webPluginRouteState = (() => ({
   active: new Set<string>(),
 }))()
 const runtimeKitMocks = (() => ({
-  hasPluginWebRoutes: mock((pluginId: string) => webPluginRouteState.registered.has(String(pluginId || '').trim())),
+  hasPluginWebRoutes: mock((pluginId: string) =>
+    webPluginRouteState.registered.has(String(pluginId || '').trim()),
+  ),
   markPluginWebRoutes: mock((pluginId: string) => {
     const id = String(pluginId || '').trim()
     if (!id) {
@@ -35,7 +45,9 @@ const runtimeKitMocks = (() => ({
       webPluginRouteState.active.delete(id)
     }
   }),
-  isPluginWebRoutesActive: mock((pluginId: string) => webPluginRouteState.active.has(String(pluginId || '').trim())),
+  isPluginWebRoutesActive: mock((pluginId: string) =>
+    webPluginRouteState.active.has(String(pluginId || '').trim()),
+  ),
   resetPluginWebRoutesRegistry: mock(() => {
     webPluginRouteState.registered.clear()
     webPluginRouteState.active.clear()
@@ -103,7 +115,9 @@ describe('web interfaces', () => {
     await app.ready()
 
     expect(register).toHaveBeenCalledTimes(2)
-    expect(logger.debug).toHaveBeenCalledWith('Web routes already registered for plugin: plugin-a')
+    expect(logger.debug).toHaveBeenCalledWith(
+      'Web routes already registered for plugin: plugin-a',
+    )
   })
 
   it('creates a fresh server after stopServer', async () => {
@@ -128,7 +142,11 @@ describe('web interfaces', () => {
     const response = await app.inject({ method: 'GET', url: '/test-error' })
     expect(response.statusCode).toBe(500)
     expect(response.json()).toEqual({ message: 'test error message' })
-    expect(logger.error).toHaveBeenCalledWith('GET', '/test-error', 'test error message')
+    expect(logger.error).toHaveBeenCalledWith(
+      'GET',
+      '/test-error',
+      'test error message',
+    )
   })
 
   it('getWebApi returns registerRoutes function', async () => {
@@ -138,7 +156,12 @@ describe('web interfaces', () => {
   })
 
   it('stores and clears the runtime bridge on the host app', async () => {
-    const { configureRuntimeBridge, createServer, getRuntimeBridge, stopServer } = await import('../index')
+    const {
+      configureRuntimeBridge,
+      createServer,
+      getRuntimeBridge,
+      stopServer,
+    } = await import('../index')
     const app = createServer()
     const bridge = {
       getInstance: mock(),
@@ -161,8 +184,7 @@ describe('web interfaces', () => {
       expect(app).toBeDefined()
       expect(logger.info).toHaveBeenCalledWith('Listening on', 8080)
       await stopServer()
-    }
-    catch (e: any) {
+    } catch (e: any) {
       // Port binding may be restricted in sandboxed test runs.
       if (e.code === 'EADDRINUSE' || e.code === 'EPERM') {
         await stopServer()
@@ -186,7 +208,10 @@ describe('web interfaces', () => {
     spyOn(app, 'listen').mockRejectedValueOnce(new Error('Mock listen error'))
 
     await expect(startServer(app)).rejects.toThrow('Mock listen error')
-    expect(logger.error).toHaveBeenCalledWith('Failed to start web server:', expect.any(Error))
+    expect(logger.error).toHaveBeenCalledWith(
+      'Failed to start web server:',
+      expect.any(Error),
+    )
     await stopServer()
   })
 
@@ -194,7 +219,9 @@ describe('web interfaces', () => {
     const { createServer, stopServer } = await import('../index')
     const app = createServer()
     // app is currently assigned to 'server' internally since createServer assigns it
-    spyOn(app, 'close').mockRejectedValueOnce(Object.assign(new Error('Unknown close error'), { code: 'UNKNOWN_CODE' }))
+    spyOn(app, 'close').mockRejectedValueOnce(
+      Object.assign(new Error('Unknown close error'), { code: 'UNKNOWN_CODE' }),
+    )
 
     await expect(stopServer()).rejects.toThrow('Unknown close error')
   })

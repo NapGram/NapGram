@@ -21,10 +21,8 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const key of ENV_KEYS) {
-    if (originalEnv[key] === undefined)
-      delete bunRuntime.env[key]
-    else
-      bunRuntime.env[key] = originalEnv[key]
+    if (originalEnv[key] === undefined) delete bunRuntime.env[key]
+    else bunRuntime.env[key] = originalEnv[key]
   }
 })
 
@@ -53,7 +51,9 @@ describe('readStringEnv', () => {
     bunRuntime.env.TEST_STRING_ENV_1 = ''
     bunRuntime.env.TEST_STRING_ENV_2 = '  hello  '
 
-    expect(readStringEnv(['TEST_STRING_ENV_1', 'TEST_STRING_ENV_2'])).toBe('hello')
+    expect(readStringEnv(['TEST_STRING_ENV_1', 'TEST_STRING_ENV_2'])).toBe(
+      'hello',
+    )
   })
 
   it('returns empty string when no keys are set', () => {

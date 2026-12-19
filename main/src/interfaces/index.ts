@@ -60,7 +60,10 @@ export function getRuntimeBridge(app: App) {
   return tryGetWebRuntimeBridge(app)
 }
 
-export function registerWebRoutes(register: (app: App) => void, pluginId?: string) {
+export function registerWebRoutes(
+  register: (app: App) => void,
+  pluginId?: string,
+) {
   const app = createServer()
 
   if (pluginId) {
@@ -104,8 +107,7 @@ export async function startServer(app = createServer()) {
     })
     log.info('Listening on', env.LISTEN_PORT)
     return app
-  }
-  catch (err) {
+  } catch (err) {
     log.error('Failed to start web server:', err)
     throw err
   }
@@ -123,14 +125,12 @@ export async function stopServer() {
   try {
     await app.close()
     log.info('Web server stopped')
-  }
-  catch (error) {
+  } catch (error) {
     const code = (error as { code?: string })?.code
     if (code !== 'FST_ERR_REOPENED_CLOSE_SERVER') {
       throw error
     }
-  }
-  finally {
+  } finally {
     clearWebRuntimeBridge(app)
     resetPluginWebRoutesRegistry()
   }

@@ -38,7 +38,7 @@ describe('jsonCardConverter', () => {
           name: 'Place',
           address: 'Addr',
         },
-        'detail_1': {
+        detail_1: {
           title: 'Title',
           desc: 'Desc',
           url: 'm.q.qq.com/abc',

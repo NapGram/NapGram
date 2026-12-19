@@ -22,7 +22,7 @@ export class QQMessageHandler {
     private readonly mapper: ForwardMapper,
     private readonly replyResolver: ReplyResolver,
     private readonly telegramSender: TelegramSender,
-  ) { }
+  ) {}
 
   /**
    * 处理 QQ 消息
@@ -34,15 +34,27 @@ export class QQMessageHandler {
     }
 
     try {
-      const qqChatType = msg.chat.type === 'private' ? 'private' : msg.chat.type === 'channel' ? 'channel' : 'group'
-      const pair = await findPairByQQWithChatType(this.forwardMap, this.instance.id, msg.chat.id, qqChatType)
+      const qqChatType =
+        msg.chat.type === 'private'
+          ? 'private'
+          : msg.chat.type === 'channel'
+            ? 'channel'
+            : 'group'
+      const pair = await findPairByQQWithChatType(
+        this.forwardMap,
+        this.instance.id,
+        msg.chat.id,
+        qqChatType,
+      )
       if (!pair) {
         logger.debug(`No TG mapping for QQ chat ${msg.chat.id}`)
         return
       }
 
       const tgChatId = Number(pair.tgChatId)
-      logger.info(`Forwarding using pair: QQ=${pair.qqRoomId} -> TG=${pair.tgChatId}, Thread=${pair.tgThreadId}`)
+      logger.info(
+        `Forwarding using pair: QQ=${pair.qqRoomId} -> TG=${pair.tgChatId}, Thread=${pair.tgThreadId}`,
+      )
       const chat = await this.instance.tgBot.getChat(tgChatId)
 
       // 处理回复
@@ -50,21 +62,38 @@ export class QQMessageHandler {
         msg,
         pair.instanceId,
         pair.qqRoomId,
-        pair.qqChatType === 'private' ? 'private' : pair.qqChatType === 'channel' ? 'channel' : 'group',
+        pair.qqChatType === 'private'
+          ? 'private'
+          : pair.qqChatType === 'channel'
+            ? 'channel'
+            : 'group',
       )
 
-      const sentMsg = await this.telegramSender.sendToTelegram(chat, msg, pair, replyToMsgId ? Number(replyToMsgId) : undefined, this.modeService.nicknameMode)
+      const sentMsg = await this.telegramSender.sendToTelegram(
+        chat,
+        msg,
+        pair,
+        replyToMsgId ? Number(replyToMsgId) : undefined,
+        this.modeService.nicknameMode,
+      )
 
       if (sentMsg) {
-        await this.mapper.saveMessage(msg, sentMsg, pair.instanceId, pair.qqRoomId, BigInt(tgChatId))
-        logger.info(`QQ message ${msg.id} forwarded to TG ${tgChatId} (TG ID: ${sentMsg.id})`)
+        await this.mapper.saveMessage(
+          msg,
+          sentMsg,
+          pair.instanceId,
+          pair.qqRoomId,
+          BigInt(tgChatId),
+        )
+        logger.info(
+          `QQ message ${msg.id} forwarded to TG ${tgChatId} (TG ID: ${sentMsg.id})`,
+        )
 
         // 发布消息事件到插件系统（QQ 侧消息）
         try {
           const eventPublisher = getEventPublisher()
           const qqClient = this.instance.qqClient
-          if (!qqClient)
-            throw new Error('QQ client not initialized')
+          if (!qqClient) throw new Error('QQ client not initialized')
 
           const contentToText = () => {
             const parts = (msg.content || [])
@@ -73,8 +102,8 @@ export class QQMessageHandler {
             return parts.join(' ').trim()
           }
 
-          const channelType
-            = msg.chat.type === 'private'
+          const channelType =
+            msg.chat.type === 'private'
               ? 'private'
               : msg.chat.type === 'group'
                 ? 'group'
@@ -98,15 +127,24 @@ export class QQMessageHandler {
             },
             raw: msg,
             reply: async (content: any) => {
-              const text = typeof content === 'string'
-                ? content
-                : Array.isArray(content)
-                  ? content.map((x: any) => (x?.type === 'text' ? String(x.data?.text ?? '') : '')).join('')
-                  : String(content ?? '')
+              const text =
+                typeof content === 'string'
+                  ? content
+                  : Array.isArray(content)
+                    ? content
+                        .map((x: any) =>
+                          x?.type === 'text' ? String(x.data?.text ?? '') : '',
+                        )
+                        .join('')
+                    : String(content ?? '')
               const receipt = await qqClient.sendMessage(String(msg.chat.id), {
                 id: `plugin-reply-${Date.now()}`,
                 platform: 'qq',
-                sender: { id: String(qqClient.uin), name: qqClient.nickname, isBot: true },
+                sender: {
+                  id: String(qqClient.uin),
+                  name: qqClient.nickname,
+                  isBot: true,
+                },
                 chat: { id: String(msg.chat.id), type: msg.chat.type },
                 content: [{ type: 'text', data: { text } }],
                 timestamp: Date.now(),
@@ -114,15 +152,24 @@ export class QQMessageHandler {
               return { messageId: receipt.messageId, timestamp: Date.now() }
             },
             send: async (content: any) => {
-              const text = typeof content === 'string'
-                ? content
-                : Array.isArray(content)
-                  ? content.map((x: any) => (x?.type === 'text' ? String(x.data?.text ?? '') : '')).join('')
-                  : String(content ?? '')
+              const text =
+                typeof content === 'string'
+                  ? content
+                  : Array.isArray(content)
+                    ? content
+                        .map((x: any) =>
+                          x?.type === 'text' ? String(x.data?.text ?? '') : '',
+                        )
+                        .join('')
+                    : String(content ?? '')
               const receipt = await qqClient.sendMessage(String(msg.chat.id), {
                 id: `plugin-send-${Date.now()}`,
                 platform: 'qq',
-                sender: { id: String(qqClient.uin), name: qqClient.nickname, isBot: true },
+                sender: {
+                  id: String(qqClient.uin),
+                  name: qqClient.nickname,
+                  isBot: true,
+                },
                 chat: { id: String(msg.chat.id), type: msg.chat.type },
                 content: [{ type: 'text', data: { text } }],
                 timestamp: Date.now(),
@@ -133,13 +180,14 @@ export class QQMessageHandler {
               logger.warn('[Plugin] Recall not implemented for QQ events')
             },
           })
-        }
-        catch (publishError) {
-          logger.warn('Failed to publish QQ message event to plugin system:', publishError)
+        } catch (publishError) {
+          logger.warn(
+            'Failed to publish QQ message event to plugin system:',
+            publishError,
+          )
         }
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error(error, 'Failed to forward QQ message:')
     }
   }

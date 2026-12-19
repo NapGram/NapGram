@@ -1,72 +1,52 @@
 {
-    "$schema": "https://turbo.build/schema.json",
-    "globalDependencies": [
-        "bun.lock",
-        "tsconfig.base.json",
-        "tsconfig.json",
-        "oxlint.json"
-    ],
-    "tasks": {
-        "build": {
-            "dependsOn": [
-                "^build"
-            ],
-            "inputs": [
-                "src/**",
-                "tools/**",
-                "build.ts",
-                "package.json",
-                "tsconfig*.json"
-            ],
-            "outputs": [
-                "build/**",
-                "dist/**"
-            ]
-        },
-        "type-check": {
-            "dependsOn": [
-                "^build"
-            ],
-            "inputs": [
-                "src/**",
-                "package.json",
-                "tsconfig*.json"
-            ],
-            "outputs": []
-        },
-        "test": {
-            "dependsOn": [
-                "^build"
-            ],
-            "env": [
-                "DATABASE_URL",
-                "PGHOST",
-                "PGPORT",
-                "PGUSER",
-                "PGPASSWORD",
-                "PGDATABASE",
-                "DATA_DIR"
-            ],
-            "inputs": [
-                "src/**",
-                "tests/**",
-                "test/**",
-                "package.json",
-                "tsconfig*.json"
-            ],
-            "outputs": []
-        },
-        "lint": {
-            "dependsOn": [
-                "^build"
-            ],
-            "inputs": [
-                "src/**",
-                "tools/**",
-                "package.json",
-                "tsconfig*.json"
-            ],
-            "outputs": []
-        }
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "bun.lock",
+    "tsconfig.base.json",
+    "tsconfig.json",
+    "oxlint.json"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**",
+        "tools/**",
+        "build.ts",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": ["build/**", "dist/**"]
+    },
+    "type-check": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "package.json", "tsconfig*.json"],
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "env": [
+        "DATABASE_URL",
+        "PGHOST",
+        "PGPORT",
+        "PGUSER",
+        "PGPASSWORD",
+        "PGDATABASE",
+        "DATA_DIR"
+      ],
+      "inputs": [
+        "src/**",
+        "tests/**",
+        "test/**",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
+    "lint": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "tools/**", "package.json", "tsconfig*.json"],
+      "outputs": []
     }
+  }
 }

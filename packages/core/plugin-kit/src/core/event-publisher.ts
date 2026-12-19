@@ -16,8 +16,17 @@ export const EventPublisher = {
   /**
    * 发布消息创建事件 (兼容性保留)
    */
-  async publishMessageCreated(instanceId: number, message: any, pair?: any): Promise<void> {
-    await globalEventBus.publish('message-created', { instanceId, message, pair, timestamp: Date.now() })
+  async publishMessageCreated(
+    instanceId: number,
+    message: any,
+    pair?: any,
+  ): Promise<void> {
+    await globalEventBus.publish('message-created', {
+      instanceId,
+      message,
+      pair,
+      timestamp: Date.now(),
+    })
   },
 
   async publishNotice(event: any): Promise<void> {
@@ -34,7 +43,7 @@ export const EventPublisher = {
 
   async publishInstanceStatus(event: any): Promise<void> {
     await globalEventBus.publish('instance-status', event)
-  }
+  },
 }
 
 /**

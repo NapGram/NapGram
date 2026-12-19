@@ -1,5 +1,14 @@
 import * as performanceMonitorModule from '@napgram/infra-kit'
-import { afterEach, beforeEach, describe, expect, it, jest, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { CacheManager } from '../CacheManager'
 
 describe('cacheManager', () => {
@@ -94,7 +103,9 @@ describe('cacheManager', () => {
       const value = cache.get('key1')
 
       expect(value).toBe('value1')
-      expect(performanceMonitorModule.performanceMonitor.recordCacheHit).toHaveBeenCalled()
+      expect(
+        performanceMonitorModule.performanceMonitor.recordCacheHit,
+      ).toHaveBeenCalled()
     })
 
     it('should return null for non-existent key', () => {
@@ -103,7 +114,9 @@ describe('cacheManager', () => {
       const value = cache.get('nonexistent')
 
       expect(value).toBeNull()
-      expect(performanceMonitorModule.performanceMonitor.recordCacheMiss).toHaveBeenCalled()
+      expect(
+        performanceMonitorModule.performanceMonitor.recordCacheMiss,
+      ).toHaveBeenCalled()
     })
 
     it('should return null for expired item', () => {
@@ -117,7 +130,9 @@ describe('cacheManager', () => {
       const value = cache.get('key1')
 
       expect(value).toBeNull()
-      expect(performanceMonitorModule.performanceMonitor.recordCacheMiss).toHaveBeenCalled()
+      expect(
+        performanceMonitorModule.performanceMonitor.recordCacheMiss,
+      ).toHaveBeenCalled()
     })
 
     it('should increment hit count on access', () => {
@@ -403,7 +418,7 @@ describe('cacheManager', () => {
     it('should no-op when evictLRU runs on empty cache', () => {
       const cache = new CacheManager<string>()
 
-            ;(cache as any).evictLRU()
+      ;(cache as any).evictLRU()
 
       expect(cache.size()).toBe(0)
     })

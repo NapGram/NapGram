@@ -8,7 +8,7 @@ const logger = getLogger('HelpCommandHandler')
  * 帮助命令处理器
  */
 export class HelpCommandHandler {
-  constructor(private readonly context: CommandContext) { }
+  constructor(private readonly context: CommandContext) {}
 
   async execute(msg: UnifiedMessage, _args: string[]): Promise<void> {
     const commandList: string[] = []
@@ -16,8 +16,7 @@ export class HelpCommandHandler {
 
     for (const [name, command] of this.context.registry.getAll()) {
       // 跳过别名
-      if (name !== command.name)
-        continue
+      if (name !== command.name) continue
 
       processedCommands.add(command.name)
 
@@ -37,8 +36,7 @@ export class HelpCommandHandler {
 
     try {
       await this.context.replyBoth(msg, helpText, 'help')
-    }
-    catch (e) {
+    } catch (e) {
       logger.warn('发送帮助信息失败', e)
     }
     logger.info('Help command executed')

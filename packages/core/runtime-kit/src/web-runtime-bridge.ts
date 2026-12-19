@@ -1,6 +1,8 @@
 import type { IInstance, RuntimeReport } from './runtime-types.js'
 
-const WEB_RUNTIME_BRIDGE_SYMBOL = Symbol.for('@napgram/runtime-kit/web-runtime-bridge')
+const WEB_RUNTIME_BRIDGE_SYMBOL = Symbol.for(
+  '@napgram/runtime-kit/web-runtime-bridge',
+)
 export const WEB_RUNTIME_BRIDGE_DECORATOR = 'napgramRuntimeBridge'
 
 export interface WebRuntimeBridge {
@@ -21,12 +23,15 @@ function isDecoratableHost(target: object): target is object & DecoratableHost {
   return typeof (target as DecoratableHost).decorate === 'function'
 }
 
-export function setWebRuntimeBridge(target: object, bridge: WebRuntimeBridge): void {
+export function setWebRuntimeBridge(
+  target: object,
+  bridge: WebRuntimeBridge,
+): void {
   if (isDecoratableHost(target)) {
     if (target.hasDecorator?.(WEB_RUNTIME_BRIDGE_DECORATOR)) {
-      ;(target as Record<string, unknown>)[WEB_RUNTIME_BRIDGE_DECORATOR] = bridge
-    }
-    else {
+      ;(target as Record<string, unknown>)[WEB_RUNTIME_BRIDGE_DECORATOR] =
+        bridge
+    } else {
       target.decorate?.(WEB_RUNTIME_BRIDGE_DECORATOR, bridge)
     }
   }
@@ -43,8 +48,7 @@ export function clearWebRuntimeBridge(target: object): void {
   try {
     ;(target as Record<string, unknown>)[WEB_RUNTIME_BRIDGE_DECORATOR] = null
     delete (target as Record<string, unknown>)[WEB_RUNTIME_BRIDGE_DECORATOR]
-  }
-  catch {
+  } catch {
     // Fastify decorations may not be configurable on some hosts.
   }
   ;(target as Record<PropertyKey, unknown>)[WEB_RUNTIME_BRIDGE_SYMBOL] = null
@@ -94,19 +98,28 @@ export function resetPluginWebRoutesRegistry(): void {
   activePluginWebRoutes.clear()
 }
 
-export function tryGetWebRuntimeBridge(target: object): WebRuntimeBridge | null {
-  const bridgeBySymbol = (target as Record<PropertyKey, unknown>)[WEB_RUNTIME_BRIDGE_SYMBOL] as WebRuntimeBridge | undefined
+export function tryGetWebRuntimeBridge(
+  target: object,
+): WebRuntimeBridge | null {
+  const bridgeBySymbol = (target as Record<PropertyKey, unknown>)[
+    WEB_RUNTIME_BRIDGE_SYMBOL
+  ] as WebRuntimeBridge | undefined
   if (bridgeBySymbol) {
     return bridgeBySymbol
   }
 
-  return ((target as Record<string, unknown>)[WEB_RUNTIME_BRIDGE_DECORATOR] as WebRuntimeBridge | undefined) ?? null
+  return (
+    ((target as Record<string, unknown>)[WEB_RUNTIME_BRIDGE_DECORATOR] as
+      WebRuntimeBridge | undefined) ?? null
+  )
 }
 
 export function getWebRuntimeBridge(target: object): WebRuntimeBridge {
   const bridge = tryGetWebRuntimeBridge(target)
   if (!bridge) {
-    throw new Error('Web runtime bridge is not configured on the host application.')
+    throw new Error(
+      'Web runtime bridge is not configured on the host application.',
+    )
   }
   return bridge
 }

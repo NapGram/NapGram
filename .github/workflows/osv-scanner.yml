@@ -13,13 +13,13 @@ name: OSV-Scanner
 
 on:
   pull_request:
-    branches: [ "dev" ]
+    branches: ['dev']
   merge_group:
-    branches: [ "dev" ]
+    branches: ['dev']
   schedule:
     - cron: '17 7 * * 0'
   push:
-    branches: [ "dev" ]
+    branches: ['dev']
 
 permissions:
   # Required by upstream reusable workflow
@@ -36,7 +36,7 @@ concurrency:
 jobs:
   scan-scheduled:
     if: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e" # v2.8.0
+    uses: 'google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e' # v2.8.0
     with:
       # Example of specifying custom arguments
       scan-args: |-
@@ -45,7 +45,7 @@ jobs:
         ./
   scan-pr:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e" # v2.8.0
+    uses: 'google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e' # v2.8.0
     with:
       # Example of specifying custom arguments
       scan-args: |-

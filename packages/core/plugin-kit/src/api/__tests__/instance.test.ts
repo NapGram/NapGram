@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, it, mock, jest, setSystemTime } from 'bun:test'
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  jest,
+  setSystemTime,
+} from 'bun:test'
 import { createInstanceAPI, InstanceAPIImpl } from '../instance.js'
 import type { PluginInstancesResolver } from '../../core/interfaces.js'
 
@@ -19,9 +27,15 @@ describe('instanceAPI', () => {
   it('throws when resolver is missing', async () => {
     const api = createInstanceAPI()
 
-    await expect(api.list()).rejects.toThrow('Instances resolver not configured')
-    await expect(api.get(1)).rejects.toThrow('Instances resolver not configured')
-    await expect(api.getStatus(1)).rejects.toThrow('Instances resolver not configured')
+    await expect(api.list()).rejects.toThrow(
+      'Instances resolver not configured',
+    )
+    await expect(api.get(1)).rejects.toThrow(
+      'Instances resolver not configured',
+    )
+    await expect(api.getStatus(1)).rejects.toThrow(
+      'Instances resolver not configured',
+    )
   })
 
   it('lists instances with mapped info', async () => {

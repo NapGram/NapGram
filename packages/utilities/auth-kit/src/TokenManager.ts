@@ -12,29 +12,41 @@ export class TokenManager {
    * 生成随机 token
    */
   static generateToken(): string {
-    return crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '')
+    return (
+      crypto.randomUUID().replaceAll('-', '') +
+      crypto.randomUUID().replaceAll('-', '')
+    )
   }
 
   /**
    * 验证 Access Token
    */
-  static async verifyAccessToken(token: string): Promise<{ createdBy?: number } | null> {
-    const rows = await db.select().from(schema.accessToken).where(and(
-      eq(schema.accessToken.token, token),
-      eq(schema.accessToken.isActive, true),
-      or(
-        isNull(schema.accessToken.expiresAt),
-        gt(schema.accessToken.expiresAt, new Date())
+  static async verifyAccessToken(
+    token: string,
+  ): Promise<{ createdBy?: number } | null> {
+    const rows = await db
+      .select()
+      .from(schema.accessToken)
+      .where(
+        and(
+          eq(schema.accessToken.token, token),
+          eq(schema.accessToken.isActive, true),
+          or(
+            isNull(schema.accessToken.expiresAt),
+            gt(schema.accessToken.expiresAt, new Date()),
+          ),
+        ),
       )
-    )).limit(1)
+      .limit(1)
     const accessToken = rows[0]
 
     if (accessToken) {
       // 更新最后使用时间
-      await db.update(schema.accessToken)
+      await db
+        .update(schema.accessToken)
         .set({ lastUsedAt: new Date() })
         .where(eq(schema.accessToken.id, accessToken.id))
-        .catch(() => { })
+        .catch(() => {})
       return { createdBy: accessToken.createdBy ?? undefined }
     }
 
@@ -44,11 +56,13 @@ export class TokenManager {
   /**
    * 验证 Session Token
    */
-  static async verifySessionToken(token: string): Promise<{ userId: number, role: AdminRole } | null> {
+  static async verifySessionToken(
+    token: string,
+  ): Promise<{ userId: number; role: AdminRole } | null> {
     const session = await db.query.adminSession.findFirst({
       where: and(
         eq(schema.adminSession.token, token),
-        gt(schema.adminSession.expiresAt, new Date())
+        gt(schema.adminSession.expiresAt, new Date()),
       ),
       with: {
         user: true,
@@ -56,7 +70,10 @@ export class TokenManager {
     })
 
     if (session && session.user.isActive) {
-      return { userId: session.user.id, role: normalizeAdminRole(session.user.role) }
+      return {
+        userId: session.user.id,
+        role: normalizeAdminRole(session.user.role),
+      }
     }
 
     return null
@@ -110,7 +127,8 @@ export class TokenManager {
    * 撤销 Access Token
    */
   static async revokeAccessToken(token: string): Promise<boolean> {
-    const result = await db.update(schema.accessToken)
+    const result = await db
+      .update(schema.accessToken)
       .set({ isActive: false })
       .where(eq(schema.accessToken.token, token))
       .returning()
@@ -122,7 +140,8 @@ export class TokenManager {
    * 撤销 Session Token（登出）
    */
   static async revokeSessionToken(token: string): Promise<boolean> {
-    const result = await db.delete(schema.adminSession)
+    const result = await db
+      .delete(schema.adminSession)
       .where(eq(schema.adminSession.token, token))
       .returning()
 
@@ -133,7 +152,8 @@ export class TokenManager {
    * 清理过期的 tokens
    */
   static async cleanupExpiredTokens(): Promise<void> {
-    await db.delete(schema.adminSession)
+    await db
+      .delete(schema.adminSession)
       .where(lt(schema.adminSession.expiresAt, new Date()))
   }
 
@@ -147,7 +167,11 @@ export class TokenManager {
   /**
    * 验证 token（统一入口，支持 Access Token、Session Token、Env Token）
    */
-  static async verifyToken(token: string): Promise<{ type: 'access' | 'session' | 'env', userId?: number, role: AdminRole } | null> {
+  static async verifyToken(token: string): Promise<{
+    type: 'access' | 'session' | 'env'
+    userId?: number
+    role: AdminRole
+  } | null> {
     // 1. 检查环境变量 token
     const envToken = this.getEnvAdminToken()
     if (envToken && token === envToken) {
@@ -166,7 +190,11 @@ export class TokenManager {
         columns: { id: true, isActive: true, role: true },
       })
       if (user?.isActive) {
-        return { type: 'access', userId: user.id, role: normalizeAdminRole(user.role) }
+        return {
+          type: 'access',
+          userId: user.id,
+          role: normalizeAdminRole(user.role),
+        }
       }
       return null
     }
@@ -174,7 +202,11 @@ export class TokenManager {
     // 3. 检查 Session Token
     const sessionData = await this.verifySessionToken(token)
     if (sessionData) {
-      return { type: 'session', userId: sessionData.userId, role: sessionData.role }
+      return {
+        type: 'session',
+        userId: sessionData.userId,
+        role: sessionData.role,
+      }
     }
 
     return null
@@ -199,7 +231,10 @@ export class PasswordUtil {
   /**
    * 验证密码
    */
-  static async verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  static async verifyPassword(
+    password: string,
+    storedHash: string,
+  ): Promise<boolean> {
     if (password.length === 0) {
       return false
     }

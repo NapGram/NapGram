@@ -3,7 +3,10 @@ import type { ForwardMap } from '../../../runtime-types.js'
 import type { CommandContext } from './CommandContext.js'
 import { db, eq, schema } from '../../../capabilities/db.js'
 import { getLogger } from '../../../capabilities/logging.js'
-import { findPairByTGWithChatType, formatQqChatTypeLabel } from '../utils/ForwardPairChatType.js'
+import {
+  findPairByTGWithChatType,
+  formatQqChatTypeLabel,
+} from '../utils/ForwardPairChatType.js'
 
 const logger = getLogger('ForwardControlCommandHandler')
 
@@ -12,12 +15,16 @@ const logger = getLogger('ForwardControlCommandHandler')
  * 处理: forwardoff, forwardon, disable_qq_forward, enable_qq_forward, disable_tg_forward, enable_tg_forward
  */
 export class ForwardControlCommandHandler {
-  constructor(private readonly context: CommandContext) { }
+  constructor(private readonly context: CommandContext) {}
 
   /**
    * 执行转发控制命令
    */
-  async execute(msg: UnifiedMessage, args: string[], commandName: string): Promise<void> {
+  async execute(
+    msg: UnifiedMessage,
+    args: string[],
+    commandName: string,
+  ): Promise<void> {
     // 只在 Telegram 端处理这些命令
     if (msg.platform !== 'telegram') {
       return
@@ -28,7 +35,12 @@ export class ForwardControlCommandHandler {
 
     // 查找当前绑定
     const forwardMap = this.context.instance.forwardPairs as ForwardMap
-    const pair = await findPairByTGWithChatType(forwardMap, chatId, threadId, true)
+    const pair = await findPairByTGWithChatType(
+      forwardMap,
+      chatId,
+      threadId,
+      true,
+    )
 
     if (!pair) {
       await this.context.replyTG(chatId, '当前聊天未绑定任何 QQ 聊天', threadId)
@@ -70,7 +82,8 @@ export class ForwardControlCommandHandler {
 
     try {
       // 更新数据库
-      await db.update(schema.forwardPair)
+      await db
+        .update(schema.forwardPair)
         .set({ forwardMode: newMode })
         .where(eq(schema.forwardPair.id, pair.id))
 
@@ -78,13 +91,22 @@ export class ForwardControlCommandHandler {
       pair.forwardMode = newMode
 
       const bindingInfo = `${formatQqChatTypeLabel(pair.qqChatType)} ${pair.qqRoomId} ↔ TG ${pair.tgChatId}${threadId ? ` (话题 ${threadId})` : ''}`
-      await this.context.replyTG(chatId, `${message}\n\n绑定信息：${bindingInfo}`, threadId)
+      await this.context.replyTG(
+        chatId,
+        `${message}\n\n绑定信息：${bindingInfo}`,
+        threadId,
+      )
 
-      logger.info(`Forward control: ${commandName} for ${bindingInfo}, new mode: ${newMode || 'normal'}`)
-    }
-    catch (error) {
+      logger.info(
+        `Forward control: ${commandName} for ${bindingInfo}, new mode: ${newMode || 'normal'}`,
+      )
+    } catch (error) {
       logger.error('Failed to update forward mode:', error)
-      await this.context.replyTG(chatId, '❌ 更新转发模式失败，请查看日志', threadId)
+      await this.context.replyTG(
+        chatId,
+        '❌ 更新转发模式失败，请查看日志',
+        threadId,
+      )
     }
   }
 }

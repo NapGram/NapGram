@@ -8,7 +8,9 @@ interface BunPerformanceRuntime {
   generateHeapSnapshot: () => BunHeapSnapshot
 }
 
-const detectedBunRuntime = (globalThis as typeof globalThis & { Bun?: BunPerformanceRuntime }).Bun
+const detectedBunRuntime = (
+  globalThis as typeof globalThis & { Bun?: BunPerformanceRuntime }
+).Bun
 if (!detectedBunRuntime) {
   throw new Error('Bun runtime is required for PerformanceMonitor')
 }
@@ -98,12 +100,15 @@ export class PerformanceMonitor {
       p50Latency: this.percentile(this.metrics.messageLatency, 50),
       p95Latency: this.percentile(this.metrics.messageLatency, 95),
       p99Latency: this.percentile(this.metrics.messageLatency, 99),
-      errorRate: this.metrics.messageProcessed > 0
-        ? this.metrics.errorCount / this.metrics.messageProcessed
-        : 0,
-      cacheHitRate: (this.metrics.cacheHits + this.metrics.cacheMisses) > 0
-        ? this.metrics.cacheHits / (this.metrics.cacheHits + this.metrics.cacheMisses)
-        : 0,
+      errorRate:
+        this.metrics.messageProcessed > 0
+          ? this.metrics.errorCount / this.metrics.messageProcessed
+          : 0,
+      cacheHitRate:
+        this.metrics.cacheHits + this.metrics.cacheMisses > 0
+          ? this.metrics.cacheHits /
+            (this.metrics.cacheHits + this.metrics.cacheMisses)
+          : 0,
       memoryUsageMB: this.metrics.memoryUsage.heapUsed / 1024 / 1024,
     }
   }
@@ -139,14 +144,12 @@ export class PerformanceMonitor {
   }
 
   private average(arr: number[]): number {
-    if (arr.length === 0)
-      return 0
+    if (arr.length === 0) return 0
     return arr.reduce((a, b) => a + b, 0) / arr.length
   }
 
   private percentile(arr: number[], p: number): number {
-    if (arr.length === 0)
-      return 0
+    if (arr.length === 0) return 0
 
     const sorted = [...arr].sort((a, b) => a - b)
     const index = Math.ceil((p / 100) * sorted.length) - 1

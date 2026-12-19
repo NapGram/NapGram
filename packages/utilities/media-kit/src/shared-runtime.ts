@@ -2,13 +2,14 @@ import { env } from '@napgram/env-kit'
 import { getLogger } from '@napgram/logger-kit'
 import { runtimeFileIO } from './bun-file-io.js'
 
-const joinPath = (...parts: string[]) => parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
+const joinPath = (...parts: string[]) =>
+  parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
 
 const TEMP_PATH = joinPath(env.DATA_DIR, 'temp')
 
 const temp = {
   TEMP_PATH,
-  async createTempFile(options?: { postfix?: string, prefix?: string }) {
+  async createTempFile(options?: { postfix?: string; prefix?: string }) {
     await runtimeFileIO.mkdir(TEMP_PATH, { recursive: true })
     const prefix = options?.prefix || 'temp-'
     const filename = `${prefix}${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}${options?.postfix || '.tmp'}`
@@ -19,12 +20,11 @@ const temp = {
       cleanup: async () => {
         try {
           await runtimeFileIO.remove(filePath, { force: true })
-        }
-        catch {}
+        } catch {}
       },
     }
   },
-  file(options?: { postfix?: string, prefix?: string }) {
+  file(options?: { postfix?: string; prefix?: string }) {
     return temp.createTempFile(options)
   },
 }

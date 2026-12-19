@@ -1,7 +1,11 @@
 import { and, eq } from 'drizzle-orm'
 import type { PluginLogger } from '@napgram/sdk'
 import { matchesAnyIdentity, type AdminIdentityValue } from '@napgram/env-kit'
-import { userPermissions, commandPermissions, permissionAuditLogs } from '../database/schema.js'
+import {
+  userPermissions,
+  commandPermissions,
+  permissionAuditLogs,
+} from '../database/schema.js'
 import { PermissionLevel } from '../types/index.js'
 import type { UserPermission, PermissionCheckResult } from '../types/index.js'
 
@@ -14,7 +18,9 @@ type InstanceLike = {
   ownerTgId?: AdminIdentityValue
 }
 
-type InstanceResolver = (instanceId: number) => Promise<InstanceLike | null | undefined> | InstanceLike | null | undefined
+type InstanceResolver = (
+  instanceId: number,
+) => Promise<InstanceLike | null | undefined> | InstanceLike | null | undefined
 
 export interface PermissionDatabase {
   select(): any
@@ -48,17 +54,23 @@ export class PermissionService {
 
   constructor(
     private readonly db: PermissionDatabase,
-    private readonly logger: Pick<PluginLogger, 'debug' | 'info' | 'warn' | 'error'>,
+    private readonly logger: Pick<
+      PluginLogger,
+      'debug' | 'info' | 'warn' | 'error'
+    >,
     private readonly instanceResolver?: InstanceResolver,
-    private readonly options: PermissionServiceOptions = {}
-  ) { }
+    private readonly options: PermissionServiceOptions = {},
+  ) {}
 
   /**
    * 获取用户权限等级
    * @param userId 用户ID（格式：tg:u:123 或 qq:u:456）
    * @param instanceId 实例ID（可选，默认使用全局权限）
    */
-  async getPermissionLevel(userId: string, instanceId?: number): Promise<PermissionLevel> {
+  async getPermissionLevel(
+    userId: string,
+    instanceId?: number,
+  ): Promise<PermissionLevel> {
     const targetInstanceId = instanceId ?? 0
 
     // 1. 检查是否是系统所有者
@@ -67,7 +79,10 @@ export class PermissionService {
     }
 
     // 2. 检查是否是实例所有者
-    if (targetInstanceId !== 0 && await this.isInstanceOwner(userId, targetInstanceId)) {
+    if (
+      targetInstanceId !== 0 &&
+      (await this.isInstanceOwner(userId, targetInstanceId))
+    ) {
       return PermissionLevel.ADMIN
     }
 
@@ -94,8 +109,8 @@ export class PermissionService {
         .where(
           and(
             eq(userPermissions.userId, userId),
-            eq(userPermissions.instanceId, targetInstanceId)
-          )
+            eq(userPermissions.instanceId, targetInstanceId),
+          ),
         )
         .limit(1)
 
@@ -127,8 +142,8 @@ export class PermissionService {
           .where(
             and(
               eq(userPermissions.userId, userId),
-              eq(userPermissions.instanceId, 0)
-            )
+              eq(userPermissions.instanceId, 0),
+            ),
           )
           .limit(1)
 
@@ -167,28 +182,38 @@ export class PermissionService {
     commandName: string,
     requiredLevel: PermissionLevel,
     requireOwner = false,
-    instanceId?: number
+    instanceId?: number,
   ): Promise<PermissionCheckResult> {
     const targetInstanceId = instanceId ?? 0
 
     // 1. 读取命令配置（实例优先、全局兜底）
-    const commandConfig = await this.getCommandConfig(commandName, targetInstanceId)
-    const effectiveRequiredLevel = commandConfig ? commandConfig.requiredLevel : requiredLevel
-    const effectiveRequireOwner = commandConfig ? commandConfig.requireOwner === 1 : requireOwner
+    const commandConfig = await this.getCommandConfig(
+      commandName,
+      targetInstanceId,
+    )
+    const effectiveRequiredLevel = commandConfig
+      ? commandConfig.requiredLevel
+      : requiredLevel
+    const effectiveRequireOwner = commandConfig
+      ? commandConfig.requireOwner === 1
+      : requireOwner
 
     // 2. 检查命令是否被禁用
     if (commandConfig && !commandConfig.enabled) {
       return {
         allowed: false,
-        reason: '该命令已被禁用'
+        reason: '该命令已被禁用',
       }
     }
 
     // 3. 检查所有者要求
-    if (effectiveRequireOwner && !(await this.isInstanceOwner(userId, targetInstanceId))) {
+    if (
+      effectiveRequireOwner &&
+      !(await this.isInstanceOwner(userId, targetInstanceId))
+    ) {
       return {
         allowed: false,
-        reason: '此命令仅限实例所有者执行'
+        reason: '此命令仅限实例所有者执行',
       }
     }
 
@@ -199,7 +224,7 @@ export class PermissionService {
     if (userLevel > effectiveRequiredLevel) {
       return {
         allowed: false,
-        reason: `权限不足。需要: ${this.getLevelName(effectiveRequiredLevel)}，当前: ${this.getLevelName(userLevel)}`
+        reason: `权限不足。需要: ${this.getLevelName(effectiveRequiredLevel)}，当前: ${this.getLevelName(userLevel)}`,
       }
     }
 
@@ -218,22 +243,32 @@ export class PermissionService {
       expiresAt?: Date
       note?: string
       customPermissions?: Record<string, any>
-    }
+    },
   ): Promise<boolean> {
     const targetInstanceId = instanceId ?? 0
 
     // 检查操作者权限
-    const operatorLevel = await this.getPermissionLevel(operatorId, targetInstanceId)
+    const operatorLevel = await this.getPermissionLevel(
+      operatorId,
+      targetInstanceId,
+    )
 
     // 操作者不能授予比自己更高的权限
     if (operatorLevel > permissionLevel) {
-      this.logger.warn(`User ${operatorId} tried to grant higher permission than they have`)
+      this.logger.warn(
+        `User ${operatorId} tried to grant higher permission than they have`,
+      )
       return false
     }
 
     // 超级管理员权限只能由系统所有者授予
-    if (permissionLevel === PermissionLevel.SUPER_ADMIN && !this.isSystemOwner(operatorId)) {
-      this.logger.warn(`Non-owner ${operatorId} tried to grant SUPER_ADMIN permission`)
+    if (
+      permissionLevel === PermissionLevel.SUPER_ADMIN &&
+      !this.isSystemOwner(operatorId)
+    ) {
+      this.logger.warn(
+        `Non-owner ${operatorId} tried to grant SUPER_ADMIN permission`,
+      )
       return false
     }
 
@@ -261,7 +296,7 @@ export class PermissionService {
             expiresAt: options?.expiresAt,
             note: options?.note,
             customPermissions: options?.customPermissions || {},
-          }
+          },
         })
 
       // 清除缓存
@@ -277,10 +312,12 @@ export class PermissionService {
           permissionLevel,
           expiresAt: options?.expiresAt,
           note: options?.note,
-        }
+        },
       })
 
-      this.logger.info(`Permission granted: ${targetUserId} -> ${this.getLevelName(permissionLevel)}`)
+      this.logger.info(
+        `Permission granted: ${targetUserId} -> ${this.getLevelName(permissionLevel)}`,
+      )
 
       return true
     } catch (error) {
@@ -295,7 +332,7 @@ export class PermissionService {
   async revokePermission(
     targetUserId: string,
     operatorId: string,
-    instanceId?: number
+    instanceId?: number,
   ): Promise<boolean> {
     const targetInstanceId = instanceId ?? 0
 
@@ -307,8 +344,8 @@ export class PermissionService {
         .where(
           and(
             eq(userPermissions.userId, targetUserId),
-            eq(userPermissions.instanceId, targetInstanceId)
-          )
+            eq(userPermissions.instanceId, targetInstanceId),
+          ),
         )
 
       // 清除缓存
@@ -418,7 +455,9 @@ export class PermissionService {
 
   private buildCacheEntry(value: UserPermission): CachedPermission {
     const minutes = this.options.cacheExpireMinutes
-    const cacheExpiresAt = minutes ? Date.now() + minutes * 60 * 1000 : undefined
+    const cacheExpiresAt = minutes
+      ? Date.now() + minutes * 60 * 1000
+      : undefined
     return { value, cacheExpiresAt }
   }
 
@@ -443,14 +482,14 @@ export class PermissionService {
   /**
    * 检查是否是实例所有者
    */
-  private async isInstanceOwner(userId: string, instanceId: number): Promise<boolean> {
+  private async isInstanceOwner(
+    userId: string,
+    instanceId: number,
+  ): Promise<boolean> {
     const instance = await this.instanceResolver?.(instanceId)
     if (!instance) return false
 
-    return matchesAnyIdentity(userId, [
-      instance.owner,
-      instance.ownerTgId,
-    ])
+    return matchesAnyIdentity(userId, [instance.owner, instance.ownerTgId])
   }
 
   /**
@@ -465,8 +504,8 @@ export class PermissionService {
         .where(
           and(
             eq(commandPermissions.commandName, commandName),
-            eq(commandPermissions.instanceId, instanceId)
-          )
+            eq(commandPermissions.instanceId, instanceId),
+          ),
         )
         .limit(1)
 
@@ -481,8 +520,8 @@ export class PermissionService {
           .where(
             and(
               eq(commandPermissions.commandName, commandName),
-              eq(commandPermissions.instanceId, 0)
-            )
+              eq(commandPermissions.instanceId, 0),
+            ),
           )
           .limit(1)
 
@@ -516,7 +555,10 @@ export class PermissionService {
   async isAdmin(userId: string, instanceId?: number): Promise<boolean> {
     if (instanceId !== undefined) {
       const instance = await this.instanceResolver?.(instanceId)
-      if (instance && matchesAnyIdentity(userId, [instance.owner, instance.ownerTgId])) {
+      if (
+        instance &&
+        matchesAnyIdentity(userId, [instance.owner, instance.ownerTgId])
+      ) {
         return true
       }
     }

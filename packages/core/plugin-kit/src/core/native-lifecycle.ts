@@ -11,7 +11,9 @@ import type {
   PluginRuntimeInstance,
 } from './interfaces.js'
 
-export interface NativeInstanceLifecycleHandlers<TInstance extends PluginRuntimeInstance = PluginRuntimeInstance> {
+export interface NativeInstanceLifecycleHandlers<
+  TInstance extends PluginRuntimeInstance = PluginRuntimeInstance,
+> {
   attach: (instance: TInstance) => boolean | void | Promise<boolean | void>
   detach: (instance: TInstance) => void | Promise<void>
   shouldAttach?: (instance: TInstance) => boolean
@@ -37,7 +39,9 @@ function isDetachingStatus(status: InstanceStatusEvent['status']): boolean {
 /**
  * 将 instance-status 事件绑定为按实例的 attach / detach 生命周期。
  */
-export async function bindInstanceLifecycle<TInstance extends PluginRuntimeInstance = PluginRuntimeInstance>(
+export async function bindInstanceLifecycle<
+  TInstance extends PluginRuntimeInstance = PluginRuntimeInstance,
+>(
   ctx: Pick<PluginContext, 'native' | 'on' | 'logger'>,
   handlers: NativeInstanceLifecycleHandlers<TInstance>,
 ): Promise<NativeInstanceLifecycle> {
@@ -67,12 +71,13 @@ export async function bindInstanceLifecycle<TInstance extends PluginRuntimeInsta
           }
 
           attached.set(instanceId, instance)
+        } catch (error) {
+          ctx.logger.error(
+            { error, instanceId },
+            'Failed to attach native instance lifecycle',
+          )
         }
-        catch (error) {
-          ctx.logger.error({ error, instanceId }, 'Failed to attach native instance lifecycle')
-        }
-      }
-      finally {
+      } finally {
         attaching.delete(instanceId)
       }
     })()
@@ -82,7 +87,9 @@ export async function bindInstanceLifecycle<TInstance extends PluginRuntimeInsta
   }
 
   const detachInstance = async (instanceId: number): Promise<void> => {
-    const instance = attached.get(instanceId) ?? ctx.native.getInstance(instanceId) as TInstance | undefined
+    const instance =
+      attached.get(instanceId) ??
+      (ctx.native.getInstance(instanceId) as TInstance | undefined)
     if (!instance) {
       attaching.delete(instanceId)
       return
@@ -90,26 +97,30 @@ export async function bindInstanceLifecycle<TInstance extends PluginRuntimeInsta
 
     try {
       await handlers.detach(instance)
-    }
-    catch (error) {
-      ctx.logger.error({ error, instanceId }, 'Failed to detach native instance lifecycle')
-    }
-    finally {
+    } catch (error) {
+      ctx.logger.error(
+        { error, instanceId },
+        'Failed to detach native instance lifecycle',
+      )
+    } finally {
       attached.delete(instanceId)
       attaching.delete(instanceId)
     }
   }
 
-  const subscription: EventSubscription = ctx.on('instance-status', async (event) => {
-    if (event.status === 'running') {
-      await attachInstance(event.instanceId)
-      return
-    }
+  const subscription: EventSubscription = ctx.on(
+    'instance-status',
+    async (event) => {
+      if (event.status === 'running') {
+        await attachInstance(event.instanceId)
+        return
+      }
 
-    if (isDetachingStatus(event.status)) {
-      await detachInstance(event.instanceId)
-    }
-  })
+      if (isDetachingStatus(event.status)) {
+        await detachInstance(event.instanceId)
+      }
+    },
+  )
 
   await refresh()
 

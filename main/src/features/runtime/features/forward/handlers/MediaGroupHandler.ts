@@ -14,21 +14,28 @@ const logger = getLogger('MediaGroupHandler')
  * as a single QQ message with all images/videos combined.
  */
 export class MediaGroupHandler {
-  private mediaGroupBuffer = new Map<string, {
-    messages: Message[]
-    timer: ReturnType<typeof setTimeout>
-    pair: any
-  }>()
+  private mediaGroupBuffer = new Map<
+    string,
+    {
+      messages: Message[]
+      timer: ReturnType<typeof setTimeout>
+      pair: any
+    }
+  >()
 
   constructor(
     private readonly qqClient: IQQClient,
     private readonly prepareMediaForQQ: (msg: UnifiedMessage) => Promise<void>,
     private readonly getNicknameMode: (pair: any) => string,
     private readonly mapper = new ForwardMapper(),
-  ) { }
+  ) {}
 
   private getQqChatType(pair: any): 'private' | 'group' | 'channel' {
-    return pair?.qqChatType === 'private' ? 'private' : pair?.qqChatType === 'channel' ? 'channel' : 'group'
+    return pair?.qqChatType === 'private'
+      ? 'private'
+      : pair?.qqChatType === 'channel'
+        ? 'channel'
+        : 'group'
   }
 
   /**
@@ -36,10 +43,10 @@ export class MediaGroupHandler {
    * @returns true if the message is part of a media group and is buffered
    */
   async handleMediaGroup(tgMsg: Message, pair: any): Promise<boolean> {
-    const groupId = (tgMsg as any).mediaGroupId || (tgMsg as any).raw?.groupedId?.toString()
+    const groupId =
+      (tgMsg as any).mediaGroupId || (tgMsg as any).raw?.groupedId?.toString()
 
-    if (!groupId)
-      return false // Not a media group
+    if (!groupId) return false // Not a media group
 
     logger.info(`[MediaGroup] Message ${tgMsg.id} belongs to group ${groupId}`)
 
@@ -55,8 +62,7 @@ export class MediaGroupHandler {
         pair,
       })
       logger.info(`[MediaGroup] Started buffer for group ${groupId}`)
-    }
-    else {
+    } else {
       // Subsequent message in same group
       const buffer = this.mediaGroupBuffer.get(groupId)!
       buffer.messages.push(tgMsg)
@@ -68,7 +74,9 @@ export class MediaGroupHandler {
           logger.error('Failed to flush media group:', err)
         })
       }, 1000)
-      logger.info(`[MediaGroup] Added message to group ${groupId} (total: ${buffer.messages.length})`)
+      logger.info(
+        `[MediaGroup] Added message to group ${groupId} (total: ${buffer.messages.length})`,
+      )
     }
 
     return true // Message is buffered
@@ -79,11 +87,12 @@ export class MediaGroupHandler {
    */
   private async flushMediaGroup(groupId: string) {
     const buffer = this.mediaGroupBuffer.get(groupId)
-    if (!buffer)
-      return
+    if (!buffer) return
 
     this.mediaGroupBuffer.delete(groupId)
-    logger.info(`[MediaGroup] Flushing group ${groupId} with ${buffer.messages.length} messages`)
+    logger.info(
+      `[MediaGroup] Flushing group ${groupId} with ${buffer.messages.length} messages`,
+    )
 
     // Sort by message ID to preserve order
     buffer.messages.sort((a, b) => a.id - b.id)
@@ -96,8 +105,13 @@ export class MediaGroupHandler {
       await this.prepareMediaForQQ(unified)
 
       // Extract media elements (image/video)
-      const mediaContent = unified.content.filter(c => ['image', 'video'].includes(c.type))
-      const segments = await messageConverter.toNapCat({ ...unified, content: mediaContent })
+      const mediaContent = unified.content.filter((c) =>
+        ['image', 'video'].includes(c.type),
+      )
+      const segments = await messageConverter.toNapCat({
+        ...unified,
+        content: mediaContent,
+      })
       napCatSegments.push(...segments)
     }
 
@@ -130,22 +144,38 @@ export class MediaGroupHandler {
       const msgWithSegments: UnifiedMessage = {
         id: String(lastMsg.id),
         platform: 'telegram' as const,
-        chat: { id: String(buffer.pair.qqRoomId), type: this.getQqChatType(buffer.pair), name: '' },
+        chat: {
+          id: String(buffer.pair.qqRoomId),
+          type: this.getQqChatType(buffer.pair),
+          name: '',
+        },
         sender: { id: String(lastMsg.sender?.id || '0'), name: '', avatar: '' },
         timestamp: Math.floor(lastMsg.date.getTime() / 1000),
         content: napCatSegments as any,
-      };
-      (msgWithSegments as any).__napCatSegments = true
+      }
+      ;(msgWithSegments as any).__napCatSegments = true
 
-      const receipt = await this.qqClient.sendMessage(String(buffer.pair.qqRoomId), msgWithSegments)
+      const receipt = await this.qqClient.sendMessage(
+        String(buffer.pair.qqRoomId),
+        msgWithSegments,
+      )
 
       if (receipt.success) {
-        const msgId = receipt.messageId || (receipt as any).data?.message_id || (receipt as any).id
-        logger.info(`[MediaGroup] Flushed group ${groupId} -> QQ ${buffer.pair.qqRoomId} (seq: ${msgId})`)
-        await this.mapper.saveTgToQqMapping(msgWithSegments, lastMsg, receipt, buffer.pair)
+        const msgId =
+          receipt.messageId ||
+          (receipt as any).data?.message_id ||
+          (receipt as any).id
+        logger.info(
+          `[MediaGroup] Flushed group ${groupId} -> QQ ${buffer.pair.qqRoomId} (seq: ${msgId})`,
+        )
+        await this.mapper.saveTgToQqMapping(
+          msgWithSegments,
+          lastMsg,
+          receipt,
+          buffer.pair,
+        )
       }
-    }
-    catch (error) {
+    } catch (error) {
       logger.error(`[MediaGroup] Failed to flush group ${groupId}:`, error)
     }
   }

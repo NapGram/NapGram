@@ -17,12 +17,21 @@ export function isConfiguredIdentity(value: AdminIdentityValue): boolean {
   return value !== undefined && value !== null && String(value).trim() !== ''
 }
 
-export function matchesUserIdentity(userId: string, identity: AdminIdentityValue): boolean {
-  return isConfiguredIdentity(identity) && normalizeUserIdentity(userId) === normalizeUserIdentity(identity)
+export function matchesUserIdentity(
+  userId: string,
+  identity: AdminIdentityValue,
+): boolean {
+  return (
+    isConfiguredIdentity(identity) &&
+    normalizeUserIdentity(userId) === normalizeUserIdentity(identity)
+  )
 }
 
-export function matchesAnyIdentity(userId: string, identities: AdminIdentityValue[]): boolean {
-  return identities.some(identity => matchesUserIdentity(userId, identity))
+export function matchesAnyIdentity(
+  userId: string,
+  identities: AdminIdentityValue[],
+): boolean {
+  return identities.some((identity) => matchesUserIdentity(userId, identity))
 }
 
 export function getSystemOwners(): SystemOwners {

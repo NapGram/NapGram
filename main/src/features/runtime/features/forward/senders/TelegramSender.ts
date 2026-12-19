@@ -26,30 +26,52 @@ export class TelegramSender {
   constructor(
     private readonly instance: Instance,
     private readonly media?: MediaFeature,
-    private readonly contentRenderer: (content: MessageContent) => string = renderContent,
+    private readonly contentRenderer: (
+      content: MessageContent,
+    ) => string = renderContent,
   ) {
     this.audioConverter = new AudioConverter()
     this.fileNormalizer = new FileNormalizer(media)
     this.richHeaderBuilder = new RichHeaderBuilder()
-    this.mediaSender = new MediaSender(this.fileNormalizer, this.richHeaderBuilder)
+    this.mediaSender = new MediaSender(
+      this.fileNormalizer,
+      this.richHeaderBuilder,
+    )
   }
 
-  async sendToTelegram(chat: any, msg: UnifiedMessage, pair: any, replyToMsgId: number | undefined, nicknameMode: string) {
-    this.logger.debug(`Forwarding message to TG (sendToTelegram):\n${JSON.stringify(msg, null, 2)}`)
+  async sendToTelegram(
+    chat: any,
+    msg: UnifiedMessage,
+    pair: any,
+    replyToMsgId: number | undefined,
+    nicknameMode: string,
+  ) {
+    this.logger.debug(
+      `Forwarding message to TG (sendToTelegram):\n${JSON.stringify(msg, null, 2)}`,
+    )
     const showQQToTGNickname = nicknameMode[0] === '1'
-    let header = showQQToTGNickname ? `${msg.sender.name} (${msg.sender.id}):\n` : ''
+    let header = showQQToTGNickname
+      ? `${msg.sender.name} (${msg.sender.id}):\n`
+      : ''
     // 保存原始header供媒体消息使用（媒体需要caption，即使启用了富头）
     const originalHeader = header
     let textParts: string[] = []
 
     let richHeaderUsed = false
 
-    const disableFlag = pair ? ((pair.flags | this.instance.flags) & flags.DISABLE_RICH_HEADER) : 0
-    const useRichHeader = pair && env.WEB_ENDPOINT && !disableFlag && showQQToTGNickname
+    const disableFlag = pair
+      ? (pair.flags | this.instance.flags) & flags.DISABLE_RICH_HEADER
+      : 0
+    const useRichHeader =
+      pair && env.WEB_ENDPOINT && !disableFlag && showQQToTGNickname
 
     let richHeaderUrl: string | undefined
     if (useRichHeader) {
-      richHeaderUrl = this.richHeaderBuilder.generateRichHeaderUrl(pair.apiKey, msg.sender.id, showQQToTGNickname ? (msg.sender.name || '') : ' ')
+      richHeaderUrl = this.richHeaderBuilder.generateRichHeaderUrl(
+        pair.apiKey,
+        msg.sender.id,
+        showQQToTGNickname ? msg.sender.name || '' : ' ',
+      )
       richHeaderUsed = true
       // Rich Header已包含用户信息，文本消息不再重复显示 Header
       // 但保留 originalHeader 给媒体消息使用
@@ -60,8 +82,7 @@ export class TelegramSender {
     const topicId = pair?.tgThreadId ? Number(pair.tgThreadId) : undefined
     if (topicId) {
       this.logger.info(`[Forward][QQ->TG] Sending to thread: ${topicId}`)
-    }
-    else {
+    } else {
       this.logger.info('[Forward][QQ->TG] Sending to General (no thread ID)')
     }
 
@@ -73,18 +94,19 @@ export class TelegramSender {
     const flushMediaBatch = async () => {
       if (mediaBatch.length > 0) {
         const captionStr = batchCaption.join('')
-        lastSent = await this.mediaSender.sendMediaGroup(
-          chat,
-          mediaBatch,
-          captionStr,
-          replyToMsgId,
-          pair,
-          originalHeader, // Use original header for media
-          richHeaderUsed,
-          richHeaderUrl,
-          msg.id,
-          this.sendMediaToTG.bind(this), // Pass sendMediaToTG as callback
-        ) || lastSent
+        lastSent =
+          (await this.mediaSender.sendMediaGroup(
+            chat,
+            mediaBatch,
+            captionStr,
+            replyToMsgId,
+            pair,
+            originalHeader, // Use original header for media
+            richHeaderUsed,
+            richHeaderUrl,
+            msg.id,
+            this.sendMediaToTG.bind(this), // Pass sendMediaToTG as callback
+          )) || lastSent
 
         mediaBatch.length = 0
         batchCaption.length = 0
@@ -114,8 +136,7 @@ export class TelegramSender {
           // If we're collecting media, add text to batch caption
           if (mediaBatch.length > 0) {
             batchCaption.push(this.contentRenderer(content))
-          }
-          else {
+          } else {
             textParts.push(this.contentRenderer(content))
           }
           break
@@ -124,8 +145,14 @@ export class TelegramSender {
         case 'video':
           // Send any pending text first
           if (textParts.length > 0) {
-            const { text, params } = this.richHeaderBuilder.applyRichHeader(header + textParts.join(' '), richHeaderUsed ? richHeaderUrl : undefined)
-            await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, replyTo))
+            const { text, params } = this.richHeaderBuilder.applyRichHeader(
+              header + textParts.join(' '),
+              richHeaderUsed ? richHeaderUrl : undefined,
+            )
+            await chat.sendMessage(
+              text,
+              telegramSend.applyTelegramReplyTo(params, replyTo),
+            )
             textParts = []
             richHeaderUsed = false
             header = ''
@@ -141,8 +168,14 @@ export class TelegramSender {
           await flushMediaBatch()
 
           if (textParts.length > 0) {
-            const { text, params } = this.richHeaderBuilder.applyRichHeader(header + textParts.join(' '), richHeaderUsed ? richHeaderUrl : undefined)
-            await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, replyTo))
+            const { text, params } = this.richHeaderBuilder.applyRichHeader(
+              header + textParts.join(' '),
+              richHeaderUsed ? richHeaderUrl : undefined,
+            )
+            await chat.sendMessage(
+              text,
+              telegramSend.applyTelegramReplyTo(params, replyTo),
+            )
             textParts = []
             richHeaderUsed = false
             header = ''
@@ -164,17 +197,35 @@ export class TelegramSender {
             }
             const headerText = actionText
 
-            const { text, params } = this.richHeaderBuilder.applyRichHeader(headerText, richHeaderUrl)
+            const { text, params } = this.richHeaderBuilder.applyRichHeader(
+              headerText,
+              richHeaderUrl,
+            )
             try {
-              await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, replyTo))
-            }
-            catch (e) {
-              this.logger.warn(e, 'Failed to send separate Rich Header message:')
+              await chat.sendMessage(
+                text,
+                telegramSend.applyTelegramReplyTo(params, replyTo),
+              )
+            } catch (e) {
+              this.logger.warn(
+                e,
+                'Failed to send separate Rich Header message:',
+              )
             }
             richHeaderUsed = false
           }
 
-          lastSent = await this.sendMediaToTG(chat, header, content, replyToMsgId, pair, richHeaderUsed, richHeaderUrl, msg.id) || lastSent
+          lastSent =
+            (await this.sendMediaToTG(
+              chat,
+              header,
+              content,
+              replyToMsgId,
+              pair,
+              richHeaderUsed,
+              richHeaderUrl,
+              msg.id,
+            )) || lastSent
           richHeaderUsed = false
           header = ''
           break
@@ -183,27 +234,56 @@ export class TelegramSender {
           await flushMediaBatch()
 
           if (textParts.length > 0) {
-            const { text, params } = this.richHeaderBuilder.applyRichHeader(header + textParts.join(' '), richHeaderUsed ? richHeaderUrl : undefined)
-            await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, replyTo))
+            const { text, params } = this.richHeaderBuilder.applyRichHeader(
+              header + textParts.join(' '),
+              richHeaderUsed ? richHeaderUrl : undefined,
+            )
+            await chat.sendMessage(
+              text,
+              telegramSend.applyTelegramReplyTo(params, replyTo),
+            )
             textParts = []
             richHeaderUsed = false
             header = ''
           }
-          lastSent = await this.sendForwardToTG(chat, content, pair, replyToMsgId, header, richHeaderUsed) || lastSent
+          lastSent =
+            (await this.sendForwardToTG(
+              chat,
+              content,
+              pair,
+              replyToMsgId,
+              header,
+              richHeaderUsed,
+            )) || lastSent
           break
 
         case 'location':
           await flushMediaBatch()
 
           if (textParts.length > 0) {
-            const { text, params } = this.richHeaderBuilder.applyRichHeader(header + textParts.join(' '), richHeaderUsed ? richHeaderUrl : undefined)
-            await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, replyTo))
+            const { text, params } = this.richHeaderBuilder.applyRichHeader(
+              header + textParts.join(' '),
+              richHeaderUsed ? richHeaderUrl : undefined,
+            )
+            await chat.sendMessage(
+              text,
+              telegramSend.applyTelegramReplyTo(params, replyTo),
+            )
             textParts = []
             richHeaderUsed = false
             header = ''
           }
 
-          lastSent = await this.mediaSender.sendLocationToTG(chat, content, replyTo, topicId, header, richHeaderUsed, richHeaderUrl) || lastSent
+          lastSent =
+            (await this.mediaSender.sendLocationToTG(
+              chat,
+              content,
+              replyTo,
+              topicId,
+              header,
+              richHeaderUsed,
+              richHeaderUrl,
+            )) || lastSent
           richHeaderUsed = false
           header = ''
           break
@@ -212,14 +292,30 @@ export class TelegramSender {
           await flushMediaBatch()
 
           if (textParts.length > 0) {
-            const { text, params } = this.richHeaderBuilder.applyRichHeader(header + textParts.join(' '), richHeaderUsed ? richHeaderUrl : undefined)
-            await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, replyTo))
+            const { text, params } = this.richHeaderBuilder.applyRichHeader(
+              header + textParts.join(' '),
+              richHeaderUsed ? richHeaderUrl : undefined,
+            )
+            await chat.sendMessage(
+              text,
+              telegramSend.applyTelegramReplyTo(params, replyTo),
+            )
             textParts = []
             richHeaderUsed = false
             header = ''
           }
 
-          lastSent = await this.mediaSender.sendDiceToTG(chat, content, replyTo, topicId, header, richHeaderUsed, richHeaderUrl, pair) || lastSent
+          lastSent =
+            (await this.mediaSender.sendDiceToTG(
+              chat,
+              content,
+              replyTo,
+              topicId,
+              header,
+              richHeaderUsed,
+              richHeaderUrl,
+              pair,
+            )) || lastSent
           richHeaderUsed = false
           header = ''
           break
@@ -234,46 +330,71 @@ export class TelegramSender {
     await flushMediaBatch()
 
     if (textParts.length > 0) {
-      const { text, params } = this.richHeaderBuilder.applyRichHeader(header + textParts.join(' '), richHeaderUsed ? richHeaderUrl : undefined)
-      lastSent = await chat.sendMessage(text, telegramSend.applyTelegramReplyTo(params, replyTo))
+      const { text, params } = this.richHeaderBuilder.applyRichHeader(
+        header + textParts.join(' '),
+        richHeaderUsed ? richHeaderUrl : undefined,
+      )
+      lastSent = await chat.sendMessage(
+        text,
+        telegramSend.applyTelegramReplyTo(params, replyTo),
+      )
       return lastSent
     }
     return lastSent
   }
 
-  private async sendMediaToTG(chat: any, header: string, content: MessageContent, replyToMsgId?: number, pair?: any, richHeaderUsed?: boolean, richHeaderUrl?: string, qqMsgId?: string) {
+  private async sendMediaToTG(
+    chat: any,
+    header: string,
+    content: MessageContent,
+    replyToMsgId?: number,
+    pair?: any,
+    richHeaderUsed?: boolean,
+    richHeaderUrl?: string,
+    qqMsgId?: string,
+  ) {
     let fileSrc: any
 
     try {
-      fileSrc = await this.fileNormalizer.resolveMediaInput(content, this.instance.tgBot.downloadMedia.bind(this.instance.tgBot))
-    }
-    catch (err) {
+      fileSrc = await this.fileNormalizer.resolveMediaInput(
+        content,
+        this.instance.tgBot.downloadMedia.bind(this.instance.tgBot),
+      )
+    } catch (err) {
       this.logger.warn(err, 'Failed to process media, fallback to placeholder:')
       fileSrc = (content as any).data?.file || (content as any).data?.url
     }
 
     if (typeof fileSrc === 'string' && fileSrc.startsWith('/')) {
       this.logger.debug(`Using local file path for mtcute: ${fileSrc}`)
-      const fileName = basename(fileSrc);
-      (content as any).data.fileName = fileName
+      const fileName = basename(fileSrc)
+      ;(content as any).data.fileName = fileName
     }
 
-    const commonParams: any = telegramSend.applyTelegramReplyTo({}, this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId))
+    const commonParams: any = telegramSend.applyTelegramReplyTo(
+      {},
+      this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId),
+    )
 
     // 准备 caption - 将 header（昵称/头像）作为媒体说明
     let captionText: any
     let formattingParams: any = {}
 
     if (header) {
-      const { text, params } = this.richHeaderBuilder.applyRichHeader(header, richHeaderUsed ? richHeaderUrl : undefined)
+      const { text, params } = this.richHeaderBuilder.applyRichHeader(
+        header,
+        richHeaderUsed ? richHeaderUrl : undefined,
+      )
       // mtcute InputText check: if string and empty, or TextWith Entities and text empty
-      const isEmpty = typeof text === 'string' ? !text.trim() : !text.text.trim()
+      const isEmpty =
+        typeof text === 'string' ? !text.trim() : !text.text.trim()
       if (!isEmpty) {
         captionText = text
         formattingParams = params
-        this.logger.debug(`Using header as media caption: ${typeof text === 'string' ? text : text.text}`)
-      }
-      else {
+        this.logger.debug(
+          `Using header as media caption: ${typeof text === 'string' ? text : text.text}`,
+        )
+      } else {
         this.logger.debug('Header is empty, skipping caption')
       }
     }
@@ -282,46 +403,68 @@ export class TelegramSender {
       let mediaInput: any
 
       if (content.type === 'image') {
-        const fileName = (content as any).data.fileName || (typeof (content as any).data.file === 'string' ? basename((content as any).data.file) : 'image.jpg')
-        let normalized = await this.fileNormalizer.normalizeInputFile(fileSrc, fileName || 'image.jpg')
-        if (!normalized)
-          throw new Error('Image source not available')
-        normalized = await this.fileNormalizer.ensureTelegramPhotoCompatible(normalized)
+        const fileName =
+          (content as any).data.fileName ||
+          (typeof (content as any).data.file === 'string'
+            ? basename((content as any).data.file)
+            : 'image.jpg')
+        let normalized = await this.fileNormalizer.normalizeInputFile(
+          fileSrc,
+          fileName || 'image.jpg',
+        )
+        if (!normalized) throw new Error('Image source not available')
+        normalized =
+          await this.fileNormalizer.ensureTelegramPhotoCompatible(normalized)
         const asGif = this.fileNormalizer.isGifMedia(normalized)
         mediaInput = {
           type: asGif ? 'animation' : 'photo',
           file: normalized.data,
           fileName: normalized.fileName,
         }
-      }
-      else if (content.type === 'video') {
-        const fileName = (content as any).data.fileName || (typeof (content as any).data.file === 'string' ? basename((content as any).data.file) : 'video.mp4')
-        const normalized = await this.fileNormalizer.normalizeInputFile(fileSrc, fileName || 'video.mp4')
-        if (!normalized)
-          throw new Error('Video source not available')
+      } else if (content.type === 'video') {
+        const fileName =
+          (content as any).data.fileName ||
+          (typeof (content as any).data.file === 'string'
+            ? basename((content as any).data.file)
+            : 'video.mp4')
+        const normalized = await this.fileNormalizer.normalizeInputFile(
+          fileSrc,
+          fileName || 'video.mp4',
+        )
+        if (!normalized) throw new Error('Video source not available')
         mediaInput = {
           type: 'video',
           file: normalized.data,
           fileName: normalized.fileName,
         }
-      }
-      else if (content.type === 'audio') {
-        const fileName = (content as any).data.fileName
-          || (typeof (content as any).data.file === 'string' ? basename((content as any).data.file).replace(/\.amr$/, '.ogg') : 'audio.ogg')
-        const normalized = await this.fileNormalizer.normalizeInputFile(fileSrc, fileName || 'audio.ogg')
-        if (!normalized)
-          throw new Error('Audio source not available')
+      } else if (content.type === 'audio') {
+        const fileName =
+          (content as any).data.fileName ||
+          (typeof (content as any).data.file === 'string'
+            ? basename((content as any).data.file).replace(/\.amr$/, '.ogg')
+            : 'audio.ogg')
+        const normalized = await this.fileNormalizer.normalizeInputFile(
+          fileSrc,
+          fileName || 'audio.ogg',
+        )
+        if (!normalized) throw new Error('Audio source not available')
         mediaInput = await this.audioConverter.prepareVoiceMedia(normalized)
-      }
-      else if (content.type === 'file') {
+      } else if (content.type === 'file') {
         const filename = (content as any).data.filename
-        const normalized = await this.fileNormalizer.normalizeInputFile(fileSrc, filename || 'file')
+        const normalized = await this.fileNormalizer.normalizeInputFile(
+          fileSrc,
+          filename || 'file',
+        )
         if (!normalized) {
-          this.logger.warn(`File source not available, sending placeholder. src=${fileSrc}`)
+          this.logger.warn(
+            `File source not available, sending placeholder. src=${fileSrc}`,
+          )
           try {
-            await chat.sendMessage(`[文件不可用] ${filename || ''}`.trim(), commonParams)
-          }
-          catch (e) {
+            await chat.sendMessage(
+              `[文件不可用] ${filename || ''}`.trim(),
+              commonParams,
+            )
+          } catch (e) {
             this.logger.warn(e, 'Failed to send file placeholder:')
           }
           return null
@@ -334,10 +477,22 @@ export class TelegramSender {
       }
 
       if (mediaInput) {
-        const ttlSeconds = env.TG_MEDIA_TTL_SECONDS && env.TG_MEDIA_TTL_SECONDS > 0 ? env.TG_MEDIA_TTL_SECONDS : undefined
-        const ttlAllowedTypes = new Set(['photo', 'video', 'voice', 'animation'])
-        if (ttlSeconds && typeof (mediaInput as any).type === 'string' && ttlAllowedTypes.has((mediaInput as any).type)) {
-          (mediaInput as any).ttlSeconds = ttlSeconds
+        const ttlSeconds =
+          env.TG_MEDIA_TTL_SECONDS && env.TG_MEDIA_TTL_SECONDS > 0
+            ? env.TG_MEDIA_TTL_SECONDS
+            : undefined
+        const ttlAllowedTypes = new Set([
+          'photo',
+          'video',
+          'voice',
+          'animation',
+        ])
+        if (
+          ttlSeconds &&
+          typeof (mediaInput as any).type === 'string' &&
+          ttlAllowedTypes.has((mediaInput as any).type)
+        ) {
+          ;(mediaInput as any).ttlSeconds = ttlSeconds
         }
 
         const params: any = {
@@ -350,41 +505,56 @@ export class TelegramSender {
         let sentMsg: any
         try {
           sentMsg = await chat.client.sendMedia(chat.id, mediaInput, params)
-        }
-        catch (e) {
+        } catch (e) {
           if ((mediaInput as any)?.ttlSeconds) {
-            this.logger.warn(e, 'sendMedia failed with ttlSeconds, retrying without ttlSeconds')
+            this.logger.warn(
+              e,
+              'sendMedia failed with ttlSeconds, retrying without ttlSeconds',
+            )
             delete (mediaInput as any).ttlSeconds
             sentMsg = await chat.client.sendMedia(chat.id, mediaInput, params)
-          }
-          else {
+          } else {
             throw e
           }
         }
-        this.logger.debug(`[Forward] QQ message ${qqMsgId || ''} -> TG ${chat.id} (id: ${sentMsg.id})${captionText ? ' with caption' : ''}`)
+        this.logger.debug(
+          `[Forward] QQ message ${qqMsgId || ''} -> TG ${chat.id} (id: ${sentMsg.id})${captionText ? ' with caption' : ''}`,
+        )
         return sentMsg // Return the sent message
       }
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.error(e, 'Failed to send media to TG:')
     }
     return null
   }
 
-  private async sendForwardToTG(chat: any, content: MessageContent, pair: any, replyToMsgId?: number, header: string = '', richHeaderUsed?: boolean) {
+  private async sendForwardToTG(
+    chat: any,
+    content: MessageContent,
+    pair: any,
+    replyToMsgId?: number,
+    header: string = '',
+    richHeaderUsed?: boolean,
+  ) {
     if (content.type !== 'forward' || !content.data.id) {
       return await chat.sendMessage(
         this.contentRenderer(content).replace(/\\n/g, '\n'),
-        telegramSend.applyTelegramReplyTo({}, this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId)),
+        telegramSend.applyTelegramReplyTo(
+          {},
+          this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId),
+        ),
       )
     }
 
     try {
-      const entryArr = await db.insert(schema.forwardMultiple).values({
-        resId: String(content.data.id),
-        fileName: 'Forwarded Message',
-        fromPairId: pair.id,
-      }).returning()
+      const entryArr = await db
+        .insert(schema.forwardMultiple)
+        .values({
+          resId: String(content.data.id),
+          fileName: 'Forwarded Message',
+          fromPairId: pair.id,
+        })
+        .returning()
       const entry = entryArr[0]
 
       const baseUrl = env.WEB_ENDPOINT
@@ -397,24 +567,39 @@ export class TelegramSender {
         // "reply keyboard buttons cannot be used in inline keyboards"。
         // 用高层语法 { text, url } 交给 SDK 自行转换。
         const buttons = [[{ text: '查看合并转发', url: webAppUrl }]]
-        return await chat.sendMessage(messageText, telegramSend.applyTelegramReplyTo({
-          replyMarkup: { type: 'inline', buttons },
-          linkPreview: { disable: true },
-        }, this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId)))
-      }
-      else {
-        this.logger.warn('WEB_ENDPOINT is not set, sending forward link as plain text.')
+        return await chat.sendMessage(
+          messageText,
+          telegramSend.applyTelegramReplyTo(
+            {
+              replyMarkup: { type: 'inline', buttons },
+              linkPreview: { disable: true },
+            },
+            this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId),
+          ),
+        )
+      } else {
+        this.logger.warn(
+          'WEB_ENDPOINT is not set, sending forward link as plain text.',
+        )
         messageText += '\n(未配置 WEB_ENDPOINT，无法生成查看按钮)'
-        return await chat.sendMessage(messageText, telegramSend.applyTelegramReplyTo({
-          linkPreview: { disable: true },
-        }, this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId)))
+        return await chat.sendMessage(
+          messageText,
+          telegramSend.applyTelegramReplyTo(
+            {
+              linkPreview: { disable: true },
+            },
+            this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId),
+          ),
+        )
       }
-    }
-    catch (e) {
+    } catch (e) {
       this.logger.error(e, 'Failed to send forward message:')
       return await chat.sendMessage(
         this.contentRenderer(content).replace(/\\n/g, '\n'),
-        telegramSend.applyTelegramReplyTo({}, this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId)),
+        telegramSend.applyTelegramReplyTo(
+          {},
+          this.richHeaderBuilder.buildReplyTo(pair, replyToMsgId),
+        ),
       )
     }
   }

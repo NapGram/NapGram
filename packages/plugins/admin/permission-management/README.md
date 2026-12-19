@@ -13,13 +13,13 @@
 
 ## 权限等级
 
-| 等级 | 名称 | 权限范围 |
-|------|------|---------|
-| 0 | 超级管理员 | 系统所有者，完全控制 |
-| 1 | 管理员 | 实例管理，用户授权，插件配置 |
-| 2 | 版主 | 消息管理，群组管理 |
-| 3 | 普通用户 | 基本功能使用 |
-| 4 | 访客 | 受限访问 |
+| 等级 | 名称       | 权限范围                     |
+| ---- | ---------- | ---------------------------- |
+| 0    | 超级管理员 | 系统所有者，完全控制         |
+| 1    | 管理员     | 实例管理，用户授权，插件配置 |
+| 2    | 版主       | 消息管理，群组管理           |
+| 3    | 普通用户   | 基本功能使用                 |
+| 4    | 访客       | 受限访问                     |
 
 ## 安装
 
@@ -38,6 +38,7 @@ psql $DATABASE_URL
 ### 2. 启用插件
 
 在 NapGram Web 控制台中：
+
 1. 进入"插件管理"页面
 2. 找到"权限管理"插件
 3. 点击"启用"
@@ -101,12 +102,14 @@ psql $DATABASE_URL
 ### 在其他插件中使用
 
 ```typescript
-import type { PermissionLevel, PermissionService } from '@napgram/plugin-permission-management'
+import type {
+  PermissionLevel,
+  PermissionService,
+} from '@napgram/plugin-permission-management'
 import { getGlobalRuntime } from '@napgram/plugin-kit'
 
 // 获取权限服务
-const permissionService = getGlobalRuntime()
-  .getPlugin('permission-management')
+const permissionService = getGlobalRuntime().getPlugin('permission-management')
   ?.plugin.exports?.permissionService
 
 // 检查用户权限等级
@@ -116,7 +119,7 @@ const level = await permissionService.getPermissionLevel('tg:u:123456')
 const check = await permissionService.checkCommandPermission(
   'tg:u:123456',
   'my-command',
-  PermissionLevel.ADMIN
+  PermissionLevel.ADMIN,
 )
 
 if (check.allowed) {
@@ -135,13 +138,13 @@ import { PermissionLevel } from '@napgram/plugin-permission-management'
 ctx.command({
   name: 'my-admin-command',
   permission: {
-    level: PermissionLevel.ADMIN,  // 需要管理员权限
-    requireOwner: false,           // 不要求实例所有者
+    level: PermissionLevel.ADMIN, // 需要管理员权限
+    requireOwner: false, // 不要求实例所有者
   },
   handler: async (msg, args) => {
     // 权限已由系统自动检查
     await msg.reply('命令执行成功')
-  }
+  },
 })
 ```
 

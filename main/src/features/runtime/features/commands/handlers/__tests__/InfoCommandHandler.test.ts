@@ -65,7 +65,13 @@ function createMockContext(qqClient: IQQClient, tgBot: any): CommandContext {
 }
 
 // Helper to create UnifiedMessage
-function createMessage(text: string, senderId: string = '999999', chatId: string = '777777', platform: 'telegram' | 'qq' = 'telegram', replyTo?: any): UnifiedMessage {
+function createMessage(
+  text: string,
+  senderId: string = '999999',
+  chatId: string = '777777',
+  platform: 'telegram' | 'qq' = 'telegram',
+  replyTo?: any,
+): UnifiedMessage {
   return {
     id: '12345',
     platform,
@@ -89,19 +95,21 @@ function createMessage(text: string, senderId: string = '999999', chatId: string
 }
 
 function getReplyText(payload: unknown): string {
-  if (typeof payload === 'string')
-    return payload
+  if (typeof payload === 'string') return payload
   if (payload && typeof payload === 'object' && 'text' in payload) {
     return String((payload as any).text)
   }
   return ''
 }
 
-function expectLastReplyContains(replyTG: any, {
-  chatId,
-  contains,
-  threadId,
-}: { chatId: string, contains: string, threadId?: number | undefined }) {
+function expectLastReplyContains(
+  replyTG: any,
+  {
+    chatId,
+    contains,
+    threadId,
+  }: { chatId: string; contains: string; threadId?: number | undefined },
+) {
   expect(replyTG).toHaveBeenCalled()
   const [calledChatId, payload, calledThreadId] = replyTG.mock.calls.at(-1)
   expect(calledChatId).toBe(chatId)
@@ -136,7 +144,8 @@ describe('infoCommandHandler', () => {
         tgChatId: '777777',
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777', 'telegram')
       await handler.execute(msg, [])
@@ -167,7 +176,8 @@ describe('infoCommandHandler', () => {
         tgChatId: '777777',
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -185,7 +195,8 @@ describe('infoCommandHandler', () => {
         tgChatId: '777777',
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -204,7 +215,8 @@ describe('infoCommandHandler', () => {
         tgThreadId: BigInt(12345),
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -224,7 +236,8 @@ describe('infoCommandHandler', () => {
         tgChatId: '777777',
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -242,7 +255,8 @@ describe('infoCommandHandler', () => {
         tgChatId: '777777',
         forwardMode: 'off',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -260,7 +274,8 @@ describe('infoCommandHandler', () => {
         tgChatId: '777777',
         forwardMode: 'qq_only',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -278,7 +293,8 @@ describe('infoCommandHandler', () => {
         tgChatId: '777777',
         forwardMode: 'tg_only',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -299,7 +315,8 @@ describe('infoCommandHandler', () => {
         forwardMode: 'normal',
         nicknameMode: 'auto',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -318,7 +335,8 @@ describe('infoCommandHandler', () => {
         forwardMode: 'normal',
         ignoreRegex: '^\\[CQ:',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -337,7 +355,8 @@ describe('infoCommandHandler', () => {
         forwardMode: 'normal',
         ignoreSenders: '123456,789012',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -358,7 +377,8 @@ describe('infoCommandHandler', () => {
         tgThreadId: BigInt(12345),
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
       mockContext.extractThreadId.mockReturnValue(BigInt(12345))
 
       const msg = createMessage('/info', '999999', '777777')
@@ -378,13 +398,18 @@ describe('infoCommandHandler', () => {
         tgThreadId: BigInt(99999),
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
       mockContext.extractThreadId.mockReturnValue(BigInt(99999))
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
 
-      expect(mockContext.replyTG).toHaveBeenCalledWith('777777', expect.anything(), BigInt(99999))
+      expect(mockContext.replyTG).toHaveBeenCalledWith(
+        '777777',
+        expect.anything(),
+        BigInt(99999),
+      )
     })
   })
 
@@ -394,7 +419,8 @@ describe('infoCommandHandler', () => {
         qqRoomId: '888888',
         tgChatId: '777777',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -413,7 +439,8 @@ describe('infoCommandHandler', () => {
         tgChatId: 8888888888888888n,
         forwardMode: 'normal',
       }
-      mockContext.instance.forwardPairs.findByTG = mock().mockReturnValue(mockPair)
+      mockContext.instance.forwardPairs.findByTG =
+        mock().mockReturnValue(mockPair)
 
       const msg = createMessage('/info', '999999', '777777')
       await handler.execute(msg, [])
@@ -440,25 +467,41 @@ describe('infoCommandHandler', () => {
         qqChatType: 'group',
         ...(forwardMode !== undefined ? { forwardMode } : {}),
       }
-      ;(mockContext.instance.forwardPairs as any).findByTG = mock().mockReturnValue(mockPair)
+      ;(mockContext.instance.forwardPairs as any).findByTG =
+        mock().mockReturnValue(mockPair)
     }
 
-    it.each(['00', '10', '01'])('displays numeric forward mode %s', async (mode) => {
-      withPair(mode)
-      await handler.execute(createMessage('/info'), [])
+    it.each(['00', '10', '01'])(
+      'displays numeric forward mode %s',
+      async (mode) => {
+        withPair(mode)
+        await handler.execute(createMessage('/info'), [])
 
-      const expected = mode === '00' ? '已暂停' : mode === '10' ? '仅 QQ → TG' : '仅 TG → QQ'
-      expectLastReplyContains(mockContext.replyTG, { chatId: '777777', contains: expected })
-    })
+        const expected =
+          mode === '00' ? '已暂停' : mode === '10' ? '仅 QQ → TG' : '仅 TG → QQ'
+        expectLastReplyContains(mockContext.replyTG, {
+          chatId: '777777',
+          contains: expected,
+        })
+      },
+    )
 
     it('appends replied-message info when the command replies to a message', async () => {
       withPair('11')
-      const msg = createMessage('/info', '999999', '777777', 'telegram', { id: 88 })
+      const msg = createMessage('/info', '999999', '777777', 'telegram', {
+        id: 88,
+      })
 
       await handler.execute(msg, [])
 
-      expectLastReplyContains(mockContext.replyTG, { chatId: '777777', contains: '回复的消息信息' })
-      expectLastReplyContains(mockContext.replyTG, { chatId: '777777', contains: '88' })
+      expectLastReplyContains(mockContext.replyTG, {
+        chatId: '777777',
+        contains: '回复的消息信息',
+      })
+      expectLastReplyContains(mockContext.replyTG, {
+        chatId: '777777',
+        contains: '88',
+      })
     })
   })
 })

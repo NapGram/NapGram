@@ -26,4 +26,7 @@ export interface CommandConfig {
   handler: CommandHandler
 }
 
-export type CommandHandler = (event: MessageEvent, args: string[]) => void | Promise<void>
+export type CommandHandler = (
+  event: MessageEvent,
+  args: string[],
+) => void | Promise<void>

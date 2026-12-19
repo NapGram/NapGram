@@ -1,7 +1,11 @@
 import type { InputPeerLike, InputText, User } from '@mtcute/core'
 import { Message } from '@mtcute/core'
 import { Dispatcher } from '@mtcute/dispatcher'
-import { HttpProxyTcpTransport, SocksProxyTcpTransport, TelegramClient } from '@mtcute/bun'
+import {
+  HttpProxyTcpTransport,
+  SocksProxyTcpTransport,
+  TelegramClient,
+} from '@mtcute/bun'
 import { runtimeFileIO } from '@napgram/runtime-kit'
 import {
   getTelegramClientDependencies,
@@ -9,17 +13,26 @@ import {
   resolveTelegramEnv,
   resolveTempPath,
 } from './deps.js'
-import type { LoggerLike, TelegramClientDependencies, TelegramEnv, TelegramSessionStore } from './deps.js'
+import type {
+  LoggerLike,
+  TelegramClientDependencies,
+  TelegramEnv,
+  TelegramSessionStore,
+} from './deps.js'
 
-const bunRuntime = (globalThis as typeof globalThis & {
-  Bun: {
-    env: Record<string, string | undefined>
-    spawnSync(command: string[]): { exitCode: number }
+const bunRuntime = (
+  globalThis as typeof globalThis & {
+    Bun: {
+      env: Record<string, string | undefined>
+      spawnSync(command: string[]): { exitCode: number }
+    }
   }
-}).Bun
+).Bun
 
-const joinPath = (...parts: string[]) => parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
-const basename = (input: string) => input.replaceAll('\\', '/').split('/').pop() || ''
+const joinPath = (...parts: string[]) =>
+  parts.filter(Boolean).join('/').replaceAll(/\/+/g, '/')
+const basename = (input: string) =>
+  input.replaceAll('\\', '/').split('/').pop() || ''
 
 // Define types for handlers
 export type MessageHandler = (message: Message) => Promise<boolean | void>
@@ -63,28 +76,37 @@ export default class Telegram {
     let proxyUrl: URL
     try {
       proxyUrl = new URL(rawUrl.trim())
-    }
-    catch {
+    } catch {
       throw new Error(`Invalid proxy url: ${rawUrl}`)
     }
 
     const protocol = proxyUrl.protocol.replace(/:$/, '').toLowerCase()
     const host = proxyUrl.hostname
-    const user = proxyUrl.username ? decodeURIComponent(proxyUrl.username) : undefined
-    const password = proxyUrl.password ? decodeURIComponent(proxyUrl.password) : undefined
+    const user = proxyUrl.username
+      ? decodeURIComponent(proxyUrl.username)
+      : undefined
+    const password = proxyUrl.password
+      ? decodeURIComponent(proxyUrl.password)
+      : undefined
 
     if (!host) {
       throw new Error(`Invalid proxy url host: ${rawUrl}`)
     }
 
-    if (protocol === 'socks4' || protocol === 'socks5' || protocol === 'socks') {
+    if (
+      protocol === 'socks4' ||
+      protocol === 'socks5' ||
+      protocol === 'socks'
+    ) {
       const port = Number(proxyUrl.port || 1080)
       return new SocksProxyTcpTransport({
         host,
         port,
         user,
         password,
-        ...(protocol === 'socks4' ? { version: 4 as const } : { version: 5 as const }),
+        ...(protocol === 'socks4'
+          ? { version: 4 as const }
+          : { version: 5 as const }),
       })
     }
 
@@ -107,8 +129,7 @@ export default class Telegram {
     if (proxyUrl) {
       try {
         return this.createProxyTransportFromUrl(proxyUrl)
-      }
-      catch (err) {
+      } catch (err) {
         this.logger.error(`Invalid proxy url: ${proxyUrl}`, err)
         throw err
       }
@@ -159,7 +180,9 @@ export default class Telegram {
     const dataDir = this.env.DATA_DIR || '/app/data'
     const mkdirResult = bunRuntime.spawnSync(['mkdir', '-p', dataDir])
     if (mkdirResult.exitCode !== 0) {
-      this.logger.error(`无法创建数据目录 ${dataDir}。请确保容器内用户对挂载卷有写权限。`)
+      this.logger.error(
+        `无法创建数据目录 ${dataDir}。请确保容器内用户对挂载卷有写权限。`,
+      )
       throw new Error(`EACCES: 权限拒绝，无法创建目录 ${dataDir}`)
     }
 
@@ -184,10 +207,12 @@ export default class Telegram {
         ...(proxyTransport ? { transport: proxyTransport } : {}),
         initConnectionOptions: {},
       })
-    }
-    catch (err: any) {
+    } catch (err: any) {
       if (err.message?.includes('readonly') || err.code === 'SQLITE_CANTOPEN') {
-        this.logger.error(`无法打开 SQLite 数据库 ${finalStorage}: 可能是权限不足。`, err)
+        this.logger.error(
+          `无法打开 SQLite 数据库 ${finalStorage}: 可能是权限不足。`,
+          err,
+        )
       }
       throw err
     }
@@ -207,10 +232,13 @@ export default class Telegram {
 
     const env = resolveTelegramEnv(deps.env)
     const authMode = normalizeAuthMode(startArgs.authMode)
-    const botToken = authMode === 'user'
-      ? undefined
-      : startArgs.botToken ?? startArgs.botAuthToken ?? env.TG_BOT_TOKEN
-    bot.logger.info(authMode === 'user' ? '开始登录 TG User' : '开始登录 TG Bot')
+    const botToken =
+      authMode === 'user'
+        ? undefined
+        : (startArgs.botToken ?? startArgs.botAuthToken ?? env.TG_BOT_TOKEN)
+    bot.logger.info(
+      authMode === 'user' ? '开始登录 TG User' : '开始登录 TG Bot',
+    )
     try {
       await bot.client.start({
         phone: startArgs.phoneNumber,
@@ -218,10 +246,14 @@ export default class Telegram {
         password: startArgs.password,
         ...(botToken ? { botToken } : {}),
       })
-      bot.logger.info(authMode === 'user' ? 'TG User 登录成功' : 'TG Bot 登录成功')
-    }
-    catch (err) {
-      bot.logger.error(authMode === 'user' ? 'TG User 登录失败' : 'TG Bot 登录失败', err)
+      bot.logger.info(
+        authMode === 'user' ? 'TG User 登录成功' : 'TG Bot 登录成功',
+      )
+    } catch (err) {
+      bot.logger.error(
+        authMode === 'user' ? 'TG User 登录失败' : 'TG Bot 登录失败',
+        err,
+      )
       throw err
     }
 
@@ -235,7 +267,11 @@ export default class Telegram {
     return bot
   }
 
-  public static async connect(sessionId: number, appName = 'NapGram', botTokenOrOptions?: string | TelegramConnectOptions) {
+  public static async connect(
+    sessionId: number,
+    appName = 'NapGram',
+    botTokenOrOptions?: string | TelegramConnectOptions,
+  ) {
     if (this.existedBots[sessionId]) {
       return this.existedBots[sessionId]
     }
@@ -253,28 +289,51 @@ export default class Telegram {
     }
 
     const env = resolveTelegramEnv(deps.env)
-    const authMode = normalizeAuthMode(typeof botTokenOrOptions === 'object' ? botTokenOrOptions.authMode : undefined)
-    const explicitBotToken = typeof botTokenOrOptions === 'string' ? botTokenOrOptions : botTokenOrOptions?.botToken
-    const effectiveBotToken = authMode === 'user' ? undefined : explicitBotToken ?? env.TG_BOT_TOKEN
+    const authMode = normalizeAuthMode(
+      typeof botTokenOrOptions === 'object'
+        ? botTokenOrOptions.authMode
+        : undefined,
+    )
+    const explicitBotToken =
+      typeof botTokenOrOptions === 'string'
+        ? botTokenOrOptions
+        : botTokenOrOptions?.botToken
+    const effectiveBotToken =
+      authMode === 'user' ? undefined : (explicitBotToken ?? env.TG_BOT_TOKEN)
 
-    const phoneOpt = typeof botTokenOrOptions === 'object' ? botTokenOrOptions.phone : undefined
-    const codeOpt = typeof botTokenOrOptions === 'object' ? botTokenOrOptions.code : undefined
-    const passwordOpt = typeof botTokenOrOptions === 'object' ? botTokenOrOptions.password : undefined
+    const phoneOpt =
+      typeof botTokenOrOptions === 'object'
+        ? botTokenOrOptions.phone
+        : undefined
+    const codeOpt =
+      typeof botTokenOrOptions === 'object' ? botTokenOrOptions.code : undefined
+    const passwordOpt =
+      typeof botTokenOrOptions === 'object'
+        ? botTokenOrOptions.password
+        : undefined
 
     try {
-      bot.logger.info(authMode === 'user' ? '开始登录 TG User（已有 session）' : '开始登录 TG Bot（已有 session）')
+      bot.logger.info(
+        authMode === 'user'
+          ? '开始登录 TG User（已有 session）'
+          : '开始登录 TG Bot（已有 session）',
+      )
       await bot.client.start({
         ...(effectiveBotToken ? { botToken: effectiveBotToken } : {}),
         ...(phoneOpt ? { phone: phoneOpt } : {}),
         ...(codeOpt ? { code: codeOpt } : {}),
         ...(passwordOpt ? { password: passwordOpt } : {}),
       })
-      bot.logger.info(authMode === 'user' ? 'TG User 登录成功' : 'TG Bot 登录成功')
+      bot.logger.info(
+        authMode === 'user' ? 'TG User 登录成功' : 'TG Bot 登录成功',
+      )
       const sessionStr = await bot.client.exportSession()
       await session.save(sessionStr)
-    }
-    catch (err) {
-      bot.logger.error(authMode === 'user' ? 'TG User 登录失败' : 'TG Bot 登录失败', err)
+    } catch (err) {
+      bot.logger.error(
+        authMode === 'user' ? 'TG User 登录失败' : 'TG Bot 登录失败',
+        err,
+      )
       throw err
     }
     await bot.config()
@@ -306,7 +365,9 @@ export default class Telegram {
 
   private onDeleteMessage = async (update: any) => {
     const ids = update.messageIds || update.messages || []
-    this.logger.info(`[TG] message deleted in ${update.channelId || update.chatId}: ${ids.join(', ')}`)
+    this.logger.info(
+      `[TG] message deleted in ${update.channelId || update.chatId}: ${ids.join(', ')}`,
+    )
     for (const handler of this.onDeletedMessageHandlers) {
       await handler(update)
     }
@@ -314,7 +375,9 @@ export default class Telegram {
 
   private readonly onMessageHandlers: Array<MessageHandler> = []
   private readonly onEditedMessageHandlers: Array<MessageHandler> = []
-  private readonly onDeletedMessageHandlers: Array<(update: any) => void | Promise<void>> = []
+  private readonly onDeletedMessageHandlers: Array<
+    (update: any) => void | Promise<void>
+  > = []
 
   public addNewMessageEventHandler(handler: MessageHandler) {
     this.onMessageHandlers.push(handler)
@@ -338,11 +401,15 @@ export default class Telegram {
     }
   }
 
-  public addDeletedMessageEventHandler(handler: (update: any) => void | Promise<void>) {
+  public addDeletedMessageEventHandler(
+    handler: (update: any) => void | Promise<void>,
+  ) {
     this.onDeletedMessageHandlers.push(handler)
   }
 
-  public removeDeletedMessageEventHandler(handler: (update: any) => void | Promise<void>) {
+  public removeDeletedMessageEventHandler(
+    handler: (update: any) => void | Promise<void>,
+  ) {
     const index = this.onDeletedMessageHandlers.indexOf(handler)
     if (index > -1) {
       this.onDeletedMessageHandlers.splice(index, 1)
@@ -359,7 +426,11 @@ export default class Telegram {
    * 直接发送文本消息（支持用户 ID、群组 ID 等所有 peer 类型）
    * 与 getChat().sendMessage() 不同，此方法不依赖 getChat，可正确处理私聊用户 ID
    */
-  public async sendText(chatId: number | string | bigint, text: InputText, params?: Parameters<TelegramClient['sendText']>[2]) {
+  public async sendText(
+    chatId: number | string | bigint,
+    text: InputText,
+    params?: Parameters<TelegramClient['sendText']>[2],
+  ) {
     return await this.client.sendText(chatId as any, text, params)
   }
 
@@ -372,24 +443,28 @@ export default class Telegram {
     let result: Uint8Array
     if (media instanceof Message && media.media) {
       result = await this.client.downloadAsBuffer(media.media as any)
-    }
-    else {
+    } else {
       result = await this.client.downloadAsBuffer(media)
     }
     return result
   }
 
   private getTempUrl(filename: string) {
-    const baseUrl = this.env.INTERNAL_WEB_ENDPOINT || this.env.WEB_ENDPOINT || 'http://napgram-dev:8080'
+    const baseUrl =
+      this.env.INTERNAL_WEB_ENDPOINT ||
+      this.env.WEB_ENDPOINT ||
+      'http://napgram-dev:8080'
     return `${baseUrl}/temp/${filename}`
   }
 
   private sanitizeFilename(name: string) {
-    return basename(name)
-      .replace(/[\\/]/g, '_')
-      .replace(/[^\w.\-+@() ]/g, '_')
-      .trim()
-      .slice(0, 200) || `file-${Date.now()}`
+    return (
+      basename(name)
+        .replace(/[\\/]/g, '_')
+        .replace(/[^\w.\-+@() ]/g, '_')
+        .trim()
+        .slice(0, 200) || `file-${Date.now()}`
+    )
   }
 
   /**
@@ -398,32 +473,51 @@ export default class Telegram {
    */
   public async downloadMediaToTempFile(
     media: any | Message,
-    options?: { prefix?: string, filename?: string, ext?: string, returnType?: 'url' | 'path' },
+    options?: {
+      prefix?: string
+      filename?: string
+      ext?: string
+      returnType?: 'url' | 'path'
+    },
   ): Promise<string> {
     const prefix = options?.prefix || 'tg'
-    const mediaObj = media instanceof Message && (media as any).media ? (media as any).media : media
-    const nameFromMedia = typeof (mediaObj as any)?.fileName === 'string' ? (mediaObj as any).fileName : undefined
+    const mediaObj =
+      media instanceof Message && (media as any).media
+        ? (media as any).media
+        : media
+    const nameFromMedia =
+      typeof (mediaObj as any)?.fileName === 'string'
+        ? (mediaObj as any).fileName
+        : undefined
     const baseName = options?.filename || nameFromMedia
     const rawName = baseName
       ? `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}-${baseName}`
       : `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`
 
     const sanitized = this.sanitizeFilename(rawName)
-    const ext = options?.ext ? (options.ext.startsWith('.') ? options.ext : `.${options.ext}`) : ''
-    const filename = ext && !sanitized.toLowerCase().endsWith(ext.toLowerCase()) ? `${sanitized}${ext}` : sanitized
+    const ext = options?.ext
+      ? options.ext.startsWith('.')
+        ? options.ext
+        : `.${options.ext}`
+      : ''
+    const filename =
+      ext && !sanitized.toLowerCase().endsWith(ext.toLowerCase())
+        ? `${sanitized}${ext}`
+        : sanitized
 
     await runtimeFileIO.mkdir(this.tempPath, { recursive: true })
     const filePath = joinPath(this.tempPath, filename)
 
     try {
-      const location = media instanceof Message && (media as any).media ? (media as any).media : media
+      const location =
+        media instanceof Message && (media as any).media
+          ? (media as any).media
+          : media
       await this.client.downloadToFile(filePath, location as any)
-    }
-    catch (error) {
+    } catch (error) {
       try {
         await runtimeFileIO.remove(filePath, { force: true })
-      }
-      catch { }
+      } catch {}
       throw error
     }
 
@@ -435,7 +529,9 @@ export default class Telegram {
    * @param userId 用户 ID
    * @returns 头像文件的 Uint8Array，如果没有头像则返回 null
    */
-  public async downloadProfilePhoto(userId: InputPeerLike): Promise<Uint8Array | null> {
+  public async downloadProfilePhoto(
+    userId: InputPeerLike,
+  ): Promise<Uint8Array | null> {
     try {
       const chat = await this.client.getChat(userId)
       if (!chat.photo) {
@@ -443,8 +539,7 @@ export default class Telegram {
       }
       const result = await this.client.downloadAsBuffer(chat.photo.big as any)
       return result
-    }
-    catch (error) {
+    } catch (error) {
       this.logger.warn(`Failed to download profile photo for ${userId}:`, error)
       return null
     }
@@ -459,8 +554,7 @@ export default class Telegram {
       await this.client.disconnect()
       this.me = undefined
       this.logger.info('Disconnected successfully')
-    }
-    catch (error) {
+    } catch (error) {
       this.logger.error('Error during disconnect:', error)
       throw error
     }

@@ -5,7 +5,10 @@ import { getLogger } from '../../../capabilities/logging.js'
 
 const logger = getLogger('PersonalSyncService')
 
-function buildQqGroupAvatarUrl(groupId: string, size: 40 | 100 | 140 | 640 = 640) {
+function buildQqGroupAvatarUrl(
+  groupId: string,
+  size: 40 | 100 | 140 | 640 = 640,
+) {
   const gid = String(groupId || '').trim()
   return `https://p.qlogo.cn/gh/${gid}/${gid}/${size}/`
 }
@@ -17,8 +20,7 @@ function buildQqFriendAvatarUrl(userId: string) {
 
 async function fetchBuffer(url: string): Promise<Uint8Array> {
   const res = await fetch(url)
-  if (!res.ok)
-    throw new Error(`Fetch failed: ${res.status} ${res.statusText}`)
+  if (!res.ok) throw new Error(`Fetch failed: ${res.status} ${res.statusText}`)
   const ab = await res.arrayBuffer()
   return new Uint8Array(ab)
 }
@@ -35,13 +37,15 @@ export class PersonalSyncService {
   ) {}
 
   public start(intervalMs = 60 * 60 * 1000) {
-    if (this.timer || this.initialTimer)
-      return
-    this.timer = setInterval(() => this.syncAll().catch(err => logger.error('Sync failed:', err)), intervalMs)
+    if (this.timer || this.initialTimer) return
+    this.timer = setInterval(
+      () => this.syncAll().catch((err) => logger.error('Sync failed:', err)),
+      intervalMs,
+    )
     // Run initial sync after a short delay
     this.initialTimer = setTimeout(() => {
       this.initialTimer = undefined
-      this.syncAll().catch(err => logger.error('Sync failed:', err))
+      this.syncAll().catch((err) => logger.error('Sync failed:', err))
     }, 10_000)
     logger.info('PersonalSyncService started')
   }
@@ -59,30 +63,27 @@ export class PersonalSyncService {
   }
 
   public async syncAll() {
-    if (this.instance.workMode !== 'personal')
-      return
+    if (this.instance.workMode !== 'personal') return
 
     const userBot = this.instance.tgUserBot
-    if (!userBot || !userBot.isOnline)
-      return
+    if (!userBot || !userBot.isOnline) return
 
     logger.debug('Starting personal mode synchronization...')
-    const all = typeof (this.forwardMap as any).getAll === 'function' ? (this.forwardMap as any).getAll() : []
-    if (!Array.isArray(all))
-      return
+    const all =
+      typeof (this.forwardMap as any).getAll === 'function'
+        ? (this.forwardMap as any).getAll()
+        : []
+    if (!Array.isArray(all)) return
 
     for (const pair of all) {
       const typedPair = pair as TypedForwardPair
-      if (typedPair.instanceId !== this.instance.id)
-        continue
+      if (typedPair.instanceId !== this.instance.id) continue
 
-      if (typedPair.qqChatType !== 'private' && !typedPair.autoCreated)
-        continue
+      if (typedPair.qqChatType !== 'private' && !typedPair.autoCreated) continue
 
       try {
         await this.syncPair(typedPair)
-      }
-      catch (error) {
+      } catch (error) {
         logger.warn({ error, pairId: pair.id }, 'Failed to sync pair')
       }
     }
@@ -91,13 +92,11 @@ export class PersonalSyncService {
 
   private async syncPair(pair: TypedForwardPair) {
     const tgBot = this.instance.tgBot
-    if (!tgBot)
-      return
+    if (!tgBot) return
 
     const tgChatId = Number(pair.tgChatId)
     const tgChat = await tgBot.getChat(tgChatId)
-    if (!tgChat)
-      return
+    if (!tgChat) return
 
     const qqRoomId = pair.qqRoomId.toString()
     let expectedTitle = ''
@@ -110,27 +109,30 @@ export class PersonalSyncService {
         if (info?.name) {
           displayName = info.name.replace(/\s+/g, ' ').trim()
         }
-      }
-      catch (err) {
+      } catch (err) {
         logger.debug({ err, qqRoomId }, 'Failed to get friend info from QQ')
       }
       displayName = displayName || qqRoomId
-      expectedTitle = `QQ 好友 ${displayName}`.replace(/[<>]/g, '').slice(0, 120).trim()
+      expectedTitle = `QQ 好友 ${displayName}`
+        .replace(/[<>]/g, '')
+        .slice(0, 120)
+        .trim()
       avatarUrl = buildQqFriendAvatarUrl(qqRoomId)
-    }
-    else {
+    } else {
       let displayName = pair.qqDisplayName || ''
       try {
         const info = await this.qqClient.getGroupInfo(qqRoomId)
         if (info?.name) {
           displayName = info.name.replace(/\s+/g, ' ').trim()
         }
-      }
-      catch (err) {
+      } catch (err) {
         logger.debug({ err, qqRoomId }, 'Failed to get group info from QQ')
       }
       displayName = displayName || qqRoomId
-      expectedTitle = `QQ 群 ${displayName}`.replace(/[<>]/g, '').slice(0, 120).trim()
+      expectedTitle = `QQ 群 ${displayName}`
+        .replace(/[<>]/g, '')
+        .slice(0, 120)
+        .trim()
       avatarUrl = buildQqGroupAvatarUrl(qqRoomId)
     }
 
@@ -139,8 +141,7 @@ export class PersonalSyncService {
       try {
         await tgChat.editTitle(expectedTitle)
         logger.info(`Updated TG title to: ${expectedTitle} for pair ${pair.id}`)
-      }
-      catch (err) {
+      } catch (err) {
         logger.warn({ err, expectedTitle }, 'Failed to sync title to Telegram')
       }
     }
@@ -157,8 +158,7 @@ export class PersonalSyncService {
           logger.info(`Updated TG photo from QQ avatar for pair ${pair.id}`)
         }
       }
-    }
-    catch (err) {
+    } catch (err) {
       logger.debug({ err, pairId: pair.id }, 'Failed to sync avatar photo')
     }
   }
