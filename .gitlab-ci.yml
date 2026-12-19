@@ -386,6 +386,10 @@ app:test:coverage:
     - mkdir -p "$DATA_DIR/temp" "$DATA_DIR/cache" "$DATA_DIR/logs"
     - cd main
     - bun run test:coverage:ci
+  artifacts:
+    when: always
+    reports:
+      junit: main/junit.xml
 
 app:lint:
   extends:

@@ -22,7 +22,7 @@
     "test": "bun test --isolate src test tools/*.test.ts && bash tools/test-run-drizzle-migrations.sh",
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --isolate --coverage --coverage-reporter=lcov",
-    "test:coverage:ci": "bun test --isolate --coverage --coverage-reporter=lcov --timeout 15000 && bun tools/check-coverage.ts",
+    "test:coverage:ci": "bun test --isolate --coverage --coverage-reporter=lcov --timeout 15000 --reporter=junit --reporter-outfile=junit.xml && bun tools/check-coverage.ts",
     "dev:bun": "bun --watch --ignore=data/** src/index.ts",
     "start:bun": "bun --enable-source-maps build/index.js"
   },
