@@ -91,3 +91,12 @@ fi
 echo -e "${GREEN}✓ 自定义检查: 通过${NC}"
 echo ""
 echo -e "${GREEN}✅ 所有安全检查通过！${NC}"
+
+# ---- bun staged gate (Bun 1.5 built-ins) -------------------------------
+# Fast feedback: lint + format-check only the staged files (root bunfig
+# policy). The turbo lint tasks and CI remain the authority.
+if command -v bun >/dev/null 2>&1; then
+  echo "  → bun lint --staged / bun fmt --staged --check"
+  bun lint --no-script --staged --max-warnings=0 || { echo -e "${RED}✗ 暂存文件未过 bun lint${NC}"; exit 1; }
+  bun fmt --staged --check || { echo -e "${RED}✗ 暂存文件需要 bun fmt --staged${NC}"; exit 1; }
+fi
