@@ -62,7 +62,6 @@
     "@napgram/plugin-adapter-qq-official": "workspace:*"
   },
   "devDependencies": {
-    "@typescript/native": "npm:typescript@7.1.2",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   }
 }

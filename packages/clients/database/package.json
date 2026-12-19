@@ -47,7 +47,6 @@
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@typescript/native": "npm:typescript@7.1.2",
     "drizzle-kit": "^0.31.11",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
