@@ -1,6 +1,6 @@
 import type { Flagged } from '../flagControl'
 import { describe, expect, it } from 'bun:test'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { editFlags } from '../flagControl'
 
 describe('flagControl', () => {
