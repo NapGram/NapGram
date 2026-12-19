@@ -13,6 +13,7 @@
     "dev": "bun --watch --ignore=data/** src/index.ts",
     "dev:container": "bun src/index.ts",
     "build": "bun build.ts",
+    "build:aot": "bun compile src/index.ts --production --aot-allow-code-from-disk --outfile build/napgram-aot",
     "check:bundle": "bun tools/check-built-bundle.mjs",
     "type-check": "bun check",
     "check": "bun check",

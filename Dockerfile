@@ -115,6 +115,14 @@ RUN --mount=type=cache,target=/bun-cache \
     find . -type d -name node_modules -prune -exec rm -rf {} + && \
     bun install --production --frozen-lockfile --force --cache-dir /bun-cache
 
+# Ahead-of-time compiled single-file server (Bun 1.5 bun compile). Built from
+# the workspace stage so bun check's type gate runs with devDependencies
+# present; runs natively on the buildx target arch. --aot-allow-code-from-disk
+# keeps the runtime plugin loader (await import of plugin files) working.
+FROM workspace AS aot
+WORKDIR /app/main
+RUN bun compile src/index.ts --production --aot-allow-code-from-disk --outfile build/napgram-aot
+
 # Release image
 FROM base AS release
 ARG REPO=Local Build
@@ -133,6 +141,9 @@ COPY --from=workspace --chown=bun:bun /app/packages/clients/database/dist/schema
 COPY --from=workspace --chown=bun:bun /app/packages/plugins/admin/permission-management/dist/database /app/main/tools/runtime-schemas/permission-management
 # Hand the prebuilt UI bundle into the runtime image.
 COPY --from=workspace --chown=bun:bun /app/web/dist /app/public
+# AOT binary alongside the JIT bundle; docker-entrypoint.sh picks it when
+# NAPGRAM_USE_AOT=1, otherwise the JIT path stays the default.
+COPY --from=aot --chown=bun:bun /app/main/build/napgram-aot /app/main/build/napgram-aot
 
 # Prepare runtime directories
 RUN rm -rf /app/node_modules/@napgram && \

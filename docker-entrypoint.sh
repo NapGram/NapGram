@@ -29,4 +29,8 @@ if ! "${MIGRATION_SCRIPT}"; then
 fi
 
 echo "数据库迁移完成，启动应用..."
+if [ "${NAPGRAM_USE_AOT:-0}" = "1" ] && [ -x /app/main/build/napgram-aot ]; then
+  echo "使用 AOT 编译版启动 (build/napgram-aot)"
+  exec /app/main/build/napgram-aot
+fi
 exec bun --enable-source-maps main/build/index.js
