@@ -72,7 +72,7 @@ describe('mediaGroupHandler', () => {
     await handler.handleMediaGroup(msg1, pair)
     await handler.handleMediaGroup(msg2, pair)
 
-    await jest.runAllTimers()
+    await jest.runAllTimersAsync()
 
     expect(prepareMediaForQQ).toHaveBeenCalledTimes(2)
     expect(qqClient.sendMessage).toHaveBeenCalledTimes(1)
@@ -123,7 +123,7 @@ describe('mediaGroupHandler', () => {
     await handler.handleMediaGroup(msg1, pair)
     await handler.handleMediaGroup(msg2, pair)
 
-    await jest.runAllTimers()
+    await jest.runAllTimersAsync()
 
     const sentMsg = qqClient.sendMessage.mock.calls[0][1] as any
     const texts = (sentMsg.content as any[])
@@ -159,7 +159,7 @@ describe('mediaGroupHandler', () => {
     // Mock sendMessage to fail
     qqClient.sendMessage.mockRejectedValueOnce(new Error('Send failed'))
 
-    await jest.runAllTimers()
+    await jest.runAllTimersAsync()
 
     // Should not throw, error is logged
     expect(qqClient.sendMessage).toHaveBeenCalled()
@@ -215,7 +215,7 @@ describe('mediaGroupHandler', () => {
     handler.destroy()
 
     // Advance timers - nothing should flush
-    await jest.runAllTimers()
+    await jest.runAllTimersAsync()
     expect(qqClient.sendMessage).not.toHaveBeenCalled()
   })
 
@@ -236,7 +236,7 @@ describe('mediaGroupHandler', () => {
     await handler.handleMediaGroup(msg, { qqRoomId: '888' })
 
     // Flush will fail due to converter error, should be caught in setTimeout callback
-    await jest.runAllTimers()
+    await jest.runAllTimersAsync()
 
     // Should not throw, error is logged in catch block
     expect(qqClient.sendMessage).not.toHaveBeenCalled()
@@ -278,7 +278,7 @@ describe('mediaGroupHandler', () => {
     await handler.handleMediaGroup(msg2, { qqRoomId: '888' })
 
     // Flush will fail, should be caught in setTimeout callback (line 62)
-    await jest.runAllTimers()
+    await jest.runAllTimersAsync()
 
     // Should not throw
   })

@@ -69,7 +69,7 @@ variables:
   NAPGRAM_GITLAB_DEFAULT_RUNNER_TAG: "magisk-arm64-linux"
   NAPGRAM_GITLAB_LINUX_AMD64_RUNNER_TAG: "magisk-amd64-linux"
   NAPGRAM_GITLAB_LINUX_ARM64_RUNNER_TAG: "magisk-arm64-linux"
-  NAPGRAM_BUN_IMAGE: "oven/bun:1.4-alpine"
+  NAPGRAM_BUN_IMAGE: "oven/bun:1.5-alpine"
 
   # Override this when the UI mirror uses another namespace or host.
   NAPGRAM_UI_REPOSITORY: "https://gitlab.com/magisk3171/napgram-ecosystem/napgram-ui-dist.git"
