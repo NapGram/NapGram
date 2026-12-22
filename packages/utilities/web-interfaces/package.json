@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.9",
-    "@kitajs/html": "^4.2.11",
+    "@kitajs/html": "^5.0.0",
     "@napgram/auth-kit": "workspace:*",
     "@napgram/db-kit": "workspace:*",
     "@napgram/env-kit": "workspace:*",

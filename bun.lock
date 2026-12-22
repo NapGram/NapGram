@@ -27,7 +27,7 @@
         "@fastify/cors": "^11.4.3",
         "@fastify/multipart": "^10.1.9",
         "@fastify/static": "11.0.0",
-        "@kitajs/html": "^4.2.13",
+        "@kitajs/html": "^5.0.0",
         "@mtcute/bun": "^0.32.9",
         "@mtcute/core": "^0.32.9",
         "@mtcute/dispatcher": "^0.32.9",
@@ -664,7 +664,7 @@
       "version": "2.0.1",
       "dependencies": {
         "@fastify/multipart": "^10.1.9",
-        "@kitajs/html": "^4.2.11",
+        "@kitajs/html": "^5.0.0",
         "@napgram/auth-kit": "workspace:*",
         "@napgram/db-kit": "workspace:*",
         "@napgram/env-kit": "workspace:*",
@@ -793,7 +793,7 @@
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 
-    "@kitajs/html": ["@kitajs/html@4.2.13", "", { "dependencies": { "csstype": "3.2.3" } }, "sha512-o+8e61EsoLDPTP7rsPkYolca1YFybHuxU2Lr5fWDZCUkYT/6uBlVkvnZUdCXMQKentJL9dxwpR8/xK2Q+U4LhA=="],
+    "@kitajs/html": ["@kitajs/html@5.0.1", "", { "dependencies": { "csstype": "3.2.4" } }, "sha512-DW/8LCW0CDiJZKXHAOBMyigcn7yWs8R5pCvsy0ZzqYrHCkR8xCBXTrYSjwsrWv6BxDimboi2nwR3C1ROVhvQFA=="],
 
     "@kitajs/ts-html-plugin": ["@kitajs/ts-html-plugin@5.0.1", "", { "dependencies": { "tslib": "^2.9.1" }, "peerDependencies": { "@kitajs/html": "^5.0.1", "typescript": "^6.0.3" }, "bin": { "xss-scan": "bin/index.js", "ts-html-plugin": "bin/index.js" } }, "sha512-3X8YbnsgoVkJBe/hPdNFM+ArTuyFn7C4l+qwfqntX03ki13/nc/I+qvJltQUnJ+MGT61iZ92YdO6MVd388VwQg=="],
 
@@ -1075,7 +1075,7 @@
 
     "cookie": ["cookie@2.0.1", "", {}, "sha512-yuToqVvRrj6pfDXREyQAAv8SkAEk/8GS3jQRTiUMm66TVtBYmqQeoEjL2Lmq8Rpo6271vH76InTChTitEAm65w=="],
 
-    "csstype": ["csstype@3.2.3", "", {}, "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ=="],
+    "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
     "debug": ["debug@4.4.3", "", { "dependencies": { "ms": "2.1.3" }, "peerDependencies": { "supports-color": "*" }, "optionalPeers": ["supports-color"] }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
 

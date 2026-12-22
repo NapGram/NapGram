@@ -32,7 +32,7 @@
     "@fastify/cors": "^11.4.3",
     "@fastify/multipart": "^10.1.9",
     "@fastify/static": "11.0.0",
-    "@kitajs/html": "^4.2.13",
+    "@kitajs/html": "^5.0.0",
     "@mtcute/bun": "^0.32.9",
     "@mtcute/core": "^0.32.9",
     "@mtcute/dispatcher": "^0.32.9",
