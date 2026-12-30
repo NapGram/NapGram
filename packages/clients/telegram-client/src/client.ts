@@ -195,7 +195,14 @@ export default class Telegram {
     }
     bunRuntime.spawnSync(['rm', '-f', testFile])
 
-    const defaultStorage = joinPath(dataDir, 'session.db')
+    // mtcute 把 authKey、更新状态等存在 storage 里；bot 与 user 必须各用独立文件，
+    // 否则后启动的客户端会读到前一个账号的 authKey，被 start() 误判为已登录
+    const defaultStorage = joinPath(
+      dataDir,
+      this.session.dbId !== undefined
+        ? `session-${this.session.dbId}.db`
+        : 'session.db',
+    )
     const finalStorage = storage || defaultStorage
     const proxyTransport = this.createProxyTransport()
 
@@ -254,6 +261,13 @@ export default class Telegram {
         authMode === 'user' ? 'TG User 登录失败' : 'TG Bot 登录失败',
         err,
       )
+      // 失败的客户端不能留在缓存里，否则下次 connect 会拿到死对象
+      if (
+        session.dbId !== undefined &&
+        Telegram.existedBots[session.dbId] === bot
+      ) {
+        delete Telegram.existedBots[session.dbId]
+      }
       throw err
     }
 
@@ -272,8 +286,13 @@ export default class Telegram {
     appName = 'NapGram',
     botTokenOrOptions?: string | TelegramConnectOptions,
   ) {
-    if (this.existedBots[sessionId]) {
+    if (this.existedBots[sessionId]?.isOnline) {
       return this.existedBots[sessionId]
+    }
+    const stale = this.existedBots[sessionId]
+    if (stale) {
+      // 登录失败或已断开的残留对象不能复用，否则后续 connect 会直接拿到死对象
+      await stale.disconnect().catch(() => {})
     }
     const deps = getTelegramClientDependencies()
     const session = deps.sessionFactory(sessionId)
@@ -334,6 +353,13 @@ export default class Telegram {
         authMode === 'user' ? 'TG User 登录失败' : 'TG Bot 登录失败',
         err,
       )
+      // 失败的客户端不能留在缓存里，否则下次 connect 会拿到死对象
+      if (
+        session.dbId !== undefined &&
+        Telegram.existedBots[session.dbId] === bot
+      ) {
+        delete Telegram.existedBots[session.dbId]
+      }
       throw err
     }
     await bot.config()
@@ -553,6 +579,13 @@ export default class Telegram {
     try {
       await this.client.disconnect()
       this.me = undefined
+      // 已断开的客户端不能留在缓存里，否则后续 connect 不会重新建立连接
+      if (
+        this.session.dbId !== undefined &&
+        Telegram.existedBots[this.session.dbId] === this
+      ) {
+        delete Telegram.existedBots[this.session.dbId]
+      }
       this.logger.info('Disconnected successfully')
     } catch (error) {
       this.logger.error('Error during disconnect:', error)
