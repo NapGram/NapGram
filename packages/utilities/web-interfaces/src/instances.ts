@@ -604,6 +604,11 @@ export default async function (fastify: FastifyInstance) {
           .update(schema.instance)
           .set({ userSessionId })
           .where(eq(schema.instance.id, instanceId))
+        // 只写库不会刷新内存中的运行时实例，登录完成后的 startUserBot 读到的仍是 null
+        const runtimeInstance = runtimeContext.getInstance(instanceId)
+        if (runtimeInstance && 'userSessionId' in runtimeInstance) {
+          runtimeInstance.userSessionId = userSessionId
+        }
       }
 
       const existing = pendingLogins.get(instanceId)
