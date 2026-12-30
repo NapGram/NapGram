@@ -195,7 +195,14 @@ export default class Telegram {
     }
     bunRuntime.spawnSync(['rm', '-f', testFile])
 
-    const defaultStorage = joinPath(dataDir, 'session.db')
+    // mtcute 把 authKey、更新状态等存在 storage 里；bot 与 user 必须各用独立文件，
+    // 否则后启动的客户端会读到前一个账号的 authKey，被 start() 误判为已登录
+    const defaultStorage = joinPath(
+      dataDir,
+      this.session.dbId !== undefined
+        ? `session-${this.session.dbId}.db`
+        : 'session.db',
+    )
     const finalStorage = storage || defaultStorage
     const proxyTransport = this.createProxyTransport()
 
